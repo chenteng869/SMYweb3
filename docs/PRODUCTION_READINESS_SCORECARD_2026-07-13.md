@@ -1,115 +1,171 @@
-# SMYweb3 Production Readiness Scorecard
+# SMYweb3 生产就绪度评分与整改清单
 
-Assessment date: 2026-07-13
+评估日期：2026-07-13
 
-Baseline commit: `d0fca2a`
+基线提交：`d0fca2a`
 
-## Executive Result
+## 一、总体结论
 
-**Current production-readiness score: 43/100.**
+**当前生产就绪度评分：43/100。**
 
-The repository baseline is now version-controlled and the Git worktree was clean at the start of this assessment. This does not mean the product is production-ready. Development can continue safely from a recoverable baseline, but release approval is blocked by red tests, dependency vulnerabilities, incomplete real-provider execution paths, and missing live operational proof.
+仓库当前已经建立版本控制基线，评估开始时 Git 工作树处于干净状态。但“工作树干净”只表示代码已经被 Git 管理，不表示系统已经达到生产标准。
 
-## Scoring
+目前可以从可恢复的基线继续整改开发，但由于全量测试失败、依赖漏洞、真实第三方执行链不完整，以及缺少生产运维验证，当前严禁批准正式上线。
 
-| Area                                  |  Weight |  Score | Evidence                                                                                                                                                                                                                                    |
-| ------------------------------------- | ------: | -----: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Source control and repository hygiene |      10 |      9 | Baseline committed; signing key and generated APK excluded; deterministic workspace boundary documented.                                                                                                                                    |
-| Reproducible install, build and CI    |      15 |      7 | Builds passed before the final dependency migration, but clean install was interrupted by registry reset and file locking; all gates must be rerun from the committed dependency graph.                                                     |
-| Automated tests and regression safety |      15 |      4 | Targeted repaired tests passed 43/43; previous full run still reported 13 failed suites and test-process leaks.                                                                                                                             |
-| Dependency and application security   |      15 |      5 | Critical vulnerabilities reduced to zero; production audit still reports 2 high and 2 moderate vulnerabilities. Full audit reports additional development-tool vulnerabilities.                                                             |
-| Core business execution               |      20 |      7 | Payment routing, AML, session invalidation and overseas registration have meaningful implementation, but withdrawal, reconciliation provider data, live streaming, wallet balances and several acquisition paths remain mock or incomplete. |
-| Data integrity and compliance         |      10 |      5 | Ledger and sanctions work exist; PEP/adverse-media coverage, production KYC providers, retention and recovery evidence remain incomplete.                                                                                                   |
-| Deployment, operations and recovery   |      10 |      4 | Docker, monitoring and deployment files exist; no verified staging deployment, backup restore, rollback drill or capacity result is recorded.                                                                                               |
-| Observability and incident response   |       5 |      2 | Health, metrics and logging modules exist; Sentry/mobile monitoring and alert delivery are not proven live.                                                                                                                                 |
-| **Total**                             | **100** | **43** | **Not approved for production.**                                                                                                                                                                                                            |
+## 二、评分明细
 
-## Mandatory Execution Order
+| 评估领域              |    权重 | 当前得分 | 评分依据                                                                                                            |
+| --------------------- | ------: | -------: | ------------------------------------------------------------------------------------------------------------------- |
+| 源代码管理与仓库规范  |      10 |        9 | 已建立基线提交；签名密钥和生成的 APK 已排除；正式工作区边界已明确。                                                 |
+| 确定性安装、构建与 CI |      15 |        7 | 最终依赖升级前的构建曾通过，但干净安装受到网络中断和文件占用影响；必须基于最新提交重新执行全部门禁。                |
+| 自动化测试与回归保障  |      15 |        4 | 已修复的定向测试为 43/43 通过；上一轮全量测试仍有 13 个测试套件失败，并存在 Jest 进程或定时器泄漏。                 |
+| 依赖与应用安全        |      15 |        5 | 严重漏洞已经降至 0；生产依赖审计仍有 2 个高危和 2 个中危漏洞，完整审计还有开发工具漏洞。                            |
+| 核心业务真实执行能力  |      20 |        7 | 支付路由、AML、强制下线和境外注册已有实质实现；但提现、渠道对账、直播、钱包余额和部分获客链路仍为模拟或不完整实现。 |
+| 数据完整性与合规      |      10 |        5 | 账本和制裁名单能力已经存在；PEP、负面新闻、生产 KYC 供应商、数据保留及恢复证据仍不完整。                            |
+| 部署、运维与灾难恢复  |      10 |        4 | 已有 Docker、监控和部署文件；但没有经过验证的 staging 部署、备份恢复、回滚演练和容量测试结果。                      |
+| 可观测性与事件响应    |       5 |        2 | 已有健康检查、指标和日志模块；Web/H5/移动端错误监控和真实告警送达尚未得到验证。                                     |
+| **总分**              | **100** |   **43** | **当前不具备生产上线资格。**                                                                                        |
 
-### 1. Restore a deterministic dependency graph
+## 三、必须严格执行的整改顺序
 
-- Align all NestJS packages on one supported major version.
-- Upgrade `@typescript-eslint` packages beyond vulnerable ranges.
-- Remove the remaining production vulnerabilities from `tar`, `file-type`, `@mapbox/node-pre-gyp` and affected Nest packages.
-- Complete `npm ci` from an empty dependency tree using the official registry.
-- Acceptance: `npm ci` exits 0 and both `npm audit --omit=dev --audit-level=moderate` and full `npm audit --audit-level=moderate` exit 0.
+### 第 1 步：恢复确定、唯一、可重复的依赖体系
 
-### 2. Restore all static gates
+- 将所有 NestJS 依赖统一到同一个受支持的主版本。
+- 将 `@typescript-eslint` 相关依赖升级到不存在已知漏洞的版本区间。
+- 清除 `tar`、`file-type`、`@mapbox/node-pre-gyp` 和相关 NestJS 依赖中的生产漏洞。
+- 使用官方 npm registry，从空依赖目录执行完整 `npm ci`。
+- 禁止同时保留 npm/pnpm 两套正式依赖体系。
 
-- Resolve remaining API lint warnings/errors rather than disabling whole rule families.
-- Run Prisma validation and generation.
-- Run API type-check and all active frontend type-checks.
-- Acceptance: lint, type-check and `git diff --check` all exit 0.
+完成标准：
 
-### 3. Repair the full unit-test suite
+- `npm ci` 退出码为 0。
+- `npm audit --omit=dev --audit-level=moderate` 退出码为 0。
+- 完整 `npm audit --audit-level=moderate` 退出码为 0。
 
-- Update stale constructor mocks for Auth, Legal and Signature services.
-- Reconcile Evidence and Signature tests with their current public contracts.
-- Retain the corrected order, registration, DVSF, audit-log and token-response tests.
-- Find and close leaked timers/connections reported by Jest.
-- Acceptance: every unit-test suite passes, zero failed tests, and Jest exits without forced worker termination.
+### 第 2 步：恢复全部静态质量门禁
 
-### 4. Rebuild every production application
+- 逐项解决 API lint 错误和警告，不允许通过整体关闭规则制造绿色结果。
+- 执行 Prisma schema 验证和 Prisma Client 生成。
+- 执行 API、admin、H5 和其他正式应用的 TypeScript 类型检查。
+- 清除尾随空格、冲突标记和格式问题。
 
-- API production build.
-- admin-web production build.
-- H5 production build and Android sync/build after the Capacitor upgrade.
-- Validate generated bundles and resolve excessive bundle-size warnings.
-- Acceptance: all builds exit 0 from a clean install; no application depends on files outside the committed workspace.
+完成标准：
 
-### 5. Close money and identity P0 paths
+- lint、类型检查和 `git diff --check` 全部退出码为 0。
+- 不存在被全局关闭的重要安全或类型规则。
 
-- Replace pending-only withdrawal with an approved, idempotent payout engine and dual control.
-- Connect reconciliation to actual provider settlement data; never synthesize provider totals.
-- Implement USDT webhook authentication according to the selected webhook provider.
-- Prove deposit/payout/refund idempotency, ledger balancing and failure recovery.
-- Complete PEP and adverse-media provider integration or block production KYC approval when unavailable.
-- Acceptance: signed webhook, provider sandbox and ledger E2E tests pass with immutable audit evidence.
+### 第 3 步：修复完整单元测试套件
 
-### 6. Remove production mock fallbacks
+- 更新 Auth、Legal、Signature 等服务测试中过时的构造函数 mock。
+- 让 Evidence 和 Signature 测试与当前公开接口保持一致。
+- 保留已经修正的订单、境外注册、DVSF、审计日志和登录 token 测试。
+- 定位并关闭 Jest 报告的定时器、连接和 worker 泄漏。
+- 删除或重写已经不再验证真实业务行为的陈旧测试。
 
-- Disable silent mock fallback in live AI, n8n, acquisition, wallet, blockchain, evidence, SBT and OpenClaw execution paths.
-- Replace random wallet balances and notification counts with database/provider data.
-- Register and select real acquisition adapters only when credentials and health checks pass.
-- Acceptance: production configuration fails closed when a required provider is unavailable; mock mode is explicit and development-only.
+完成标准：
 
-### 7. Complete media and live execution
+- 所有单元测试套件全部通过。
+- 失败测试数为 0。
+- Jest 正常退出，不依赖 `--forceExit` 强制结束 worker。
 
-- Verify the corrected exact-file video transcode path with concurrent uploads.
-- Upload HLS playlists and all segments, then verify playback and cleanup.
-- Integrate a real live provider for signed push URLs, start/stop callbacks, recording and viewer metrics.
-- Connect monitoring and error reporting for web and mobile clients.
-- Acceptance: real-provider staging smoke tests and callback replay tests pass.
+### 第 4 步：重新构建全部正式应用
 
-### 8. Prove blockchain and asset controls
+- 执行 API 生产构建。
+- 执行 admin-web 生产构建。
+- 执行 H5 生产构建。
+- Capacitor 升级后重新执行 Android sync 和 APK/AAB 构建。
+- 分析并处理前端超大 bundle 警告，实施路由级和模块级代码拆分。
 
-- Deploy contracts through reproducible scripts and record network/address/version artifacts.
-- Move private keys to managed signing or KMS/HSM custody.
-- Prove transaction confirmation, nonce management, replay protection and reconciliation.
-- Keep automatic withdrawals disabled until custody and approval controls pass review.
-- Acceptance: testnet deployment and controlled end-to-end asset lifecycle evidence are archived.
+完成标准：
 
-### 9. Prove staging operations
+- 所有构建均从干净安装环境开始并退出码为 0。
+- 构建结果不依赖仓库外部文件或本机缓存。
+- 正式镜像和移动端产物可以由 CI 重复生成。
 
-- Deploy the exact committed images to staging.
-- Verify migrations, secrets, readiness/liveness, TLS, CORS, rate limits and webhook routing.
-- Execute backup, restore and rollback drills.
-- Run load, soak and failure-injection tests on payment, auth, upload and AI paths.
-- Acceptance: signed staging report contains timestamps, image digests, test outputs, recovery times and unresolved risks.
+### 第 5 步：关闭资金和身份认证 P0 风险
 
-### 10. Final release gate
+- 将“只创建 pending 记录”的提现流程替换为带审批、幂等、重试和双人复核的真实出金引擎。
+- 将对账模块接入真实渠道结算单或渠道余额 API，禁止生成模拟的平台侧金额。
+- 根据最终选定的 webhook 服务实现 USDT/TRC20 webhook 签名验证。
+- 证明充值、出金、退款、重复回调和失败恢复的幂等性及账本平衡。
+- 接入可靠的 PEP 和负面新闻数据供应商；无法使用时必须阻止生产 KYC 自动通过。
 
-- Re-run clean install, audit, lint, type-check, unit, integration, E2E and production builds in CI.
-- Confirm no production TODO/mock path is reachable.
-- Confirm the worktree is clean and release commit/tag matches deployed image digests.
-- Acceptance: all gates green, zero critical/high dependency vulnerabilities, rollback proven and business owner signs off.
+完成标准：
 
-## Score Progression Rules
+- 签名 webhook、支付渠道 sandbox 和账本端到端测试全部通过。
+- 每笔资金操作都有不可篡改的审计记录。
+- 不存在绕过审批直接修改余额的路径。
 
-- 43 to 55: dependency graph, lint and full unit tests green.
-- 55 to 70: builds and staging deployment green; money/KYC fail-closed controls complete.
-- 70 to 85: real provider E2E paths and operational recovery proven.
-- 85 to 95: load, security, custody and compliance evidence accepted.
-- 95 to 100: final production rehearsal passes with no open P0/P1 risks.
+### 第 6 步：清除生产环境静默 mock 和假数据降级
 
-The score is not increased for additional pages, schemas or CRUD endpoints unless their real execution path and production gate are verified.
+- 禁止 AI、n8n、获客、钱包、区块链、存证、SBT 和 OpenClaw 在生产模式下静默降级到 mock。
+- 将随机钱包余额、随机通知数量和随机运营数据替换为数据库或真实供应商数据。
+- 真实获客适配器只有在凭据和健康检查通过时才能启用。
+- 所有模拟能力必须由明确的开发环境开关控制。
+
+完成标准：
+
+- 生产环境缺少必要供应商或凭据时必须 fail closed，并产生告警。
+- 生产响应中不得出现 `mock`、随机业务金额或伪造第三方结果。
+
+### 第 7 步：补齐短视频与直播真实执行链
+
+- 使用并发上传场景验证已经修正的“按精确文件转码”逻辑。
+- 上传 HLS master playlist、各清晰度 playlist 及全部分片，并验证真实播放。
+- 接入真实云直播供应商，生成带鉴权的推流地址。
+- 接入开播、停播、录制和观众数据回调。
+- 为 Web、H5 和移动端接入错误监控及告警。
+
+完成标准：
+
+- staging 环境真实推流和回调重放测试通过。
+- 并发视频上传不会转错文件、丢文件或提前清理源文件。
+
+### 第 8 步：证明区块链和资产托管安全
+
+- 使用可重复的部署脚本部署 DID、SBT、存证等智能合约。
+- 记录网络、合约地址、字节码版本和部署交易。
+- 将私钥迁移到 KMS、HSM 或受控签名服务，不允许明文私钥进入代码仓库或普通环境变量。
+- 验证 nonce、交易确认、重放保护、链上链下对账和失败补偿。
+- 在托管和审批体系完成前保持自动提现关闭。
+
+完成标准：
+
+- 测试网部署和受控资产全生命周期验证通过。
+- 合约升级、暂停和密钥轮换流程经过审查和演练。
+
+### 第 9 步：完成 staging 运维验证
+
+- 将当前准确提交对应的镜像部署到 staging。
+- 验证数据库迁移、Secrets、TLS、CORS、限流、健康检查和 webhook 路由。
+- 执行数据库备份、恢复和应用回滚演练。
+- 对支付、登录、上传、AI 和直播执行压力测试、长稳测试和故障注入。
+
+完成标准：
+
+- staging 报告包含提交号、镜像 digest、时间戳、测试输出、恢复时间和未解决风险。
+- 备份可以真实恢复，回滚可以在目标时间内完成。
+
+### 第 10 步：最终生产发布门禁
+
+- 在 CI 中重新执行干净安装、依赖审计、lint、类型检查、单元测试、集成测试、E2E 和生产构建。
+- 确认生产环境无法访问任何 mock/TODO 业务路径。
+- 确认 Git 工作树为空，发布 tag 与部署镜像 digest 一致。
+- 完成业务负责人、安全负责人和运维负责人的发布签字。
+
+完成标准：
+
+- 所有自动化门禁全部绿色。
+- 严重和高危依赖漏洞为 0。
+- 所有 P0/P1 风险关闭。
+- 回滚和灾难恢复已经经过真实演练。
+
+## 四、分数提升规则
+
+- **43 → 55 分**：依赖、lint、类型检查和完整单元测试全部绿色。
+- **55 → 70 分**：全部应用构建和 staging 部署通过，资金/KYC fail-closed 控制完成。
+- **70 → 85 分**：真实第三方供应商端到端链路和运维恢复得到证明。
+- **85 → 95 分**：压力、安全、资产托管和合规证据通过审查。
+- **95 → 100 分**：最终生产演练通过，不存在任何未关闭的 P0/P1 风险。
+
+新增页面、数据库表、CRUD 接口或文档不会自动提高分数。只有真实业务执行链完成并通过可重复验证，才允许提高生产就绪度评分。
