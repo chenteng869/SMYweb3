@@ -12,17 +12,17 @@ The repository baseline is now version-controlled and the Git worktree was clean
 
 ## Scoring
 
-| Area | Weight | Score | Evidence |
-| --- | ---: | ---: | --- |
-| Source control and repository hygiene | 10 | 9 | Baseline committed; signing key and generated APK excluded; deterministic workspace boundary documented. |
-| Reproducible install, build and CI | 15 | 7 | Builds passed before the final dependency migration, but clean install was interrupted by registry reset and file locking; all gates must be rerun from the committed dependency graph. |
-| Automated tests and regression safety | 15 | 4 | Targeted repaired tests passed 43/43; previous full run still reported 13 failed suites and test-process leaks. |
-| Dependency and application security | 15 | 5 | Critical vulnerabilities reduced to zero; production audit still reports 2 high and 2 moderate vulnerabilities. Full audit reports additional development-tool vulnerabilities. |
-| Core business execution | 20 | 7 | Payment routing, AML, session invalidation and overseas registration have meaningful implementation, but withdrawal, reconciliation provider data, live streaming, wallet balances and several acquisition paths remain mock or incomplete. |
-| Data integrity and compliance | 10 | 5 | Ledger and sanctions work exist; PEP/adverse-media coverage, production KYC providers, retention and recovery evidence remain incomplete. |
-| Deployment, operations and recovery | 10 | 4 | Docker, monitoring and deployment files exist; no verified staging deployment, backup restore, rollback drill or capacity result is recorded. |
-| Observability and incident response | 5 | 2 | Health, metrics and logging modules exist; Sentry/mobile monitoring and alert delivery are not proven live. |
-| **Total** | **100** | **43** | **Not approved for production.** |
+| Area                                  |  Weight |  Score | Evidence                                                                                                                                                                                                                                    |
+| ------------------------------------- | ------: | -----: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Source control and repository hygiene |      10 |      9 | Baseline committed; signing key and generated APK excluded; deterministic workspace boundary documented.                                                                                                                                    |
+| Reproducible install, build and CI    |      15 |      7 | Builds passed before the final dependency migration, but clean install was interrupted by registry reset and file locking; all gates must be rerun from the committed dependency graph.                                                     |
+| Automated tests and regression safety |      15 |      4 | Targeted repaired tests passed 43/43; previous full run still reported 13 failed suites and test-process leaks.                                                                                                                             |
+| Dependency and application security   |      15 |      5 | Critical vulnerabilities reduced to zero; production audit still reports 2 high and 2 moderate vulnerabilities. Full audit reports additional development-tool vulnerabilities.                                                             |
+| Core business execution               |      20 |      7 | Payment routing, AML, session invalidation and overseas registration have meaningful implementation, but withdrawal, reconciliation provider data, live streaming, wallet balances and several acquisition paths remain mock or incomplete. |
+| Data integrity and compliance         |      10 |      5 | Ledger and sanctions work exist; PEP/adverse-media coverage, production KYC providers, retention and recovery evidence remain incomplete.                                                                                                   |
+| Deployment, operations and recovery   |      10 |      4 | Docker, monitoring and deployment files exist; no verified staging deployment, backup restore, rollback drill or capacity result is recorded.                                                                                               |
+| Observability and incident response   |       5 |      2 | Health, metrics and logging modules exist; Sentry/mobile monitoring and alert delivery are not proven live.                                                                                                                                 |
+| **Total**                             | **100** | **43** | **Not approved for production.**                                                                                                                                                                                                            |
 
 ## Mandatory Execution Order
 
