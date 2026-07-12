@@ -1,0 +1,1 @@
+﻿ "输入您的问题...", "thinking": "思考中...", "error": "AI暂时不可用", "sendMessage": "发送", "history": "历史记录", "cle

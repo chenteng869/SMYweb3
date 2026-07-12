@@ -38,6 +38,17 @@ export class NotificationsService {
     return this.prisma.notification.update({ where: { id }, data: { read: true } });
   }
 
+  async listMine(userId: number, query: any) {
+    return this.list({ ...query, userId });
+  }
+
+  async markAllRead(userId: number) {
+    return this.prisma.notification.updateMany({
+      where: { userId, read: false },
+      data: { read: true },
+    });
+  }
+
   async delete(id: number) {
     return this.prisma.notification.delete({ where: { id } });
   }

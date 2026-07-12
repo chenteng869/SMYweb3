@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import {
   FileText,
   FileCheck,
@@ -18,12 +19,14 @@ import {
   FileSignature,
   Landmark,
   ShieldCheck,
+  Loader2,
 } from 'lucide-react';
 import TopBar from '@/components/layout/TopBar';
 import Card from '@/components/shared/Card';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useAppStore } from '@/store';
 import StatusBadge from '@/components/shared/StatusBadge';
+import { h5 } from '@/lib/api';
 
 /* ─── Category Tabs ─── */
 const CATEGORIES = [
@@ -300,12 +303,44 @@ const TYPE_ICONS: Record<string, React.ComponentType<{ size?: number; className?
 };
 
 export default function DocumentCenter() {
-  usePageTitle('文档中心');
+  const { t } = useTranslation();
+  usePageTitle(t('documents.title'));
   const companies = useAppStore((s) => s.companies);
 
+  const [documentsData, setDocumentsData] = useState<DocItem[] | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [activeCategory, setActiveCategory] = useState('registration');
   const [searchQuery, setSearchQuery] = useState('');
   const [showSearch, setShowSearch] = useState(false);
+
+  const fetchDocuments = useCallback(async (isRefresh = false) => {
+    if (isRefresh) setRefreshing(true);
+    else setLoading(true);
+    setLoadError(null);
+    try {
+      const res: any = await h5.document.list();
+      const raw = Array.isArray(res) ? res : (res?.data || res?.items || []);
+      if (Array.isArray(raw) && raw.length > 0) {
+        setDocumentsData(raw);
+      }
+    } catch (err: any) {
+      setLoadError(err?.message || '加载文档失败');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchDocuments();
+  }, [fetchDocuments]);
+
+  // Use API data or fallback to mock
+  const allDocuments = Array.isArray(documentsData) && documentsData.length > 0
+    ? documentsData
+    : ALL_DOCUMENTS;
 
   const filteredDocs = ALL_DOCUMENTS.filter((doc) => {
     const matchesCategory = doc.category === activeCategory;
@@ -317,17 +352,35 @@ export default function DocumentCenter() {
   });
 
   const stats = {
-    total: ALL_DOCUMENTS.length,
-    ready: ALL_DOCUMENTS.filter((d) => d.status === 'ready').length,
-    pending: ALL_DOCUMENTS.filter((d) => d.status === 'pending').length,
-    aiGenerated: ALL_DOCUMENTS.filter((d) => d.aiGenerated).length,
+    total: allDocuments.length,
+    ready: allDocuments.filter((d) => d.status === 'ready').length,
+    pending: allDocuments.filter((d) => d.status === 'pending').length,
+    aiGenerated: allDocuments.filter((d) => d.aiGenerated).length,
   };
 
   return (
     <div className="min-h-screen pb-8">
-      <TopBar title="文档中心" showBack />
+      <TopBar
+        title={t('documents.title')}
+        showBack
+        rightAction={
+          <button
+            onClick={() => fetchDocuments(true)}
+            disabled={refreshing}
+            className="w-9 h-9 flex items-center justify-center rounded-lg active:bg-white/5"
+          >
+            {refreshing ? <Loader2 size={16} className="animate-spin text-text-secondary" /> : <RefreshCw size={16} className="text-text-secondary" />}
+          </button>
+        }
+      />
 
       <div className="px-4 pt-4 pb-6 space-y-5">
+        {loadError && (
+          <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 flex items-center gap-2 text-xs text-amber-300">
+            <AlertCircle size={14} className="shrink-0" />
+            <span>文档数据加载异常,已使用降级数据: {loadError}</span>
+          </div>
+        )}
         {/* ═══════════ STATS ═══════════ */}
         <motion.div
           variants={{
@@ -339,10 +392,10 @@ export default function DocumentCenter() {
           className="grid grid-cols-4 gap-2.5"
         >
           {[
-            { label: '全部', value: stats.total, color: 'text-text-primary' },
-            { label: '已完成', value: stats.ready, color: 'text-teal' },
-            { label: '待处理', value: stats.pending, color: 'text-warning' },
-            { label: 'AI生成', value: stats.aiGenerated, color: 'text-accent' },
+            { label: t('common.all'), value: stats.total, color: 'text-text-primary' },
+            { label: t('documents.completed'), value: stats.ready, color: 'text-teal' },
+            { label: t('documents.pending'), value: stats.pending, color: 'text-warning' },
+            { label: t('documents.aiGenerated'), value: stats.aiGenerated, color: 'text-accent' },
           ].map((s) => (
             <motion.div
               key={s.label}
@@ -370,7 +423,7 @@ export default function DocumentCenter() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="搜索文档名称、公司..."
+              placeholder={t('documents.searchPlaceholder')}
               className="w-full h-11 pl-9 pr-4 rounded-xl bg-bg-card border border-white/[0.08] text-body-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-coral/40"
             />
             {searchQuery && (
@@ -396,8 +449,8 @@ export default function DocumentCenter() {
                 <Upload size={20} className="text-coral" />
               </div>
               <div className="flex-1">
-                <h3 className="text-body-sm font-medium text-text-primary">上传新文档</h3>
-                <p className="text-caption text-text-muted">支持 PDF, DOC, JPG 格式，最大 20MB</p>
+                <h3 className="text-body-sm font-medium text-text-primary">{t('documents.uploadNew')}</h3>
+                <p className="text-caption text-text-muted">{t('documents.uploadDesc')}</p>
               </div>
               <ChevronRight size={18} className="text-text-muted" />
             </div>
@@ -412,7 +465,7 @@ export default function DocumentCenter() {
           className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide"
         >
           {CATEGORIES.map((cat) => {
-            const count = ALL_DOCUMENTS.filter((d) => d.category === cat.id).length;
+            const count = allDocuments.filter((d) => d.category === cat.id).length;
             return (
               <motion.button
                 key={cat.id}
@@ -449,7 +502,7 @@ export default function DocumentCenter() {
             {filteredDocs.length === 0 && (
               <div className="text-center py-12">
                 <FileText size={40} className="text-text-muted mx-auto mb-3 opacity-30" />
-                <p className="text-body-sm text-text-muted">暂无文档</p>
+                <p className="text-body-sm text-text-muted">{t('common.noData')}</p>
               </div>
             )}
             {filteredDocs.map((doc, i) => {
@@ -528,7 +581,7 @@ export default function DocumentCenter() {
         >
           <h2 className="text-body font-semibold text-text-primary mb-3 flex items-center gap-2">
             <Building2 size={16} className="text-coral" />
-            按公司查看
+            {t('documents.byCompany')}
           </h2>
           <div className="space-y-2">
             {companies.map((company, ci) => (

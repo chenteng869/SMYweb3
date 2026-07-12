@@ -20,14 +20,14 @@ export class TransformInterceptor<T> implements NestInterceptor<
   T,
   { success: boolean; data: T; message: string; timestamp: string }
 > {
-  constructor(private reflector: Reflector) {}
+  constructor(private reflector?: Reflector) {}
 
   intercept(
     context: ExecutionContext,
     next: CallHandler
   ): Observable<{ success: boolean; data: T; message: string; timestamp: string }> {
     // 检查是否跳过转换（如 /swagger, /health 等端点）
-    const skipTransform = this.reflector.getAllAndOverride<boolean>(SKIP_TRANSFORM_KEY, [
+    const skipTransform = this.reflector?.getAllAndOverride<boolean>(SKIP_TRANSFORM_KEY, [
       context.getHandler(),
       context.getClass(),
     ]);

@@ -2,7 +2,9 @@
   "moduleFileExtensions": ["js", "json", "ts"],
   "rootDir": ".",
   "testRegex": "tests/unit/.*\\.spec\\.ts$",
-  "transform": { "^.+\\.(t|j)s$": "ts-jest" },
+  "testPathIgnorePatterns": ["<rootDir>/deploy_tmp_34568/", "<rootDir>/deploy_tmp_34932/"],
+  "modulePathIgnorePatterns": ["<rootDir>/deploy_tmp_34568/", "<rootDir>/deploy_tmp_34932/"],
+  "transform": { "^.+\\.(t|j)s$": ["ts-jest", { "tsconfig": "tsconfig.test.json" }] },
   "collectCoverageFrom": [
     "src/**/*.ts",
     "!src/main.ts",
@@ -19,6 +21,5 @@
   },
   "setupFilesAfterEnv": ["<rootDir>/tests/setup.ts"],
   "verbose": true,
-  "testTimeout": 10000,
-  "globals": { "ts-jest": { "tsconfig": "tsconfig.test.json" } }
+  "testTimeout": 10000
 }

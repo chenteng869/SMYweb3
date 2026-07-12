@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import '../App.css';
 
 export default function Home() {
+  const { t } = useTranslation();
   const [count, setCount] = useState(0);
 
   return (

@@ -1,44 +1,51 @@
 import path from 'path';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
-import { inspectAttr } from 'plugin-inspect-react-code';
 
 // https://vite.dev/config/
 export default defineConfig({
-  base: './',
-  plugins: [inspectAttr(), react()],
+  plugins: [react()],
+  base: '/',
+  build: {
+    outDir: 'dist',
+    sourcemap: false,
+    // Mobile-first: smaller chunks, faster loading
+    chunkSizeWarningLimit: 200,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          // React核心单独分包
+          'react-vendor': [
+            'react',
+            'react-dom',
+            'react-router-dom',
+          ],
+          // 通用库
+          'ui-vendor': [
+            'axios',
+            'i18next',
+            'react-i18next',
+          ],
+        },
+      },
+    },
+    // Mobile optimization
+    cssCodeSplit: true,
+    target: 'es2020', // Modern browsers only (mobile)
+  },
   server: {
-    port: 5174,
-    host: true,
+    host: '0.0.0.0',
+    port: 5275,
+    proxy: {
+      '/api': {
+        target: 'http://localhost:3001',
+        changeOrigin: true,
+      },
+    },
   },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
     },
-  },
-  build: {
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          // UI 组件库（shadcn/ui + radix）单独分包
-          'ui-vendor': [
-            'react',
-            'react-dom',
-            '@radix-ui/react-dialog',
-            '@radix-ui/react-select',
-            '@radix-ui/react-tabs',
-            '@radix-ui/react-slot',
-          ],
-          // 图标库单独分包
-          icons: ['lucide-react'],
-          // 路由相关
-          router: ['react-router-dom'],
-        },
-      },
-    },
-    // chunk 大小警告阈值 (KB)
-    chunkSizeWarningLimit: 500,
-    // 启用 CSS code splitting
-    cssCodeSplit: true,
   },
 });

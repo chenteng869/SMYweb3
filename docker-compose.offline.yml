@@ -1,0 +1,66 @@
+version: '3.8'
+
+# ============================================================
+# SMYweb3 — 离线模式 Docker Compose（最小可运行版本）
+# 目标：证明 Docker 链路通，让 API 在容器中跑起来
+# 用法: docker compose -f docker-compose.offline.yml up -d --build
+# ============================================================
+
+services:
+
+  # ===== Redis 缓存 (本地镜像) =====
+  redis:
+    image: redis:7-alpine
+    container_name: smyweb3-redis
+    restart: unless-stopped
+    command: >
+      redis-server
+      --requirepass smyweb3_redis_dev
+      --maxmemory 256mb
+      --maxmemory-policy allkeys-lru
+      --appendonly no
+    ports:
+      - "26379:6379"
+    networks:
+      - smyweb3-net
+
+  # ===== API 容器（挂载本地 dev.db）=====
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    container_name: smyweb3-api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: file:/app/data/dev.db
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: smyweb3_redis_dev
+      JWT_SECRET: smyweb3_jwt_dev_secret_key_2026_change_in_production
+      JWT_EXPIRES_IN: 24h
+      JWT_REFRESH_EXPIRES_IN: 7d
+      CORS_ORIGIN: "*"
+      PORT: "3001"
+      LOG_LEVEL: info
+      ENABLE_API_DOCS: "true"
+      BLOCKCHAIN_MODE: mock
+      PAYMENT_MODE: mock
+      SMS_MODE: mock
+    ports:
+      - "3001:3001"
+    volumes:
+      # 关键：把宿主机的 dev.db 挂载进容器
+      - ./apps/api/prisma/dev.db:/app/data/dev.db:ro
+      - ./apps/api/prisma/migrations:/app/prisma/migrations:ro
+    depends_on:
+      - redis
+    networks:
+      - smyweb3-net
+
+volumes:
+  api_data:
+
+networks:
+  smyweb3-net:
+    driver: bridge

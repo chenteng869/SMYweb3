@@ -2,7 +2,7 @@ import { Module, OnModuleInit } from '@nestjs/common';
 import { AcquisitionController } from './acquisition.controller';
 import { AcquisitionService } from './acquisition.service';
 import { PrismaService } from '../../common/prisma.service';
-import { LlmProviderFactory } from '../../modules/ai-models/llm/providers/index';
+import { LlmModule } from '../ai-models/llm/llm.module';
 
 // 平台适配器
 import { TwitterAdapter } from './adapters/twitter.adapter';
@@ -22,11 +22,11 @@ import { XiaohongshuAdapter } from './adapters/xiaohongshu.adapter';
  * - LlmProviderFactory: AI 内容质量分析
  */
 @Module({
+  imports: [LlmModule],
   controllers: [AcquisitionController],
   providers: [
     AcquisitionService,
     PrismaService,
-    LlmProviderFactory,
     // 注册所有平台适配器
     TwitterAdapter,
     YoutubeAdapter,

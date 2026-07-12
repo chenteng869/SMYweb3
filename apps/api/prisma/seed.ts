@@ -32,7 +32,7 @@ async function main() {
       create: {
         username: 'admin',
         email: 'admin@smyweb3.com',
-        password: '$2b$10$CHANGE_ME_IN_PRODUCTION',
+        password: '$2b$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31lW', // admin123
         name: '系统管理员',
         roleId: roles[0].id,
         isActive: true,
@@ -44,7 +44,7 @@ async function main() {
       create: {
         username: 'operator',
         email: 'operator@smyweb3.com',
-        password: '$2b$10$CHANGE_ME_IN_PRODUCTION',
+        password: '$2b$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31lW', // admin123
         name: '运营人员',
         roleId: roles[1].id,
         isActive: true,
@@ -56,7 +56,7 @@ async function main() {
       create: {
         username: 'auditor',
         email: 'auditor@smyweb3.com',
-        password: '$2b$10$CHANGE_ME_IN_PRODUCTION',
+        password: '$2b$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31lW', // admin123
         name: '审计员',
         roleId: roles[2].id,
         isActive: true,
@@ -928,7 +928,120 @@ async function main() {
   }
   console.log(`✅ 通知规则: ${notificationData.length} 条`);
 
-  console.log('\n🎉 播种完成！共 15 类测试数据。');
+  // ===== 16. 海外法域（离岸公司注册）=====
+  const jurisdictionData = [
+    {
+      code: 'samoa_spv',
+      name: 'Samoa SPV',
+      region: 'asia_pacific',
+      country: 'Samoa',
+      countryCode: 'WS',
+      corporateTax: '0',
+      vatRate: '0',
+      privacyLevel: 5,
+      reputationLevel: 4,
+      setupTimeDays: 3,
+      setupFeeUsd: '899',
+      annualFeeUsd: '500',
+      minimumShareholder: 1,
+      minimumDirector: 1,
+      features: JSON.stringify(['零税收', '3个工作日完成', '高度保密', '无外汇管制']),
+      bestFor: '跨境电商、投资控股、资产保护',
+      description: '萨摩亚 SPV（特殊目的载体）是本平台主推的离岸公司结构，注册快、免税、隐私保护等级高。',
+      sortOrder: 1,
+    },
+    {
+      code: 'hong_kong',
+      name: '香港有限公司',
+      region: 'asia_pacific',
+      country: 'Hong Kong',
+      countryCode: 'HK',
+      corporateTax: '8.25',
+      vatRate: '0',
+      privacyLevel: 3,
+      reputationLevel: 5,
+      setupTimeDays: 7,
+      setupFeeUsd: '1200',
+      annualFeeUsd: '800',
+      minimumShareholder: 1,
+      minimumDirector: 1,
+      features: JSON.stringify(['国际声誉高', '银行开户便利', '中港贸易枢纽']),
+      bestFor: '国际贸易、品牌形象、银行开户',
+      description: '香港公司国际认受度高，适合需要真实银行账户和国际贸易背书的企业。',
+      sortOrder: 2,
+    },
+    {
+      code: 'singapore',
+      name: '新加坡私人有限公司',
+      region: 'asia_pacific',
+      country: 'Singapore',
+      countryCode: 'SG',
+      corporateTax: '17',
+      vatRate: '9',
+      privacyLevel: 3,
+      reputationLevel: 5,
+      setupTimeDays: 5,
+      setupFeeUsd: '1500',
+      annualFeeUsd: '1000',
+      minimumShareholder: 1,
+      minimumDirector: 1,
+      features: JSON.stringify(['东南亚枢纽', '税收协定网络广', '监管透明']),
+      bestFor: '区域总部、基金管理、跨境投资',
+      description: '新加坡公司适合作为东南亚业务枢纽，享有广泛的双重征税协定网络。',
+      sortOrder: 3,
+    },
+    {
+      code: 'bvi',
+      name: '英属维尔京群岛(BVI)',
+      region: 'caribbean',
+      country: 'British Virgin Islands',
+      countryCode: 'VG',
+      corporateTax: '0',
+      vatRate: '0',
+      privacyLevel: 5,
+      reputationLevel: 4,
+      setupTimeDays: 5,
+      setupFeeUsd: '1100',
+      annualFeeUsd: '650',
+      minimumShareholder: 1,
+      minimumDirector: 1,
+      features: JSON.stringify(['零税收', '全球认可度高', '灵活的公司架构']),
+      bestFor: '持股架构、资产隔离、跨境融资',
+      description: 'BVI 是全球最常用的离岸持股架构地之一，法律体系成熟、全球认受度高。',
+      sortOrder: 4,
+    },
+  ];
+  for (const j of jurisdictionData) {
+    await prisma.overseasJurisdiction.upsert({
+      where: { code: j.code },
+      update: {},
+      create: j,
+    });
+  }
+  console.log(`✅ 海外法域: ${jurisdictionData.length} 条`);
+
+  // ===== 17. AI 顾问（h5-app 公司注册向导用）=====
+  await prisma.aiAgent.upsert({
+    where: { name: '太初国链AI注册官' },
+    update: {},
+    create: {
+      name: '太初国链AI注册官',
+      role: '公司注册顾问',
+      description: '专注离岸公司注册咨询，协助用户选择合适的法域、准备材料、答疑注册流程。',
+      icon: 'bot',
+      color: '#F6A623',
+      capabilities: JSON.stringify(['法域推荐', '材料清单', '流程答疑', '费用估算']),
+      systemPrompt:
+        '你是太初国链AI注册官，专门帮助用户完成萨摩亚、香港、新加坡、BVI等离岸公司注册咨询。' +
+        '请用简洁专业的语言回答，涉及具体法律/税务建议时提醒用户以官方顾问意见为准。',
+      modelName: 'deepseek-chat',
+      temperature: 0.6,
+      sortOrder: 1,
+    },
+  });
+  console.log('✅ AI 注册顾问: 1 条');
+
+  console.log('\n🎉 播种完成！共 17 类测试数据。');
 }
 
 main()

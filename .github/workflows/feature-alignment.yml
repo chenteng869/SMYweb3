@@ -1,0 +1,165 @@
+name: Feature Alignment Check
+
+# 在 PR 阶段强制检查 admin-web 与 h5-app 的 feature 对齐情况
+# - 真理表与实际路由不一致 → 失败
+# - admin-web 侧边栏菜单未绑定 feature → 失败
+# - 自动生成 menu-binding.generated.{ts,json} → 上传为 artifact
+
+on:
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'packages/contracts/**'
+      - 'apps/admin-web/src/**'
+      - 'apps/h5-app/src/**'
+      - '.github/workflows/feature-alignment.yml'
+  push:
+    branches: [main, develop]
+    paths:
+      - 'packages/contracts/**'
+      - 'apps/admin-web/src/**'
+      - 'apps/h5-app/src/**'
+  workflow_dispatch:
+
+env:
+  NODE_VERSION: '20'
+
+jobs:
+  # ─── Job 1: 路由 / 菜单绑定校验 ───
+  verify-alignment:
+    name: 验证 admin ⇄ h5 路由 / 菜单绑定
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: 安装 contracts 依赖
+        working-directory: packages/contracts
+        run: npm install
+
+      - name: 运行 verify-alignment
+        working-directory: packages/contracts
+        run: npx tsx scripts/verify-alignment.ts
+
+      - name: 上传验证报告
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-report
+          path: packages/contracts/verify-report.json
+          retention-days: 14
+
+  # ─── Job 1.5: TDZ 扫描 (React Hooks 顺序检查) ───
+  # 防止 "Cannot access 'X' before initialization" 这类
+  # useEffect 依赖变量在 hook 之后声明导致的 TDZ 错误
+  tdz-scan:
+    name: 检查 React Hooks 顺序 (TDZ 风险)
+    runs-on: ubuntu-latest
+    needs: verify-alignment
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: 安装 contracts 依赖
+        working-directory: packages/contracts
+        run: npm install
+
+      - name: 运行 TDZ 扫描
+        working-directory: packages/contracts
+        run: node scripts/tdz-scan.mjs
+
+      - name: 上传 TDZ 扫描报告
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tdz-scan-log
+          path: packages/contracts/tdz-report.txt
+          retention-days: 14
+
+  # ─── Job 2: 自动生成菜单绑定产物 ───
+  gen-menu:
+    name: 生成 menu-binding 产物
+    runs-on: ubuntu-latest
+    needs: verify-alignment   # 绑定验证通过后才生成
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: 安装 contracts 依赖
+        working-directory: packages/contracts
+        run: npm install
+
+      - name: 运行 gen-menu
+        working-directory: packages/contracts
+        run: npx tsx scripts/gen-menu.ts
+
+      - name: 检查产物是否被提交（防止过期）
+        working-directory: packages/contracts
+        run: |
+          if [ -n "$(git status --porcelain menu-binding.generated.json src/menuBinding.generated.ts)" ]; then
+            echo "❌ menu-binding.generated 产物与手写源不一致！"
+            echo "请在本地跑：cd packages/contracts && npx tsx scripts/gen-menu.ts && git add -A"
+            exit 1
+          fi
+
+      - name: 上传 menu-binding 产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: menu-binding-artifacts
+          path: |
+            packages/contracts/menu-binding.generated.json
+            packages/contracts/src/menuBinding.generated.ts
+          retention-days: 30
+
+  # ─── Job 3: PR 评论（可选，需要 PR 触发） ───
+  pr-comment:
+    name: 在 PR 中贴出对齐摘要
+    runs-on: ubuntu-latest
+    needs: [verify-alignment, gen-menu, tdz-scan]
+    if: github.event_name == 'pull_request'
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 生成 PR 评论
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const path = 'packages/contracts/verify-report.json';
+            let summary = '✅ **Feature 对齐检查通过**（0 error）\n\n';
+            if (fs.existsSync(path)) {
+              const r = JSON.parse(fs.readFileSync(path, 'utf-8'));
+              summary = `## 📊 Feature 对齐摘要\n\n` +
+                `| 指标 | 数量 |\n|---|---|\n` +
+                `| admin-web 实际路由 | ${r.adminActual} |\n` +
+                `| h5-app 实际路由 | ${r.h5Actual} |\n` +
+                `| 真理表 feature | ${r.features} |\n` +
+                `| admin-web MENU 节点 | ${r.menuKeys} |\n` +
+                `| ❌ error | ${r.errorCount} |\n` +
+                `| ⚠️ warn | ${r.warnCount} |\n\n` +
+                (r.errorCount === 0
+                  ? '✅ **全部对齐，PR 可合并**\n'
+                  : `❌ **发现 ${r.errorCount} 处不一致，请先修复**\n`);
+            }
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: summary,
+            });

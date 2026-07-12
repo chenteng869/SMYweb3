@@ -1,5 +1,6 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import {
   Calculator,
   TrendingUp,
@@ -21,6 +22,7 @@ import TopBar from '@/components/layout/TopBar';
 import Card from '@/components/shared/Card';
 import GradientButton from '@/components/shared/GradientButton';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { h5 } from '@/lib/api';
 // (Charts rendered with custom animated divs — recharts not needed)
 
 // ─── Types ───────────────────────────────────────────
@@ -41,60 +43,60 @@ interface StructureResult {
   featured?: boolean;
 }
 
-// ─── Mock Data ───────────────────────────────────────
-const TAX_BREAKDOWN_DATA: TaxBreakdownRow[] = [
-  { taxType: '企业所得税', mainland: 25000, hainan: 15000, hainanSamoa: 0, savings: 25000 },
-  { taxType: '增值税', mainland: 45000, hainan: 45000, hainanSamoa: 0, savings: 45000 },
-  { taxType: '个人所得税', mainland: 15000, hainan: 10000, hainanSamoa: 5000, savings: 10000 },
-  { taxType: '其他', mainland: 10000, hainan: 5000, hainanSamoa: 0, savings: 10000 },
+// ─── Mock Data (raw keys for i18n) ──────────────────
+const TAX_BREAKDOWN_KEYS = [
+  { taxTypeKey: 'tax.corporateTax', mainland: 25000, hainan: 15000, hainanSamoa: 0, savings: 25000 },
+  { taxTypeKey: 'tax.vat', mainland: 45000, hainan: 45000, hainanSamoa: 0, savings: 45000 },
+  { taxTypeKey: 'tax.incomeTax', mainland: 15000, hainan: 10000, hainanSamoa: 5000, savings: 10000 },
+  { taxTypeKey: 'tax.other', mainland: 10000, hainan: 5000, hainanSamoa: 0, savings: 10000 },
 ];
 
-const STRUCTURE_RESULTS: StructureResult[] = [
-  { name: '纯内地架构', key: 'mainland', tax: 95000, color: '#EF4444', rate: '有效税率 19.0%' },
-  { name: '海南架构', key: 'hainan', tax: 75000, color: '#60A5FA', rate: '有效税率 15.0%' },
+const STRUCTURE_RESULT_KEYS = [
+  { nameKey: 'tax.pureMainland', key: 'mainland', tax: 95000, color: '#EF4444', rateKey: 'tax.rateMainland' },
+  { nameKey: 'tax.hainanOnly', key: 'hainan', tax: 75000, color: '#60A5FA', rateKey: 'tax.rateHainan' },
   {
-    name: '海南+萨摩亚',
+    nameKey: 'tax.hainanSamoa',
     key: 'hainanSamoa',
     tax: 45000,
     color: '#00D4AA',
-    rate: '有效税率 9.0%',
+    rateKey: 'tax.rateHainanSamoa',
     featured: true,
   },
-  { name: '纯离岸', key: 'offshore', tax: 42000, color: '#A78BFA', rate: '有效税率 8.4%' },
+  { nameKey: 'tax.pureOffshore', key: 'offshore', tax: 42000, color: '#A78BFA', rateKey: 'tax.rateOffshore' },
 ];
 
-const FLOW_STEPS = [
-  { from: '海外客户', to: '萨摩亚SPV', desc: '收入归集至离岸主体' },
-  { from: '萨摩亚SPV', to: '海南公司', desc: '服务费/特许权使用费' },
-  { from: '海南公司', to: '内地团队', desc: '实际运营支出' },
+const FLOW_STEP_KEYS = [
+  { fromKey: 'tax.flowFromOverseas', toKey: 'tax.flowToSpv', descKey: 'tax.flowDesc1' },
+  { fromKey: 'tax.flowFromSpv', toKey: 'tax.flowToHainan', descKey: 'tax.flowDesc2' },
+  { fromKey: 'tax.flowFromHainan', toKey: 'tax.flowToMainland', descKey: 'tax.flowDesc3' },
 ];
 
-const AI_ADVICE = [
-  '建议将知识产权收入归集至萨摩亚SPV，可享受零税率优惠',
-  '海南公司作为实际运营主体，可申请15%企业所得税优惠',
-  '通过转让定价文档证明关联交易符合独立交易原则',
-  '建议保留完整财务记录以备合规审查',
+const AI_ADVICE_KEYS = [
+  'tax.aiAdvice1',
+  'tax.aiAdvice2',
+  'tax.aiAdvice3',
+  'tax.aiAdvice4',
 ];
 
-const REGULATION_SOURCES = [
-  '萨摩亚国际公司法2024 (Samoa International Companies Act)',
-  '海南自由贸易港企业所得税优惠目录',
-  'OECD转让定价指南 (2022版)',
-  '中国-萨摩亚税收协定',
+const REGULATION_SOURCE_KEYS = [
+  'tax.source1',
+  'tax.source2',
+  'tax.source3',
+  'tax.source4',
 ];
 
-const MARKET_OPTIONS = [
-  { value: 'sea', label: '东南亚', flag: '🇹🇭' },
-  { value: 'euus', label: '欧美', flag: '🇪🇺' },
-  { value: 'me', label: '中东', flag: '🇸🇦' },
-  { value: 'latam', label: '拉美', flag: '🇧🇷' },
-  { value: 'global', label: '全球', flag: '🌍' },
+const MARKET_OPTION_KEYS = [
+  { value: 'sea', labelKey: 'tax.marketSea', flag: '🇹🇭' },
+  { value: 'euus', labelKey: 'tax.marketEuUs', flag: '🇪🇺' },
+  { value: 'me', labelKey: 'tax.marketMe', flag: '🇸🇦' },
+  { value: 'latam', labelKey: 'tax.marketLatam', flag: '🇧🇷' },
+  { value: 'global', labelKey: 'tax.marketGlobal', flag: '🌍' },
 ];
 
-const STRUCTURE_OPTIONS = [
-  { value: 'mainland', label: '纯内地公司' },
-  { value: 'hainan', label: '海南公司' },
-  { value: 'offshore', label: '已有离岸' },
+const STRUCTURE_OPTION_KEYS = [
+  { value: 'mainland', labelKey: 'tax.structureMainland' },
+  { value: 'hainan', labelKey: 'tax.structureHainan' },
+  { value: 'offshore', labelKey: 'tax.structureOffshore' },
 ];
 
 // ─── CountUp Component ───────────────────────────────
@@ -146,7 +148,80 @@ function AnimatedNumber({
 
 // ─── Main Component ──────────────────────────────────
 export default function TaxCalculator() {
-  usePageTitle('税务计算器');
+  const { t } = useTranslation();
+  usePageTitle(t('tax.title'));
+
+  // i18n memoized data
+  const taxBreakdownData = useMemo<TaxBreakdownRow[]>(
+    () => TAX_BREAKDOWN_KEYS.map((item) => ({
+      taxType: t(item.taxTypeKey),
+      mainland: item.mainland,
+      hainan: item.hainan,
+      hainanSamoa: item.hainanSamoa,
+      savings: item.savings,
+    })),
+    [t]
+  );
+
+  const structureResults = useMemo<StructureResult[]>(
+    () => STRUCTURE_RESULT_KEYS.map((item) => ({
+      name: t(item.nameKey),
+      key: item.key,
+      tax: item.tax,
+      color: item.color,
+      rate: t(item.rateKey),
+      featured: item.featured,
+    })),
+    [t]
+  );
+
+  const flowSteps = useMemo(
+    () => FLOW_STEP_KEYS.map((item) => ({
+      from: t(item.fromKey),
+      to: t(item.toKey),
+      desc: t(item.descKey),
+    })),
+    [t]
+  );
+
+  const aiAdvice = useMemo(() => AI_ADVICE_KEYS.map((key) => t(key)), [t]);
+  const regulationSources = useMemo(() => REGULATION_SOURCE_KEYS.map((key) => t(key)), [t]);
+
+  const marketOptions = useMemo(
+    () => MARKET_OPTION_KEYS.map((item) => ({
+      value: item.value,
+      label: t(item.labelKey),
+      flag: item.flag,
+    })),
+    [t]
+  );
+
+  const structureOptions = useMemo(
+    () => STRUCTURE_OPTION_KEYS.map((item) => ({
+      value: item.value,
+      label: t(item.labelKey),
+    })),
+    [t]
+  );
+
+  // API data state
+  const [taxRates, setTaxRates] = useState<any>(null);
+  const [structures, setStructures] = useState<any>(null);
+
+  // Load tax rates and structures from API
+  useEffect(() => {
+    h5.tax.rates()
+      .then((data: any) => setTaxRates(data))
+      .catch(() => {
+        // Fallback to default data if API fails
+        setTaxRates(null);
+      });
+    h5.tax.structures()
+      .then((data: any) => setStructures(data))
+      .catch(() => {
+        setStructures(null);
+      });
+  }, []);
 
   // Form state
   const [revenue, setRevenue] = useState('500000');
@@ -160,7 +235,7 @@ export default function TaxCalculator() {
   const savingsAmount = 50000;
   const savingsRate = 52.6;
 
-  const chartData = STRUCTURE_RESULTS.map((s) => ({
+  const chartData = structureResults.map((s) => ({
     name: s.name,
     tax: s.tax,
     color: s.color,
@@ -170,15 +245,15 @@ export default function TaxCalculator() {
   const handleCalculate = () => setShowResults(true);
 
   const tabs = [
-    { key: 'breakdown' as const, label: '税负拆解', icon: Wallet },
-    { key: 'flow' as const, label: '资金路径', icon: Route },
-    { key: 'ai' as const, label: 'AI建议', icon: Lightbulb },
-    { key: 'source' as const, label: '法规来源', icon: BookOpen },
+    { key: 'breakdown' as const, label: t('tax.tabBreakdown'), icon: Wallet },
+    { key: 'flow' as const, label: t('tax.tabFlow'), icon: Route },
+    { key: 'ai' as const, label: t('tax.tabAi'), icon: Lightbulb },
+    { key: 'source' as const, label: t('tax.tabSource'), icon: BookOpen },
   ];
 
   return (
     <div className="min-h-screen pb-8">
-      <TopBar title="税务优化计算器" showBack />
+      <TopBar title={t('tax.heroTitle')} showBack />
 
       {/* ── Hero ── */}
       <motion.div
@@ -188,8 +263,8 @@ export default function TaxCalculator() {
         className="mx-4 mt-4 rounded-lg p-5 bg-gradient-to-r from-coral/20 via-coral/10 to-transparent"
       >
         <Calculator size={24} className="text-coral mb-2" />
-        <h1 className="text-2xl font-bold text-text-primary">税务计算器</h1>
-        <p className="text-[15px] text-text-secondary mt-1">4种架构税务对比，一目了然</p>
+        <h1 className="text-2xl font-bold text-text-primary">{t('tax.title')}</h1>
+        <p className="text-[15px] text-text-secondary mt-1">{t('tax.subtitle')}</p>
       </motion.div>
 
       <div className="px-4 pt-5 pb-6 space-y-5">
@@ -202,7 +277,7 @@ export default function TaxCalculator() {
           <Card variant="default" padding="lg">
             <h2 className="text-h3 text-text-primary mb-4 flex items-center gap-2">
               <TrendingUp size={18} className="text-coral" />
-              输入您的业务数据
+              {t('tax.inputData')}
             </h2>
 
             <div className="space-y-4">
@@ -213,7 +288,7 @@ export default function TaxCalculator() {
                 transition={{ delay: 0.3 }}
               >
                 <label className="text-body-sm text-text-secondary mb-1.5 block">
-                  您的年营收（美元）
+                  {t('tax.annualRevenue')}
                 </label>
                 <div className="relative">
                   <span className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted text-lg">
@@ -224,7 +299,7 @@ export default function TaxCalculator() {
                     value={revenue}
                     onChange={(e) => setRevenue(e.target.value)}
                     className="w-full h-[52px] pl-10 pr-4 rounded-md bg-bg-input border border-white/[0.1] text-text-primary text-body focus:outline-none focus:border-coral/40 focus:ring-2 focus:ring-coral/10 transition-all"
-                    placeholder="例如: 500,000"
+                    placeholder={t('tax.revenuePlaceholder')}
                   />
                 </div>
               </motion.div>
@@ -235,7 +310,7 @@ export default function TaxCalculator() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.38 }}
               >
-                <label className="text-body-sm text-text-secondary mb-1.5 block">毛利率</label>
+                <label className="text-body-sm text-text-secondary mb-1.5 block">{t('tax.grossMargin')}</label>
                 <div className="flex items-center justify-between mb-2">
                   <span className="font-display text-xl text-coral">{margin}%</span>
                 </div>
@@ -270,14 +345,14 @@ export default function TaxCalculator() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.46 }}
               >
-                <label className="text-body-sm text-text-secondary mb-1.5 block">目标市场</label>
+                <label className="text-body-sm text-text-secondary mb-1.5 block">{t('tax.targetMarket')}</label>
                 <select
                   value={targetMarket}
                   onChange={(e) => setTargetMarket(e.target.value)}
                   className="w-full h-[52px] px-4 rounded-md bg-bg-input border border-white/[0.1] text-text-primary text-body focus:outline-none focus:border-coral/40 transition-all appearance-none"
                   style={{ backgroundImage: 'none' }}
                 >
-                  {MARKET_OPTIONS.map((opt) => (
+                  {marketOptions.map((opt) => (
                     <option key={opt.value} value={opt.value}>
                       {opt.flag} {opt.label}
                     </option>
@@ -291,13 +366,13 @@ export default function TaxCalculator() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.54 }}
               >
-                <label className="text-body-sm text-text-secondary mb-1.5 block">当前架构</label>
+                <label className="text-body-sm text-text-secondary mb-1.5 block">{t('tax.currentStructure')}</label>
                 <select
                   value={structure}
                   onChange={(e) => setStructure(e.target.value)}
                   className="w-full h-[52px] px-4 rounded-md bg-bg-input border border-white/[0.1] text-text-primary text-body focus:outline-none focus:border-coral/40 transition-all"
                 >
-                  {STRUCTURE_OPTIONS.map((opt) => (
+                  {structureOptions.map((opt) => (
                     <option key={opt.value} value={opt.value}>
                       {opt.label}
                     </option>
@@ -311,7 +386,7 @@ export default function TaxCalculator() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.62 }}
               >
-                <label className="text-body-sm text-text-secondary mb-1.5 block">员工人数</label>
+                <label className="text-body-sm text-text-secondary mb-1.5 block">{t('tax.employeeCount')}</label>
                 <input
                   type="number"
                   value={employees}
@@ -330,7 +405,7 @@ export default function TaxCalculator() {
               >
                 <GradientButton onClick={handleCalculate}>
                   <Calculator size={18} />
-                  开始计算
+                  {t('tax.calculate')}
                 </GradientButton>
               </motion.div>
             </div>
@@ -349,11 +424,11 @@ export default function TaxCalculator() {
               <Card variant="default" padding="lg" className="mb-5">
                 <h2 className="text-h3 text-text-primary mb-1 flex items-center gap-2">
                   <BarChart3 size={18} className="text-coral" />
-                  税务对比结果
+                  {t('tax.comparisonResult')}
                 </h2>
                 <p className="text-caption text-text-muted mb-4">
-                  基于 ${Number(revenue).toLocaleString()} 收入 × {margin}% 毛利率
-                </p>
+                          {t('tax.basedOn')} ${Number(revenue).toLocaleString()} {t('tax.revenue')} × {margin}% {t('tax.grossMargin')}
+                        </p>
 
                 <div className="space-y-3">
                   {chartData.map((item, i) => (
@@ -378,7 +453,7 @@ export default function TaxCalculator() {
                           </span>
                           {item.featured && (
                             <span className="px-2 py-0.5 rounded-full bg-teal/15 text-teal text-[11px] font-medium">
-                              最优
+                              {t('tax.best')}
                             </span>
                           )}
                         </div>
@@ -399,7 +474,7 @@ export default function TaxCalculator() {
                         >
                           ${item.tax.toLocaleString()}
                         </p>
-                        <p className="text-caption text-text-muted">{STRUCTURE_RESULTS[i]?.rate}</p>
+                        <p className="text-caption text-text-muted">{structureResults[i]?.rate}</p>
                       </div>
                       <ChevronRight size={16} className="text-text-muted shrink-0" />
                     </motion.div>
@@ -414,18 +489,18 @@ export default function TaxCalculator() {
                 transition={{ duration: 0.5, delay: 0.2, type: 'spring' }}
                 className="mb-5 rounded-xl p-6 bg-gradient-to-r from-coral to-[hsl(38,80%,45%)] text-center"
               >
-                <p className="text-[14px] font-medium text-bg-dark/70">采用推荐架构，每年节省</p>
+                <p className="text-[14px] font-medium text-bg-dark/70">{t('tax.savingsHint')}</p>
                 <motion.p className="font-display text-[36px] font-bold text-bg-dark mt-2">
                   $<AnimatedNumber value={savingsAmount} duration={1200} start={showResults} />
                 </motion.p>
-                <p className="text-[14px] text-bg-dark/70 mt-1">节省率：{savingsRate}%</p>
+                <p className="text-[14px] text-bg-dark/70 mt-1">{t('tax.savingsRate')}: {savingsRate}%</p>
                 <motion.div
                   initial={{ scale: 0 }}
                   animate={{ scale: 1 }}
                   transition={{ delay: 0.8, type: 'spring' }}
                   className="mt-3 inline-block px-3 py-1.5 rounded-full bg-bg-dark/20 text-bg-dark text-[13px] font-medium"
                 >
-                  相比纯内地架构
+                  {t('tax.vsMainland')}
                 </motion.div>
               </motion.div>
 
@@ -438,11 +513,11 @@ export default function TaxCalculator() {
               >
                 <button className="flex-1 h-12 rounded-md bg-bg-elevated border border-white/[0.08] text-text-primary font-medium text-[14px] flex items-center justify-center gap-2 hover:bg-white/5 transition-colors">
                   <FileText size={16} className="text-coral" />
-                  查看详细报告
+                  {t('tax.viewReport')}
                 </button>
                 <button className="flex-1 h-12 rounded-md bg-teal/15 border border-teal/30 text-teal font-medium text-[14px] flex items-center justify-center gap-2 hover:bg-teal/20 transition-colors">
                   <Building2 size={16} />
-                  一键注册萨摩亚公司
+                  {t('tax.registerSamoa')}
                 </button>
               </motion.div>
 
@@ -492,19 +567,19 @@ export default function TaxCalculator() {
                             <table className="w-full text-[13px]">
                               <thead>
                                 <tr className="text-text-muted border-b border-white/[0.06]">
-                                  <th className="text-left py-2 px-2 font-medium">税种</th>
-                                  <th className="text-right py-2 px-2 font-medium">纯内地</th>
-                                  <th className="text-right py-2 px-2 font-medium">海南</th>
+                                  <th className="text-left py-2 px-2 font-medium">{t('tax.taxType')}</th>
+                                  <th className="text-right py-2 px-2 font-medium">{t('tax.mainland')}</th>
+                                  <th className="text-right py-2 px-2 font-medium">{t('tax.hainan')}</th>
                                   <th className="text-right py-2 px-2 font-medium text-teal">
-                                    海南+萨摩亚
+                                    {t('tax.hainanSamoa')}
                                   </th>
                                   <th className="text-right py-2 px-2 font-medium text-coral">
-                                    节省
+                                    {t('tax.savings')}
                                   </th>
                                 </tr>
                               </thead>
                               <tbody>
-                                {TAX_BREAKDOWN_DATA.map((row, idx) => (
+                                {taxBreakdownData.map((row, idx) => (
                                   <motion.tr
                                     key={row.taxType}
                                     initial={{ opacity: 0, x: -10 }}
@@ -542,7 +617,7 @@ export default function TaxCalculator() {
                           transition={{ duration: 0.2 }}
                           className="space-y-3"
                         >
-                          {FLOW_STEPS.map((step, idx) => (
+                          {flowSteps.map((step, idx) => (
                             <motion.div
                               key={idx}
                               initial={{ opacity: 0, x: -15 }}
@@ -569,7 +644,7 @@ export default function TaxCalculator() {
                           ))}
                           <div className="mt-3 p-3 rounded-md bg-coral/5 border border-coral/15">
                             <p className="text-[12px] text-coral leading-relaxed">
-                              资金通过萨摩亚SPV归集后，以服务费形式回流海南公司，最终支持内地团队运营。整个路径合规透明，税务成本最低。
+                              {t('tax.flowDescription')}
                             </p>
                           </div>
                         </motion.div>
@@ -587,10 +662,10 @@ export default function TaxCalculator() {
                           <div className="flex items-center gap-2 mb-3">
                             <Sparkles size={16} className="text-coral" />
                             <span className="text-body-sm font-medium text-text-primary">
-                              AI 智能税务建议
+                              {t('tax.aiAdviceTitle')}
                             </span>
                           </div>
-                          {AI_ADVICE.map((advice, idx) => (
+                          {aiAdvice.map((advice, idx) => (
                             <motion.div
                               key={idx}
                               initial={{ opacity: 0, y: 8 }}
@@ -619,10 +694,10 @@ export default function TaxCalculator() {
                           <div className="flex items-center gap-2 mb-3">
                             <BookOpen size={16} className="text-coral" />
                             <span className="text-body-sm font-medium text-text-primary">
-                              法规数据来源 (RAG)
+                              {t('tax.sourceTitle')}
                             </span>
                           </div>
-                          {REGULATION_SOURCES.map((src, idx) => (
+                          {regulationSources.map((src, idx) => (
                             <motion.div
                               key={idx}
                               initial={{ opacity: 0, x: -10 }}
@@ -640,7 +715,7 @@ export default function TaxCalculator() {
                           ))}
                           <p className="text-[11px] text-text-muted mt-2 flex items-center gap-1.5">
                             <Layers size={12} />
-                            AI知识库实时检索，确保数据准确性
+                            {t('tax.aiAccuracyNote')}
                           </p>
                         </motion.div>
                       )}
@@ -661,21 +736,21 @@ export default function TaxCalculator() {
         >
           <div className="flex items-center gap-2 mb-3">
             <Sparkles size={18} className="text-coral" />
-            <span className="text-body font-medium text-text-primary">AI知识库</span>
+            <span className="text-body font-medium text-text-primary">{t('tax.aiKnowledgeBase')}</span>
             <span className="px-2 py-0.5 rounded-full bg-coral/15 text-coral text-[11px] font-medium">
-              已加载20+国家
+              {t('tax.countriesLoaded')}
             </span>
           </div>
           <p className="text-caption text-text-secondary mb-3">
-            覆盖全球主要司法管辖区的税率数据与合规要求
+            {t('tax.coverageDescription')}
           </p>
           {/* 4-layer mini visualization */}
           <div className="flex gap-2">
             {[
-              { label: '数据源', color: 'bg-coral' },
-              { label: 'RAG检索', color: 'bg-blue-400' },
-              { label: 'AI分析', color: 'bg-teal' },
-              { label: '结果输出', color: 'bg-purple-400' },
+              { label: t('tax.layerData'), color: 'bg-coral' },
+              { label: t('tax.layerRag'), color: 'bg-blue-400' },
+              { label: t('tax.layerAi'), color: 'bg-teal' },
+              { label: t('tax.layerOutput'), color: 'bg-purple-400' },
             ].map((layer, i) => (
               <motion.div
                 key={layer.label}

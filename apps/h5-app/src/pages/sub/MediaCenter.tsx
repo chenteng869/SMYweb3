@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import {
   PlusCircle,
   Layers,
@@ -48,6 +49,7 @@ import {
 } from 'recharts';
 import TopBar from '@/components/layout/TopBar';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { h5 } from '@/lib/api';
 
 /* ═══════════════════════════════════════════════════
    MOCK DATA
@@ -123,17 +125,18 @@ const platformsList = [
   { name: 'LinkedIn', icon: Linkedin, connected: true },
 ];
 
-const tabs = [
-  { key: 'home', label: '首页', icon: Layers },
-  { key: 'publish', label: '发布', icon: PlusCircle },
-  { key: 'data', label: '数据', icon: BarChart3 },
-];
-
 const contentTypes = [
   { key: 'video', label: '短视频', icon: Video, desc: '15s-3min视频' },
   { key: 'article', label: '图文文章', icon: FileText, desc: '富文本长文' },
   { key: 'image', label: '图文动态', icon: Image, desc: '朋友圈式短内容' },
   { key: 'live', label: '直播预告', icon: Radio, desc: '预约直播' },
+];
+
+// tabs 需要在组件内部定义（依赖 t() 函数）
+const tabsTemplate = [
+  { key: 'home', labelKey: 'media.tabHome', icon: Layers },
+  { key: 'publish', labelKey: 'media.tabPublish', icon: PlusCircle },
+  { key: 'data', labelKey: 'media.tabData', icon: BarChart3 },
 ];
 
 const publishPlatforms = [
@@ -173,12 +176,94 @@ function getThumbnailGradient(type: string) {
    ═══════════════════════════════════════════════════ */
 
 export default function MediaCenter() {
-  usePageTitle('自媒体中心');
+  const { t } = useTranslation();
+  // 在组件内部生成 tabs（需要 t() 函数）
+  const tabs = tabsTemplate.map(tab => ({ ...tab, label: t(tab.labelKey) }));
+  usePageTitle(t('media.title'));
   const [activeTab, setActiveTab] = useState('home');
+
+  // API data state
+  const [mediaStats, setMediaStats] = useState<any>(null);
+  const [postsData, setPostsData] = useState<any[]>([]);
+  const [platformsData, setPlatformsData] = useState<any[] | null>(null);
+
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  // Load media data from API
+  const loadData = useCallback(async (isRefresh = false) => {
+    if (isRefresh) setRefreshing(true);
+    else setLoading(true);
+    setLoadError(null);
+    let errorCount = 0;
+    let totalCalls = 0;
+
+    try {
+      const [stats, posts, platforms] = await Promise.allSettled([
+        h5.media.stats(),
+        h5.media.posts(),
+        h5.media.platforms(),
+      ]);
+
+      if (stats.status === 'fulfilled') {
+        totalCalls++;
+        if (stats.value && typeof stats.value === 'object') {
+          setMediaStats(stats.value);
+        } else {
+          errorCount++;
+        }
+      } else {
+        totalCalls++;
+        errorCount++;
+      }
+
+      if (posts.status === 'fulfilled') {
+        totalCalls++;
+        if (Array.isArray(posts.value) && posts.value.length > 0) {
+          setPostsData(posts.value);
+        } else {
+          errorCount++;
+        }
+      } else {
+        totalCalls++;
+        errorCount++;
+      }
+
+      if (platforms.status === 'fulfilled') {
+        totalCalls++;
+        if (Array.isArray(platforms.value) && platforms.value.length > 0) {
+          setPlatformsData(platforms.value);
+        } else {
+          errorCount++;
+        }
+      } else {
+        totalCalls++;
+        errorCount++;
+      }
+
+      if (errorCount === totalCalls && totalCalls > 0) {
+        setLoadError('所有数据加载失败');
+      }
+    } catch (e: any) {
+      setLoadError(e?.message || '加载失败');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadData(false);
+  }, [loadData]);
+
+  // Use API data or fallback to mock data
+  const recentPostsList = postsData || recentPosts;
+  const platformsListData = platformsData || platformsList;
 
   return (
     <div className="min-h-screen bg-bg-dark">
-      <TopBar title="自媒体中心" showBack />
+      <TopBar title={t('media.title')} showBack />
 
       {/* Tab Navigation - Sticky */}
       <div className="sticky top-12 z-40 glass border-b border-white/[0.06]">

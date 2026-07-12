@@ -22,9 +22,11 @@ import {
   Zap,
   X,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useAppStore } from '@/store';
 import { cn } from '@/lib/utils';
+import { h5 } from '@/lib/api';
 
 // ============================
 // Types
@@ -91,38 +93,6 @@ const agentRoleMap: Record<string, string> = {
   ads: '广告投放与ROI优化',
   tax: '税务规划与节税方案',
   risk: '风控监测与欺诈检测',
-};
-
-// ============================
-// Mock Responses
-// ============================
-const mockResponses: Record<string, { content: string; productCard?: ProductCard }> = {
-  帮我看看泰国市场有什么好卖的产品: {
-    content:
-      '根据最新数据分析，泰国市场以下品类增长迅速：\n\n1. 🍵 中国茶叶（+180% YoY）\n2. 🍶 老酒/白酒（+150%）\n3. 🏠 智能家居小件（+120%）\n\n建议您考虑福建老酒，当前搜索量暴涨300%，竞争度低，预估利润率45%。',
-    productCard: {
-      name: '福建老酒',
-      profit: '45%',
-      competition: '低',
-      trend: '+300%',
-    },
-  },
-  东南亚: {
-    content:
-      '东南亚市场目前是中国出海最热门的目的地。2024年Q3数据：\n\n🇹🇭 泰国：白酒/茶叶增长最快\n🇻🇳 越南：智能家居需求旺盛\n🇮🇩 印尼：美妆护肤品类爆发\n🇲🇾 马来西亚：清真食品市场大\n\n您想深入了解哪个国家？',
-  },
-  中东: {
-    content:
-      '中东市场（特别是阿联酋和沙特）消费能力强，客单价高：\n\n🎯 高潜力品类：\n• 智能家居（+200%）\n• 高端茶叶（+160%）\n• 健康食品（+140%）\n• 母婴用品（+120%）\n\n建议优先考虑迪拜自贸区注册，享0%个人所得税。',
-  },
-  拉美: {
-    content:
-      '拉美市场正在快速数字化，巴西和墨西哥领跑：\n\n📈 巴西（+85%电商增长）\n• 美妆护肤、消费电子最热\n• 本地支付方式Pix普及率90%\n\n📈 墨西哥（+70%）\n• 汽配、家居用品需求大\n\n需要我分析具体的入驻方案吗？',
-  },
-  欧美: {
-    content:
-      '欧美市场成熟稳定，合规要求高但利润空间大：\n\n🇪🇺 欧洲：\n• 德国/法国：高品质消费品\n• 需VAT注册，GDPR合规\n\n🇺🇸 美国：\n• 最大电商市场\n• 需关注BOI报告义务\n\n建议先注册香港或新加坡公司作为控股主体。',
-  },
 };
 
 // ============================
@@ -197,9 +167,9 @@ function ProductCardView({ card }: { card: ProductCard }) {
         <div className="flex items-center gap-3 mt-2">
           <span className="text-caption text-teal flex items-center gap-1">
             <TrendingUp size={12} />
-            利润{card.profit}
+            {t('ai.profit')}{card.profit}
           </span>
-          <span className="text-caption text-text-secondary">竞争度: {card.competition}</span>
+          <span className="text-caption text-text-secondary">{t('ai.competition')}: {card.competition}</span>
           <span className="text-caption text-coral">{card.trend}</span>
         </div>
       </div>
@@ -211,6 +181,7 @@ function ProductCardView({ card }: { card: ProductCard }) {
 // Main Component
 // ============================
 export default function AiChatDetail() {
+  const { t } = useTranslation();
   const { agentId } = useParams<{ agentId: string }>();
   const navigate = useNavigate();
   const [inputValue, setInputValue] = useState('');
@@ -218,6 +189,24 @@ export default function AiChatDetail() {
   const [showAttachMenu, setShowAttachMenu] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // 获取 AI 对话历史
+  useEffect(() => {
+    if (!agentId) return;
+    let mounted = true;
+    const fetchChatHistory = async () => {
+      try {
+        const res: any = await h5.ai.history(agentId);
+        if (mounted && res) {
+          // debug: AI chat history loaded
+        }
+      } catch (err) {
+        console.error('Failed to fetch AI history:', err);
+      }
+    };
+    fetchChatHistory();
+    return () => { mounted = false; };
+  }, [agentId]);
 
   const agents = useAppStore((s) => s.activeAgents);
   const aiMessages = useAppStore((s) => s.aiMessages);
@@ -277,28 +266,23 @@ export default function AiChatDetail() {
       setInputValue('');
       setIsTyping(true);
 
-      // Simulate AI response
-      setTimeout(
-        () => {
-          const mockResponse = mockResponses[text];
-          if (mockResponse) {
-            addAiMessage(agentId, { role: 'ai', content: mockResponse.content });
+      // Call real API
+      h5.ai.chat(agentId, text)
+        .then((res: any) => {
+          if (res && res.success && res.data) {
+            addAiMessage(agentId, { role: 'ai', content: res.data.content });
           } else {
-            // Default agent-specific responses
-            const defaultResponses: Record<string, string> = {
-              agent_001: `我是${agent?.name || '智财管家'}。根据您的财务数据，我建议将新加坡子公司的利润通过股息分配至萨摩亚SPV，这样可以利用萨摩亚的零税率优势。预计年度节税约$45,000。`,
-              agent_002: `我是${agent?.name || '法务精灵'}，已完成对您的合同审查，发现2个风险条款：第3.2条的管辖权约定不明确，第5.1条的违约责任过轻。建议修改后再签署。`,
-              agent_005: `我是${agent?.name || '注册专员'}。萨摩亚SPV注册需要以下材料：\n\n1. 董事/股东护照复印件\n2. 地址证明\n3. 银行推荐信\n\n处理时间约7-10个工作日。`,
-              agent_006: `我是${agent?.name || '支付专家'}。根据您的业务覆盖区域，推荐同时接入GrabPay（东南亚）和Pix（巴西），并保留Visa作为全球通用通道。`,
-              default: `收到您的消息："${text}"\n\n我是${agent?.name || 'AI助手'}，正在为您分析处理。如果需要更详细的方案，请告诉我您的具体需求。`,
-            };
-            const response = defaultResponses[agentId] || defaultResponses.default;
-            addAiMessage(agentId, { role: 'ai', content: response });
+            const errorMsg = res?.message || 'AI service unavailable, please retry';
+            addAiMessage(agentId, { role: 'ai', content: `⚠️ ${errorMsg}` });
           }
+        })
+        .catch((err: any) => {
+          const errorMsg = err?.message || 'AI service unavailable, please retry';
+          addAiMessage(agentId, { role: 'ai', content: `⚠️ ${errorMsg}` });
+        })
+        .finally(() => {
           setIsTyping(false);
-        },
-        1200 + Math.random() * 800
-      );
+        });
     },
     [agentId, agent, addAiMessage]
   );
@@ -328,9 +312,9 @@ export default function AiChatDetail() {
           <div className="w-16 h-16 rounded-2xl bg-bg-elevated flex items-center justify-center mx-auto mb-4">
             <Sparkles size={28} className="text-text-muted" />
           </div>
-          <p className="text-text-muted text-body-sm">智能体未找到</p>
+          <p className="text-text-muted text-body-sm">{t('ai.agentNotFound')}</p>
           <button onClick={() => navigate(-1)} className="mt-4 text-coral text-caption">
-            返回上一页
+            {t('common.back')}
           </button>
         </div>
       </motion.div>
@@ -376,8 +360,8 @@ export default function AiChatDetail() {
               )}
             />
             <p className="text-[10px] text-text-muted">
-              {agent.description || 'AI助手'} ·{' '}
-              {agent.status === 'active' ? '在线' : agent.status === 'busy' ? '忙碌' : '离线'}
+              {agent.description || t('ai.assistant')} ·{' '}
+              {agent.status === 'active' ? t('ai.online') : agent.status === 'busy' ? t('ai.busy') : t('ai.offline')}
             </p>
           </div>
         </div>
@@ -569,7 +553,7 @@ export default function AiChatDetail() {
                 <div className="w-10 h-10 rounded-full bg-bg-elevated flex items-center justify-center">
                   <Image size={18} />
                 </div>
-                <span className="text-[10px]">图片</span>
+                <span className="text-[10px]">{t('common.image')}</span>
               </motion.button>
               <motion.button
                 whileTap={{ scale: 0.9 }}
@@ -578,7 +562,7 @@ export default function AiChatDetail() {
                 <div className="w-10 h-10 rounded-full bg-bg-elevated flex items-center justify-center">
                   <FileText size={18} />
                 </div>
-                <span className="text-[10px]">文档</span>
+                <span className="text-[10px]">{t('common.document')}</span>
               </motion.button>
               <motion.button
                 whileTap={{ scale: 0.9 }}
@@ -587,7 +571,7 @@ export default function AiChatDetail() {
                 <div className="w-10 h-10 rounded-full bg-bg-elevated flex items-center justify-center">
                   <Zap size={18} />
                 </div>
-                <span className="text-[10px]">快捷指令</span>
+                <span className="text-[10px]">{t('ai.quickCommands')}</span>
               </motion.button>
             </motion.div>
           )}
@@ -611,7 +595,7 @@ export default function AiChatDetail() {
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleSend(inputValue)}
-            placeholder={`向${agent.name}提问...`}
+            placeholder={t('ai.askAgent', { name: agent.name })}
             className={cn(
               'flex-1 h-11 px-4 rounded-lg bg-bg-input border border-white/[0.1]',
               'text-body-sm text-text-primary placeholder:text-text-muted',

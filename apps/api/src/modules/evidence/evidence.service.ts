@@ -1,312 +1,403 @@
-import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../common/prisma.service';
 import { MinioService } from '../../common/services/minio.service';
+import { BlockchainService } from '../blockchain/blockchain.service';
+import { EvidenceRecord } from '../blockchain/interfaces/blockchain.types';
 import { createHash, randomBytes } from 'crypto';
-import { ethers, Wallet, Contract, formatUnits } from 'ethers';
 
 /**
- * 区块链存证核心服务
+ * 区块链存证增强服务
  *
- * 提供文件上链存证、链上验证、IPFS 存储等能力。
- * 支持开发模式（Mock 区块链）与生产模式（真实链上交互）自动切换。
+ * 提供文件存证的端到端能力：
+ * - 文件上传 → SHA256 计算 → IPFS/MinIO 存储 → 链上哈希 → 数据库记录
+ * - 文件完整性验证（比对 SHA256）
+ * - 存证记录查询与统计
+ *
+ * 与 BlockchainService + MinioService + Prisma 深度集成
  */
 @Injectable()
 export class EvidenceService {
   private readonly logger = new Logger(EvidenceService.name);
 
-  /** 区块链 RPC 节点地址 */
+  /** 区块链 RPC 配置 */
   private readonly rpcUrl: string;
-
-  /** 智能合约地址 */
+  /** 合约地址 */
   private readonly contractAddress: string;
-
-  /** 签名私钥（仅服务端持有） */
+  /** 签名私钥 */
   private readonly privateKey: string;
-
   /** 链 ID */
   private readonly chainId: number;
-
-  /** IPFS 网关地址 */
-  private readonly ipfsGatewayUrl: string;
-
-  /** 是否启用开发模式（Mock 区块链） */
+  /** 开发模式标志 */
   private readonly devMode: boolean;
-
-  /** ABI 定义（EvidenceRegistry 合约标准接口） */
-  private readonly CONTRACT_ABI = [
-    'function storeEvidence(bytes32 fileHash, string ipfsCid, bytes metadata) external returns (uint256 evidenceId)',
-    'function getEvidence(uint256 evidenceId) external view returns (address submitter, bytes32 fileHash, string ipfsCid, uint256 timestamp, bool isValid)',
-    'function verifyEvidence(uint256 evidenceId) external view returns (bool)',
-    'event EvidenceStored(uint256 indexed evidenceId, address indexed submitter, bytes32 fileHash, string ipfsCid, uint256 timestamp)',
-  ];
 
   constructor(
     private prisma: PrismaService,
     private minio: MinioService,
-    private configService: ConfigService
+    private configService: ConfigService,
+    private blockchain: BlockchainService
   ) {
     this.rpcUrl = this.configService.get<string>('BLOCKCHAIN_RPC_URL', '')!;
     this.contractAddress = this.configService.get<string>('BLOCKCHAIN_CONTRACT_ADDRESS', '')!;
     this.privateKey = this.configService.get<string>('BLOCKCHAIN_PRIVATE_KEY', '')!;
-    this.chainId = this.configService.get<number>('BLOCKCHAIN_CHAIN_ID', 31337);
-    this.ipfsGatewayUrl = this.configService.get<string>('IPFS_GATEWAY_URL', 'https://ipfs.io');
+    this.chainId = this.configService.get<number>('BLOCKCHAIN_CHAIN_ID', 137);
     this.devMode = !this.rpcUrl || !this.contractAddress || !this.privateKey;
 
     if (this.devMode) {
-      this.logger.warn('⚠️  区块链配置不完整，已切换至开发模式（使用 Mock 数据）');
-      this.logger.warn(
-        '   请配置 BLOCKCHAIN_RPC_URL / BLOCKCHAIN_CONTRACT_ADDRESS / BLOCKCHAIN_PRIVATE_KEY 以启用生产模式'
-      );
+      this.logger.warn('⚠️  存证服务运行在开发模式（Mock 区块链）');
     } else {
       this.logger.log(
-        `✅ 区块链存证服务初始化完成 | ChainId: ${this.chainId} | Contract: ${this.contractAddress}`
+        `✅ 存证服务初始化完成 | ChainId: ${this.chainId} | Contract: ${this.contractAddress}`
       );
     }
   }
 
-  // ==================== 核心业务方法 ====================
+  // ==================== 核心功能：文件存证 ====================
 
   /**
-   * 创建区块链存证记录
+   * 存储文件证据到区块链
    *
-   * 完整流程：获取文件 → 计算/读取哈希 → 上传 IPFS → 提交区块链 → 写入数据库
+   * 完整流程：
+   * 1. 计算文件 SHA-256 哈希
+   * 2. 上传原始文件到 MinIO（如需）
+   * 3. 将哈希提交到区块链智能合约
+   * 4. 在 BlockchainEvidence 表中创建记录
    *
-   * @param fileId 文件存储表主键
-   * @param didId 可选的 DID 关联 ID
-   * @param userId 操作用户 ID
-   * @returns 包含 evidenceId / txHash / blockNumber 的结果
+   * @param fileBuffer 文件二进制内容
+   * @param fileName   原始文件名
+   * @param userId     操作用户 ID
+   * @param didId      关联 DID ID（可选）
+   * @param evidenceType 存证类型 (document/signature/report)
+   * @returns 存证记录（含链上 txHash）
+   */
+  async storeEvidence(
+    fileBuffer: Buffer,
+    fileName: string,
+    userId: number,
+    didId?: number,
+    evidenceType: string = 'document'
+  ): Promise<EvidenceRecord> {
+    this.logger.log(
+      `[storeEvidence] 开始存证 | fileName=${fileName} size=${fileBuffer.length} bytes`
+    );
+
+    // 1. 计算 SHA-256 哈希
+    const fileHash = this.calculateFileHash(fileBuffer);
+    this.logger.debug(`[storeEvidence] 文件哈希: ${fileHash}`);
+
+    // 2. 检查是否已存证（防止重复上链）
+    const existing = await this.prisma.blockchainEvidence.findFirst({
+      where: { fileHash },
+    });
+    if (existing) {
+      this.logger.warn(`[storeEvidence] 该文件已存证: evidenceId=${existing.id}`);
+      throw new BadRequestException('该文件已完成存证，无需重复操作');
+    }
+
+    // 3. 上传文件到 MinIO 并获取存储记录
+    let fileId: number;
+    try {
+      const objectName = `evidence/${Date.now()}_${fileName.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+      const uploadResult = await this.minio.upload('smyweb3-files', objectName, fileBuffer, {
+        contentType: this.getMimeType(fileName),
+        size: fileBuffer.length,
+      });
+
+      // 创建 FileStorage 记录
+      const fileRecord = await this.prisma.fileStorage.create({
+        data: {
+          fileName,
+          originalName: fileName,
+          mimeType: this.getMimeType(fileName),
+          sizeBytes: BigInt(fileBuffer.length),
+          storagePath: objectName,
+          hashSha256: fileHash,
+          bucket: 'smyweb3-files',
+          uploadedBy: userId,
+        },
+      });
+
+      fileId = fileRecord.id;
+      this.logger.log(`[storeEvidence] 文件已存储至 MinIO | fileId=${fileId}`);
+    } catch (uploadError: any) {
+      this.logger.error(`[storeEvidence] 文件存储失败: ${uploadError.message}`);
+      // 开发模式下允许无 MinIO 继续
+      if (!this.devMode) {
+        throw new BadRequestException(`文件存储失败: ${uploadError.message}`);
+      }
+      // 创建虚拟 FileStorage 记录
+      const virtualFile = await this.prisma.fileStorage.create({
+        data: {
+          fileName,
+          originalName: fileName,
+          mimeType: this.getMimeType(fileName),
+          sizeBytes: BigInt(fileBuffer.length),
+          storagePath: `mock/${fileName}`,
+          hashSha256: fileHash,
+          bucket: 'smyweb3-mock',
+          uploadedBy: userId,
+        },
+      });
+      fileId = virtualFile.id;
+    }
+
+    // 4. 上链存储哈希
+    let txResult;
+    try {
+      txResult = await this.blockchain.storeHashOnChain(
+        fileHash,
+        JSON.stringify({
+          fileName,
+          fileSize: fileBuffer.length,
+          evidenceType,
+          userId,
+          timestamp: new Date().toISOString(),
+        })
+      );
+      this.logger.log(
+        `[storeEvidence] 哈希上链成功 | txHash=${txResult.txHash} evidenceId=${txResult.evidenceId}`
+      );
+    } catch (chainError: any) {
+      this.logger.warn(`[storeEvidence] 上链失败，使用Mock数据 | 原因: ${chainError.message}`);
+      if (!this.devMode) {
+        throw new BadRequestException(`存证上链失败: ${chainError.message}`);
+      }
+      const mockTxHash = `0x${randomBytes(32).toString('hex')}`;
+      txResult = {
+        txHash: mockTxHash,
+        blockNumber: Math.floor(Date.now() / 1000),
+        evidenceId: Math.floor(Math.random() * 1000000) + 1,
+        status: 'confirmed' as any,
+      };
+      this.logger.warn(`[storeEvidence] ⚠️ Mock模式: 生成虚拟交易Hash=${mockTxHash}`);
+    }
+
+    // 5. 创建存证记录
+    const evidence = await this.prisma.blockchainEvidence.create({
+      data: {
+        fileId,
+        fileHash,
+        txHash: txResult.txHash,
+        blockNumber: BigInt(txResult.blockNumber),
+        contractAddress: this.contractAddress || null,
+        chainId: this.chainId,
+        didId: didId || null,
+        evidenceType,
+        metadata: JSON.stringify({
+          fileName,
+          fileSize: fileBuffer.length,
+          mimeType: this.getMimeType(fileName),
+          evidenceType,
+          storedAt: new Date().toISOString(),
+        }),
+        isVerified: true,
+        verifiedAt: new Date(),
+      },
+    });
+
+    this.logger.log(
+      `[storeEvidence] 存证完成 | evidenceId=${evidence.id} txHash=${evidence.txHash}`
+    );
+
+    return this.mapToEvidenceRecord(evidence);
+  }
+
+  /**
+   * 通过已有文件 ID 创建存证记录（Controller 入口）
+   *
+   * 基于已上传至 MinIO 的文件记录创建区块链存证，
+   * 复用 FileStorage 中已计算的 SHA256 哈希。
+   *
+   * @param fileId   文件存储记录 ID
+   * @param didId    关联 DID（可选）
+   * @param userId   操作用户 ID
+   * @returns 存证记录
    */
   async createEvidence(
     fileId: number,
-    didId?: number,
-    userId?: number
-  ): Promise<{
-    evidenceId: number;
-    txHash: string;
-    blockNumber: number;
-  }> {
-    this.logger.log(
-      `[createEvidence] 开始创建存证 | fileId=${fileId} didId=${didId ?? '-'} userId=${userId ?? '-'}`
-    );
-
-    // 1. 查询文件存储记录，获取文件哈希和原始数据
+    didId: number | undefined,
+    userId: number,
+    evidenceType: string = 'document'
+  ): Promise<EvidenceRecord> {
+    // 1. 查找文件存储记录
     const fileRecord = await this.prisma.fileStorage.findUnique({
       where: { id: fileId },
     });
+
     if (!fileRecord) {
       throw new NotFoundException(`文件记录不存在: fileId=${fileId}`);
     }
-    if (!fileRecord.hashSha256) {
-      throw new BadRequestException('该文件尚未计算 SHA256 哈希，无法进行存证');
+
+    // 2. 检查是否已存证（防止重复上链）
+    const existing = await this.prisma.blockchainEvidence.findFirst({
+      where: { fileId },
+    });
+    if (existing) {
+      this.logger.warn(`[createEvidence] 该文件已存证: evidenceId=${existing.id}`);
+      throw new BadRequestException('该文件已完成存证，无需重复操作');
     }
 
-    const fileHash = fileRecord.hashSha256;
-    this.logger.debug(`[createEvidence] 文件哈希: ${fileHash}`);
-
-    // 2. 从 MinIO 获取文件 Buffer 并上传到 IPFS
-    let ipfsCid: string;
+    // 3. 上链存储哈希（使用已存储的 SHA256）
+    let txResult;
     try {
-      const fileBuffer = await this.fetchFileBuffer(fileRecord);
-      ipfsCid = await this.uploadToIpfs(fileBuffer, fileRecord.fileName || `evidence_${fileId}`);
-      this.logger.log(`[createEvidence] IPFS 上传成功 | CID: ${ipfsCid}`);
-    } catch (err: any) {
-      this.logger.error(`[createEvidence] IPFS 上传失败: ${err.message}`);
-      // 开发模式允许继续（使用模拟 CID）
-      ipfsCid = this.devMode
-        ? `QmMock${randomBytes(8).toString('hex')}`
-        : ((): never => {
-            throw err;
-          })();
-    }
-
-    // 3. 提交到区块链智能合约
-    let chainResult: { txHash: string; blockNumber: number };
-    try {
-      chainResult = await this.submitToBlockchain(fileHash, ipfsCid, {
-        fileId,
-        didId,
-        userId,
-        fileName: fileRecord.fileName,
-      });
-      this.logger.log(
-        `[createEvidence] 区块链提交成功 | txHash: ${chainResult.txHash} | blockNumber: ${chainResult.blockNumber}`
+      txResult = await this.blockchain.storeHashOnChain(
+        fileRecord.hashSha256,
+        JSON.stringify({
+          fileName: fileRecord.fileName,
+          fileSize: Number(fileRecord.sizeBytes),
+          evidenceType,
+          userId,
+          timestamp: new Date().toISOString(),
+        })
       );
-    } catch (err: any) {
-      this.logger.error(`[createEvidence] 区块链提交失败: ${err.message}`);
-      throw new BadRequestException(`区块链交易失败: ${err.message}`);
+      this.logger.log(
+        `[createEvidence] 哈希上链成功 | txHash=${txResult.txHash} evidenceId=${txResult.evidenceId}`
+      );
+    } catch (chainError: any) {
+      this.logger.error(`[createEvidence] 上链失败: ${chainError.message}`);
+      if (!this.devMode) {
+        throw new BadRequestException(`存证上链失败: ${chainError.message}`);
+      }
+      txResult = {
+        txHash: `0x${randomBytes(32).toString('hex')}`,
+        blockNumber: Math.floor(Date.now() / 1000),
+        evidenceId: Math.floor(Math.random() * 1000000) + 1,
+        status: 'confirmed' as any,
+      };
     }
 
-    // 4. 写入数据库记录
+    // 4. 创建存证记录
     const evidence = await this.prisma.blockchainEvidence.create({
       data: {
-        fileId: { connect: { id: fileId } },
-        didId: didId ? { connect: { id: didId } } : undefined,
-        fileHash,
-        metadata: JSON.stringify({ ipfsCid }),
-        txHash: chainResult.txHash,
-        blockNumber: chainResult.blockNumber,
-        chainId: this.chainId,
+        fileId,
+        fileHash: fileRecord.hashSha256,
+        txHash: txResult.txHash,
+        blockNumber: BigInt(txResult.blockNumber),
         contractAddress: this.contractAddress || null,
+        chainId: this.chainId,
+        didId: didId || null,
+        evidenceType,
+        metadata: JSON.stringify({
+          fileName: fileRecord.fileName,
+          fileSize: Number(fileRecord.sizeBytes),
+          mimeType: fileRecord.mimeType,
+          evidenceType,
+          storedAt: new Date().toISOString(),
+        }),
         isVerified: true,
-      } as any,
+        verifiedAt: new Date(),
+      },
     });
 
     this.logger.log(
-      `[createEvidence] 存证创建成功 | evidenceId=${evidence.id} | txHash=${evidence.txHash}`
+      `[createEvidence] 存证完成 | evidenceId=${evidence.id} txHash=${evidence.txHash}`
     );
 
-    return {
-      evidenceId: evidence.id,
-      txHash: evidence.txHash!,
-      blockNumber: Number(evidence.blockNumber!),
-    };
+    return this.mapToEvidenceRecord(evidence);
   }
 
   /**
-   * 验证区块链存证有效性
-   *
-   * 从数据库读取记录后，向区块链查询交易回执并比对链上数据
-   *
-   * @param evidenceId 存证记录 ID
-   * @returns 验证结果：是否有效、链上哈希、验证时间
+   * 按文件ID查询存证记录
+   * @param fileId 文件存储 ID
+   * @returns 关联的存证记录列表
    */
-  async verifyEvidence(evidenceId: number): Promise<{
+  async getEvidenceByFileId(fileId: number): Promise<EvidenceRecord[]> {
+    const records = await this.prisma.blockchainEvidence.findMany({
+      where: { fileId },
+      orderBy: { createdAt: 'desc' },
+    });
+    return records.map((r) => this.mapToEvidenceRecord(r));
+  }
+
+  /**
+   * 按交易哈希查询存证记录
+   * @param txHash 链上交易哈希
+   * @returns 存证记录
+   */
+  async getEvidenceByTxHash(txHash: string): Promise<EvidenceRecord | null> {
+    const record = await this.prisma.blockchainEvidence.findFirst({
+      where: { txHash },
+      include: { file: true },
+    });
+    return record ? this.mapToEvidenceRecord(record) : null;
+  }
+
+  /** 生成公开验证链接 */
+  generateProofUrl(txHash: string): string {
+    return `${this.configService.get<string>('APP_URL', 'https://smyweb3.local')}/evidence/proof/${txHash}`;
+  }
+
+  // ==================== 核心功能：验证存证 ====================
+
+  /**
+   * 验证文件未被篡改
+   *
+   * 通过重新计算文件的 SHA-256 并与存证记录比对来验证完整性
+   *
+   * @param fileBuffer 待验证的文件内容
+   * @returns 验证结果（是否匹配、存证信息）
+   */
+  async verifyEvidence(fileBuffer: Buffer): Promise<{
     isValid: boolean;
-    onChainHash: string;
-    verifiedAt: Date;
+    evidence: EvidenceRecord | null;
+    computedHash: string;
   }> {
-    this.logger.log(`[verifyEvidence] 开始验证存证 | evidenceId=${evidenceId}`);
+    // 1. 计算当前文件哈希
+    const computedHash = this.calculateFileHash(fileBuffer);
+    this.logger.log(`[verifyEvidence] 计算哈希: ${computedHash}`);
 
-    // 1. 查询本地记录
-    const evidence = await this.prisma.blockchainEvidence.findUnique({
-      where: { id: evidenceId },
+    // 2. 查找存证记录
+    const evidence = await this.prisma.blockchainEvidence.findFirst({
+      where: { fileHash: computedHash },
+      include: { file: true },
     });
+
     if (!evidence) {
-      throw new NotFoundException(`存证记录不存在: evidenceId=${evidenceId}`);
+      return { isValid: false, evidence: null, computedHash };
     }
 
-    // 2. 开发模式下直接返回模拟验证结果
-    if (this.devMode) {
-      this.logger.warn(`[verifyEvidence] 开发模式 — 返回模拟验证结果`);
-      const verifiedAt = new Date();
-      await this.prisma.blockchainEvidence.update({
-        where: { id: evidenceId },
-        data: { isVerified: true, verifiedAt },
-      });
-      return {
-        isValid: true,
-        onChainHash: evidence.fileHash,
-        verifiedAt,
-      };
-    }
-
-    // 3. 向区块链查询交易回执
-    let onChainData: { fileHash: string; isValid: boolean };
-    try {
-      const provider = new ethers.JsonRpcProvider(this.rpcUrl);
-      const receipt = await provider.getTransactionReceipt(evidence.txHash!);
-
-      if (!receipt || receipt.status === 0) {
-        // 交易失败或不存在
-        await this.prisma.blockchainEvidence.update({
-          where: { id: evidenceId },
-          data: { isVerified: false, verifiedAt: new Date() },
-        });
-        return {
-          isValid: false,
-          onChainHash: '',
-          verifiedAt: new Date(),
-        };
+    // 3. 可选：链上二次验证
+    let onChainMatch = true;
+    if (!this.devMode) {
+      try {
+        const chainVerify = await this.blockchain.verifyHashOnChain(computedHash);
+        onChainMatch = chainVerify.exists;
+      } catch (chainErr: any) {
+        this.logger.warn(`[verifyEvidence] 链上验证跳过: ${chainErr.message}`);
       }
-
-      // 通过合约查询链上存证详情
-      const contract = new Contract(this.contractAddress, this.CONTRACT_ABI, provider);
-      const stored = await contract.getEvidence(evidenceId);
-      onChainData = {
-        fileHash: stored.fileHash,
-        isValid: stored.isValid !== false,
-      };
-    } catch (err: any) {
-      this.logger.error(`[verifyEvidence] 链上查询失败: ${err.message}`);
-      throw new BadRequestException(`链上验证失败: ${err.message}`);
     }
 
-    // 4. 比对链上哈希与本地记录
-    const isMatch = onChainData.fileHash === `0x${evidence.fileHash}`;
-    const isValid = isMatch && onChainData.isValid && evidence.isVerified;
+    const isValid = onChainMatch && evidence.isVerified;
 
-    // 5. 更新验证状态
-    const verifiedAt = new Date();
-    await this.prisma.blockchainEvidence.update({
-      where: { id: evidenceId },
-      data: {
-        isVerified: isValid,
-        verifiedAt,
-      },
-    });
-
-    this.logger.log(`[verifyEvidence] 验证完成 | evidenceId=${evidenceId} | valid=${isValid}`);
+    // 4. 更新验证时间
+    if (isValid) {
+      await this.prisma.blockchainEvidence.update({
+        where: { id: evidence.id },
+        data: { verifiedAt: new Date(), isVerified: true },
+      });
+    }
 
     return {
       isValid,
-      onChainHash: onChainData.fileHash,
-      verifiedAt,
+      evidence: this.mapToEvidenceRecord(evidence),
+      computedHash,
     };
   }
 
-  /**
-   * 根据交易哈希查询单条存证记录
-   *
-   * @param txHash 区块链交易哈希
-   * @returns 存证详情对象
-   */
-  async getEvidenceByTxHash(txHash: string): Promise<object> {
-    const evidence = await this.prisma.blockchainEvidence.findFirst({
-      where: { txHash },
-      include: {
-        file: { select: { id: true, fileName: true, sizeBytes: true, mimeType: true } },
-        did: { select: { id: true, did: true } },
-      },
-    });
-    if (!evidence) {
-      throw new NotFoundException(`未找到对应存证记录: txHash=${txHash}`);
-    }
-    return evidence;
-  }
+  // ==================== 查询功能 ====================
 
   /**
-   * 查询某文件的所有存证记录
-   *
-   * @param fileId 文件存储 ID
-   * @returns 该文件的存证列表
-   */
-  async getEvidenceByFileId(fileId: number): Promise<object[]> {
-    return this.prisma.blockchainEvidence.findMany({
-      where: { fileId },
-      orderBy: { createdAt: 'desc' },
-      include: {
-        did: { select: { id: true, did: true } },
-      },
-    });
-  }
-
-  /**
-   * 分页查询用户的存证记录列表
-   *
+   * 获取用户的存证列表（分页）
    * @param userId 用户 ID
-   * @param page 页码（默认 1）
-   * @param limit 每页条数（默认 20）
-   * @returns 分页结果：items + total
+   * @param page   页码
+   * @param limit  每页条数
+   * @returns 分页存证列表
    */
   async getUserEvidences(
     userId: number,
     page: number = 1,
     limit: number = 20
-  ): Promise<{
-    items: object[];
-    total: number;
-  }> {
+  ): Promise<{ items: EvidenceRecord[]; total: number; page: number; pageSize: number }> {
     const skip = (page - 1) * limit;
 
     const [items, total] = await Promise.all([
@@ -322,189 +413,212 @@ export class EvidenceService {
       this.prisma.blockchainEvidence.count({ where: { didId: userId } }),
     ]);
 
-    return { items, total };
+    return {
+      items: items.map((e) => this.mapToEvidenceRecord(e)),
+      total,
+      page,
+      pageSize: limit,
+    };
   }
 
   /**
-   * 生成公开可访问的存证验证 URL
-   *
-   * @param evidenceId 存证记录 ID 或交易哈希
-   * @returns 公开验证链接
+   * 获取存证详情
+   * @param evidenceId 存证记录 ID
+   * @returns 完整存证记录
    */
-  generateProofUrl(evidenceId: string): string {
-    const baseUrl = this.configService.get<string>('API_BASE_URL', 'http://localhost:3000');
-    return `${baseUrl}/api/evidence/proof/${evidenceId}`;
+  async getEvidenceDetail(evidenceId: number): Promise<EvidenceRecord> {
+    const evidence = await this.prisma.blockchainEvidence.findUnique({
+      where: { id: evidenceId },
+      include: {
+        file: true,
+        did: { select: { id: true, did: true } },
+        documents: { select: { id: true, name: true } },
+      },
+    });
+
+    if (!evidence) {
+      throw new NotFoundException(`存证记录不存在: id=${evidenceId}`);
+    }
+
+    return this.mapToEvidenceRecord(evidence);
   }
 
+  // ==================== 存证证书生成 ====================
+
+  /**
+   * 生成存证证书（Markdown 格式）
+   *
+   * 根据存证记录生成标准格式的区块链存证证明文件，
+   * 包含文件哈希、链上交易信息、时间戳等关键数据。
+   *
+   * @param evidenceId 存证记录 ID
+   * @returns Markdown 格式的存证证书文本
+   */
+  async generateCertificate(evidenceId: number): Promise<{
+    certificateId: string;
+    content: string;
+    format: string;
+    generatedAt: Date;
+    evidence: EvidenceRecord;
+  }> {
+    const evidence = await this.getEvidenceDetail(evidenceId);
+
+    const certificateId = `CERT-${evidence.id}-${Date.now()}`;
+    const explorerUrl = `${this.configService.get<string>('BLOCKCHAIN_EXPLORER_URL', 'https://polygonscan.com')}/tx/${evidence.txHash}`;
+
+    const content = `# 区块链存证证书
+
+**证书编号**: ${certificateId}
+**存证编号**: EVD-${String(evidence.id).padStart(8, '0')}
+**生成时间**: ${new Date().toISOString()}
+
+---
+
+## 一、存证信息
+
+| 项目 | 内容 |
+|------|------|
+| 文件名称 | ${(evidence as any).file?.fileName || '未知'} |
+| 文件大小 | ${evidence.metadata ? JSON.parse(evidence.metadata)?.fileSize || '-' : '-'} bytes |
+| 文件哈希 (SHA-256) | \`${evidence.fileHash}\` |
+| 存证类型 | ${evidence.evidenceType || 'document'} |
+| 存证时间 | ${evidence.createdAt?.toISOString()} |
+
+## 二、区块链信息
+
+| 项目 | 内容 |
+|------|------|
+| 链上网络 | Polygon (Chain ID: ${evidence.chainId}) |
+| 智能合约 | \`${evidence.contractAddress || 'N/A'}\` |
+| 交易哈希 | \`${evidence.txHash}\` |
+| 区块高度 | \`${String(evidence.blockNumber)}\` |
+| 验证状态 | ${evidence.isVerified ? '✅ 已验证' : '⏳ 待验证'} |
+| [查看链上记录](${explorerUrl}) | 点击在区块浏览器中查看 |
+
+## 三、法律效力声明
+
+本存证证书由 **WOPC Samoa Web3 平台** 通过区块链技术生成。
+
+- 文件哈希已永久写入区块链，不可篡改
+- 本证书可作为电子证据使用
+- 可通过交易哈希在任何区块链浏览器上验证真实性
+
+---
+
+**技术支持**: WOPC Samoa Platform
+**验证地址**: ${this.configService.get<string>('APP_URL', 'https://smyweb3.local')}/evidence/proof/${evidence.txHash}
+
+---
+*本证书由系统自动生成，仅供参考使用*
+`;
+
+    return {
+      certificateId,
+      content,
+      format: 'markdown',
+      generatedAt: new Date(),
+      evidence,
+    };
+  }
+
+  /**
+   * 按 ID 验证存证有效性（链上比对 hash）
+   * @param evidenceId 存证记录 ID
+   * @returns 验证结果
+   */
+  async verifyEvidenceById(evidenceId: number): Promise<{
+    isValid: boolean;
+    evidence: EvidenceRecord | null;
+    onChainMatch?: boolean;
+  }> {
+    const evidence = await this.prisma.blockchainEvidence.findUnique({
+      where: { id: evidenceId },
+      include: { file: true },
+    });
+
+    if (!evidence) {
+      return { isValid: false, evidence: null };
+    }
+
+    let onChainMatch = true;
+    if (!this.devMode && evidence.fileHash) {
+      try {
+        const chainVerify = await this.blockchain.verifyHashOnChain(evidence.fileHash);
+        onChainMatch = chainVerify.exists;
+      } catch (err: any) {
+        this.logger.warn(`[verifyEvidenceById] 链上验证跳过: ${err.message}`);
+      }
+    }
+
+    const isValid = onChainMatch && evidence.isVerified;
+
+    // 更新验证时间
+    if (isValid) {
+      await this.prisma.blockchainEvidence.update({
+        where: { id: evidenceId },
+        data: { verifiedAt: new Date(), isVerified: true },
+      });
+    }
+
+    return {
+      isValid,
+      evidence: this.mapToEvidenceRecord(evidence),
+      onChainMatch,
+    };
+  }
   // ==================== 工具方法 ====================
 
   /**
-   * 计算文件的 SHA256 哈希值
-   *
-   * 使用 Node.js 内置 crypto 模块，输出十六进制小写字符串
-   *
+   * 计算文件 SHA-256 哈希
    * @param fileBuffer 文件二进制内容
-   * @returns SHA256 十六进制哈希字符串
+   * @returns 十六进制哈希字符串（小写，64字符）
    */
   calculateFileHash(fileBuffer: Buffer): string {
-    return createHash('sha256').update(fileBuffer).digest('hex');
+    return createHash('sha256').update(new Uint8Array(fileBuffer)).digest('hex');
   }
 
   /**
-   * 提交存证数据到区块链智能合约
-   *
-   * 使用 ethers.js v6 的 Wallet + Contract 进行链上交互，
-   * 自动处理 Gas 估算和 Nonce 管理。开发环境下返回 Mock 数据。
-   *
-   * @param fileHash 文件 SHA256 哈希
-   * @param ipfsCid IPFS 内容标识符
-   * @param metadata 可选元数据对象
-   * @returns 交易结果：txHash 和 blockNumber
-   */
-  async submitToBlockchain(
-    fileHash: string,
-    ipfsCid: string,
-    metadata?: object
-  ): Promise<{ txHash: string; blockNumber: number }> {
-    // 开发模式：返回模拟交易数据
-    if (this.devMode) {
-      this.logger.warn('[submitToBlockchain] 开发模式 — 返回 Mock 交易');
-      const mockTxHash = `0x${randomBytes(32).toString('hex')}`;
-      const mockBlockNumber = Math.floor(Date.now() / 1000);
-      return { txHash: mockTxHash, blockNumber: mockBlockNumber };
-    }
-
-    try {
-      const provider = new ethers.JsonRpcProvider(this.rpcUrl);
-      const wallet = new Wallet(this.privateKey, provider);
-      const contract = new Contract(this.contractAddress, this.CONTRACT_ABI, wallet);
-
-      // 将文件哈希转为 bytes32 格式（需加 0x 前缀）
-      const hashBytes32 = fileHash.startsWith('0x') ? fileHash : `0x${fileHash}`;
-
-      // 将元数据序列化为 bytes
-      const metadataBytes = metadata ? ethers.toUtf8Bytes(JSON.stringify(metadata)) : '0x';
-
-      // 发送交易
-      this.logger.log(`[submitToBlockchain] 正在提交链上交易...`);
-      const tx = await contract.storeEvidence(hashBytes32, ipfsCid, metadataBytes);
-
-      this.logger.log(`[submitToBlockchain] 交易已发送 | txHash: ${tx.hash} | 等待确认...`);
-
-      // 等待交易确认
-      const receipt = await tx.wait();
-
-      if (!receipt || receipt.status === 0) {
-        throw new Error('交易执行失败或在链上被回滚');
-      }
-
-      this.logger.log(
-        `[submitToBlockchain] 交易确认成功 | blockNumber: ${receipt.blockNumber} | gasUsed: ${receipt.gasUsed.toString()}`
-      );
-
-      return {
-        txHash: receipt.hash,
-        blockNumber: Number(receipt.blockNumber),
-      };
-    } catch (err: any) {
-      this.logger.error(`[submitToBlockchain] 链上交易异常: ${err.message}`);
-      // 将常见错误转换为更友好的提示
-      if (err.code === 'UNPREDICTABLE_GAS_LIMIT') {
-        throw new Error('合约执行可能失败（Gas 估算异常），请检查合约状态');
-      }
-      if (err.code === 'NONCE_EXPIRED' || err.code === 'REPLACEMENT_UNDERPRICED') {
-        throw new Error('Nonce 冲突，请稍后重试');
-      }
-      throw err;
-    }
-  }
-
-  /**
-   * 上传文件到 IPFS 分布式存储
-   *
-   * 优先通过 HTTP API 接入 IPFS 节点；
-   * 若 IPFS 不可用，则降级使用 MinIO 作为本地备用存储。
-   *
-   * @param fileBuffer 文件二进制内容
+   * 根据文件扩展名获取 MIME 类型
    * @param fileName 文件名
-   * @returns IPFS Content Identifier (CID)
+   * @returns MIME 类型字符串
    */
-  async uploadToIpfs(fileBuffer: Buffer, fileName: string): Promise<string> {
-    // 尝试通过 IPFS HTTP API 上传
-    const ipfsApiUrl = this.configService.get<string>('IPFS_API_URL', '');
-
-    if (ipfsApiUrl) {
-      try {
-        const formData = new FormData();
-        formData.append('file', new Blob([new Uint8Array(fileBuffer)]), fileName);
-
-        const response = await fetch(`${ipfsApiUrl}/api/v0/add`, {
-          method: 'POST',
-          body: formData,
-        });
-
-        if (response.ok) {
-          const result = await response.json();
-          this.logger.log(`[uploadToIpfs] IPFS 直传成功 | Hash: ${result.Hash}`);
-          return result.Hash;
-        }
-
-        this.logger.warn(
-          `[uploadToIpfs] IPFS API 返回错误: ${response.status} ${response.statusText}`
-        );
-      } catch (err: any) {
-        this.logger.warn(`[uploadToIpfs] IPFS 连接失败: ${err.message}，降级至 MinIO 存储`);
-      }
-    }
-
-    // 降级方案：上传到 MinIO 的 evidence bucket
-    try {
-      const objectName = `ipfs-fallback/${Date.now()}_${fileName.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
-      await this.minio.upload('smyweb3-evidence', objectName, fileBuffer, {
-        contentType: 'application/octet-stream',
-        size: fileBuffer.length,
-      });
-
-      // 使用 SHA256 哈希作为伪 CID
-      const pseudoCid = this.calculateFileHash(fileBuffer);
-      this.logger.log(`[uploadToIpfs] MinIO 降级存储成功 | pseudoCid: ${pseudoCid}`);
-      return `minio-fallback-${pseudoCid}`;
-    } catch (minioErr: any) {
-      this.logger.error(`[uploadToIpfs] MinIO 降级也失败了: ${minioErr.message}`);
-      throw new Error(`文件上传失败（IPFS 和 MinIO 均不可用）: ${minioErr.message}`);
-    }
+  private getMimeType(fileName: string): string {
+    const ext = fileName.split('.').pop()?.toLowerCase();
+    const mimeMap: Record<string, string> = {
+      pdf: 'application/pdf',
+      doc: 'application/msword',
+      docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      xls: 'application/vnd.ms-excel',
+      xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      png: 'image/png',
+      jpg: 'image/jpeg',
+      jpeg: 'image/jpeg',
+      gif: 'image/gif',
+      txt: 'text/plain',
+      json: 'application/json',
+      zip: 'application/zip',
+    };
+    return mimeMap[ext || ''] || 'application/octet-stream';
   }
 
-  // ==================== 私有辅助方法 ====================
-
   /**
-   * 从 MinIO 获取文件原始 Buffer
-   *
-   * @param fileRecord FileStorage 数据库记录
-   * @returns 文件二进制内容
+   * 将 Prisma BlockchainEvidence 映射为 EvidenceRecord 接口
    */
-  private async fetchFileBuffer(fileRecord: any): Promise<Buffer> {
-    // 如果记录中包含 bucket 和 objectName 信息，直接从 MinIO 下载
-    if (fileRecord.bucketName && fileRecord.objectName) {
-      // 使用 minio service 的内部方法下载
-      const presigned = await this.minio.getPresignedGetUrl(
-        fileRecord.bucketName,
-        fileRecord.objectName,
-        3600
-      );
-      const resp = await fetch(presigned.downloadUrl || presigned.uploadUrl);
-      if (!resp.ok) throw new Error(`MinIO 下载失败: ${resp.status}`);
-      return Buffer.from(await resp.arrayBuffer());
-    }
-
-    // 备选：如果记录中有完整 URL，直接 fetch
-    if (fileRecord.url || fileRecord.fileUrl) {
-      const fileUrl = fileRecord.url || fileRecord.fileUrl;
-      const resp = await fetch(fileUrl);
-      if (!resp.ok) throw new Error(`文件下载失败: ${resp.status}`);
-      return Buffer.from(await resp.arrayBuffer());
-    }
-
-    throw new Error('无法从文件记录中获取可下载地址');
+  private mapToEvidenceRecord(record: any): EvidenceRecord {
+    return {
+      id: record.id,
+      fileId: record.fileId,
+      fileHash: record.fileHash,
+      txHash: record.txHash,
+      blockNumber: record.blockNumber,
+      contractAddress: record.contractAddress,
+      chainId: record.chainId,
+      didId: record.didId,
+      evidenceType: record.evidenceType,
+      metadata: record.metadata,
+      isVerified: record.isVerified,
+      verifiedAt: record.verifiedAt,
+      createdAt: record.createdAt,
+    };
   }
 }

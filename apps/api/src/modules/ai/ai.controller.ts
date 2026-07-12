@@ -9,8 +9,13 @@ import {
   Put,
   Query,
   Req,
+  Res,
+  Sse,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { Response } from 'express';
+import { Observable } from 'rxjs';
+import { MessageEvent } from '@nestjs/common';
 import { AiService } from './ai.service';
 import { CurrentUser } from '../../common/guards/jwt-auth.guard';
 import { AuditService } from '../../common/audit.service';
@@ -76,6 +81,103 @@ export class AiController {
     return this.svc.listMessages(q);
   }
 
+  // ==================== 增强的对话接口 ====================
+
+  /**
+   * 发送消息给 AI Agent（普通模式）
+   */
+  @Post('chat/:agentId/message')
+  @ApiOperation({ summary: '发送消息给 AI Agent（普通模式）' })
+  @ApiResponse({ status: 200, description: '返回完整 AI 回复' })
+  async chatMessage(
+    @Param('agentId') agentId: string,
+    @Body() dto: { message: string },
+    @Req() req: any,
+    @CurrentUser() user?: any
+  ) {
+    return this.svc.chat(
+      Number(agentId),
+      dto.message,
+      undefined,
+      user?.id || req.user?.id,
+      (req as any).userLanguage || 'zh-CN'
+    );
+  }
+
+  /**
+   * SSE 流式对话（实时推送文本块）
+   */
+  @Sse('chat/stream')
+  @ApiOperation({ summary: 'SSE 流式对话' })
+  @ApiResponse({ status: 200, description: '返回 Server-Sent Events 流' })
+  async streamChat(
+    @Query('agentId') agentId: string,
+    @Query('message') message: string,
+    @Req() req: any,
+    @CurrentUser() user?: any
+  ): Promise<Observable<any>> {
+    const userId = user?.id || req.user?.id;
+
+    return new Observable<MessageEvent>((subscriber) => {
+      (async () => {
+        try {
+          const agent = await this.svc.getAgentById(Number(agentId));
+          if (!agent) {
+            subscriber.next({ type: 'error', data: { error: 'Agent 不存在' } });
+            subscriber.complete();
+            return;
+          }
+
+          // 发送开始事件
+          subscriber.next({
+            data: {
+              event: 'start',
+              data: { agentName: agent.name, model: agent.modelName || 'mock' },
+            } as any,
+          });
+
+          // 使用流式聊天生成器
+          for await (const event of this.svc.streamChatGenerator(
+            Number(agentId),
+            message,
+            userId,
+            (req as any).userLanguage || 'zh-CN'
+          )) {
+            subscriber.next({ data: event });
+          }
+
+          subscriber.complete();
+        } catch (error) {
+          subscriber.error(error);
+        }
+      })();
+    });
+  }
+
+  /**
+   * 获取可用 LLM 模型列表
+   */
+  @Get('models')
+  @ApiOperation({ summary: '获取可用模型列表' })
+  @ApiResponse({ status: 200, description: '返回已配置的 Provider 和模型' })
+  async getModels() {
+    return this.svc.getAvailableModels();
+  }
+
+  /**
+   * 获取对话历史
+   */
+  @Get('history/:agentId')
+  @ApiOperation({ summary: '获取对话历史' })
+  @ApiResponse({ status: 200, description: '返回最近 N 轮对话' })
+  async getHistory(
+    @Param('agentId') agentId: string,
+    @Query('limit') limit?: number,
+    @CurrentUser() user?: any
+  ) {
+    return this.svc.getChatHistory(agentId, user?.id, limit || 20);
+  }
+
   // Todos
   @Get('todos')
   @ApiOperation({ summary: 'AI Todo 列表' })
@@ -127,5 +229,11 @@ export class AiController {
   @ApiOperation({ summary: 'AI 统计' })
   stats() {
     return this.svc.stats();
+  }
+
+  @Get('quick-questions')
+  @ApiOperation({ summary: 'AI 大脑快捷问题推荐' })
+  quickQuestions(@Query('category') category?: string) {
+    return this.svc.quickQuestions(category);
   }
 }

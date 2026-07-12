@@ -20,10 +20,10 @@ export const SafeECharts: React.FC<SafeEChartsProps> = ({
     let mounted = true;
     import('echarts-for-react')
       .then((module) => {
-        if (mounted) setEcharts(() => module.default);
+        if (mounted) { setEcharts(() => module.default); }
       })
       .catch(() => {
-        if (mounted) setHasError(true);
+        if (mounted) { setHasError(true); }
       });
     return () => {
       mounted = false;

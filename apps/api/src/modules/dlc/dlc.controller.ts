@@ -18,6 +18,41 @@ export class DlcController {
     return this.svc.listLevels();
   }
 
+  @Get('profile')
+  @ApiOperation({ summary: '我的等级卡片（h5-app）' })
+  profile(@CurrentUser() user: any) {
+    return this.svc.profile(user.id);
+  }
+
+  @Get('privileges')
+  @ApiOperation({ summary: '我的权益（h5-app）' })
+  privileges(@CurrentUser() user: any) {
+    return this.svc.privileges(user.id);
+  }
+
+  @Get('tasks')
+  @ApiOperation({ summary: '我的升级任务（h5-app）' })
+  tasks(@CurrentUser() user: any) {
+    return this.svc.tasks(user.id);
+  }
+
+  @Post('tasks/:taskId/complete')
+  @ApiOperation({ summary: '领取任务奖励（h5-app）' })
+  async completeTask(@Param('taskId') taskId: string, @Req() req: any, @CurrentUser() user: any) {
+    const r = await this.svc.completeTask(user.id, taskId);
+    await this.audit.log(
+      req,
+      user.id,
+      'complete_dlc_task',
+      'dlc',
+      taskId,
+      undefined,
+      'success',
+      'user'
+    );
+    return r;
+  }
+
   @Post('levels')
   @ApiOperation({ summary: '新增 DLC 等级' })
   async createLevel(@Body() body: any, @Req() req: any, @CurrentUser() user: any) {

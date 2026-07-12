@@ -114,7 +114,7 @@ export class OpenClawService {
       this.prisma.openClawMarketplaceItem.aggregate({ _sum: { downloadCount: true } }),
       this.prisma.openClawMarketplaceItem.findMany({ select: { price: true } }),
     ]);
-    const freeCount = items.filter((i) => i.price === 0).length;
+    const freeCount = items.filter((i) => parseFloat(i.price || '0') === 0).length;
     const paidCount = items.length - freeCount;
     return {
       categoryDistribution: categoryStats.reduce(

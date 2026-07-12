@@ -1,0 +1,41 @@
+rules:
+  - id: nestjs-no-raw-sql
+    pattern: this.prisma.$queryRaw(...)
+    message: Avoid raw SQL queries — use Prisma's query builder instead
+    severity: WARNING
+    languages: [typescript]
+
+  - id: no-console-log-in-production
+    pattern: console.log($...)
+    message: Use structured Logger instead of console.log
+    severity: INFO
+    languages: [typescript]
+    filters:
+      - not:
+          pattern: console.log($...string)
+
+  - id: no-any-type
+    pattern: $X: any
+    message: Avoid using 'any' type — use specific types
+    severity: WARNING
+    languages: [typescript]
+    filters:
+      - not:
+          pattern: catch ($E: any)
+
+  - id: jwt-secret-check
+    pattern-either:
+      - pattern: sign({..., secret: "..." })
+      - pattern: jwt.sign({..., secret: "..." })
+    message: Never hardcode JWT secrets — use environment variables
+    severity: ERROR
+    languages: [typescript]
+
+  - id: no-hardcoded-password
+    pattern: bcrypt.hash($PASSWORD, $ROUNDS)
+    message: Ensure passwords are validated before hashing
+    metadata:
+      references:
+        - https://owasp.org/ASP/Project_Verification_Standards
+    severity: INFO
+    languages: [typescript]

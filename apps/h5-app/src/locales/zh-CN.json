@@ -1,0 +1,964 @@
+{
+  "common": {
+    "confirm": "确认",
+    "cancel": "取消",
+    "save": "保存",
+    "delete": "删除",
+    "edit": "编辑",
+    "loading": "加载中...",
+    "success": "操作成功",
+    "error": "操作失败",
+    "retry": "重试",
+    "noData": "暂无数据",
+    "loadMore": "加载更多",
+    "close": "关闭",
+    "back": "返回",
+    "submit": "提交",
+    "search": "搜索",
+    "all": "全部",
+    "copy": "复制",
+    "share": "分享",
+    "download": "下载",
+    "upload": "上传",
+    "viewMore": "查看更多",
+    "viewDetail": "查看详情",
+    "refresh": "刷新",
+    "selected": "已选",
+    "faq": "常见问题",
+    "viewAll": "查看全部",
+    "completed": "已完成",
+    "processing": "处理中",
+    "enter": "进入",
+    "logout": "退出登录",
+    "days": "天",
+    "time": {
+      "10minAgo": "10分钟前",
+      "1hourAgo": "1小时前",
+      "2hoursAgo": "2小时前",
+      "yesterday": "昨天"
+    }
+  },
+  "nav": {
+    "home": "首页",
+    "discover": "发现",
+    "services": "服务",
+    "ai": "AI大脑",
+    "profile": "我的"
+  },
+  "auth": {
+    "login": "登录",
+    "register": "注册",
+    "username": "用户名",
+    "password": "密码",
+    "phone": "手机号",
+    "smsCode": "验证码",
+    "sendCode": "发送验证码",
+    "codeSent": "验证码已发送",
+    "loginDesc": "WOPC 创业家 · 数字特区",
+    "loginSubTitle": "萨摩亚海洋风格生态管理",
+    "orUse": "或使用以下方式",
+    "walletLogin": "钱包登录",
+    "forgotPassword": "忘记密码？",
+    "noAccount": "还没有账号？",
+    "hasAccount": "已有账号？",
+    "goRegister": "立即注册",
+    "goLogin": "去登录",
+    "agreeTerms": "注册即表示同意",
+    "termsOfService": "《服务条款》",
+    "and": "和",
+    "privacyPolicy": "《隐私政策》",
+    "inputUsername": "输入用户名",
+    "inputPassword": "输入密码",
+    "inputPhone": "输入手机号",
+    "accountLogin": "账户登录",
+    "phoneLoginTitle": "验证码登录",
+    "phoneLoginHint": "未注册的手机号验证后将提示先完成注册",
+    "loginFailed": "登录失败，请检查账号密码",
+    "loginFailedNoToken": "登录失败：未获取到Token",
+    "demoHint": "演示账号: admin / admin123",
+    "copyright": "WOPC Ecosystem &copy; 2026 · 萨摩亚数字经济特区"
+  },
+  "guide": {
+    "title": "选择您的语言",
+    "subtitle": "WOPC Samoa Entrepreneur Platform",
+    "selectLang": "Select Your Language",
+    "continue": "开始使用",
+    "welcome": "欢迎来到 WOPC Samoa"
+  },
+  "home": {
+    "greeting": "你好，{name}",
+    "searchPlaceholder": "搜索服务...",
+    "quickActions": "快捷操作",
+    "recentServices": "最近使用",
+    "notifications": "通知",
+    "messages": "消息",
+    "dashboard": {
+      "title": "数据概览",
+      "justUpdated": "刚刚更新",
+      "revenue": "总收入",
+      "taxSaved": "节税金额",
+      "complianceScore": "合规评分",
+      "scoreUnit": "分"
+    },
+    "myCompanies": "我的公司",
+    "kycStatus": "KYC状态",
+    "balance": "余额",
+    "trend": "趋势",
+    "hero": {
+      "badge": "WOPC 数字特区",
+      "title": "萨摩亚创业家 一站式管理平台",
+      "subtitle": "公司注册 · 税务筹划 · AI助手 · 全球支付 · 合规管理",
+      "ctaRegister": "立即注册公司",
+      "ctaTax": "税务计算器",
+      "footer": "已为 12,000+ 创业家提供服务"
+    },
+    "ticker": {
+      "spvPromo": "SPV架构 0税费方案上线",
+      "paymentOpen": "全球支付通道已开通",
+      "aiProducts": "AI智能产品推荐中",
+      "exchangeRate": "实时汇率：USD/WST",
+      "dvsfPool": "DVSF资金池收益更新",
+      "newRegs": "本周新增注册 +128"
+    },
+    "shortcuts": {
+      "aiRegister": "AI注册",
+      "aiCard": "AI名片",
+      "didIdentity": "DID身份",
+      "legalHub": "法务中心",
+      "globalPayment": "全球支付",
+      "dapp": "DApp商城",
+      "aiService": "AI服务",
+      "taxCalculator": "税务计算",
+      "cloudPhone": "云手机"
+    },
+    "aiRecs": {
+      "title": "AI 智能推荐",
+      "productBadge": "热销",
+      "productTitle": "萨摩亚SPV公司注册套餐",
+      "productDesc": "含银行开户+税务筹划，一站式服务，3个工作日完成",
+      "viewProduct": "查看详情",
+      "addToList": "加入清单",
+      "exchangeBadge": "新功能",
+      "exchangeTitle": "全球实时汇率查询",
+      "exchangeDesc": "支持 USD/EUR/GBP/WST 等20+币种实时换算",
+      "exchangeNow": "立即兑换",
+      "setAlert": "设置提醒",
+      "complianceBadge": "重要",
+      "complianceTitle": "合规状态检查提醒",
+      "complianceDesc": "您的2家企业有合规文件即将到期，请及时处理",
+      "viewCompliance": "查看详情",
+      "modifyListing": "修改信息"
+    },
+    "activities": {
+      "regCompany": "新公司注册成功",
+      "newProducts": "AI推荐了3款新产品",
+      "paymentReceived": "收到全球支付 $2,500",
+      "dlcLevelUp": "DLC等级提升至 Lv.5",
+      "title": "动态",
+      "viewAll": "查看全部",
+      "empty": "暂无动态",
+      "items": {
+        "act1": {
+          "title": "「太平洋贸易有限公司」注册成功",
+          "time": "2 分钟前"
+        },
+        "act2": {
+          "title": "收到来自新加坡的全球支付 $2,500",
+          "time": "15 分钟前"
+        },
+        "act3": {
+          "title": "AI 推荐了 3 款适合您的金融产品",
+          "time": "1 小时前"
+        },
+        "act4": {
+          "title": "DLC 等级提升至 Lv.4",
+          "time": "3 小时前"
+        },
+        "act5": {
+          "title": "「蓝海咨询 SPV」KYC 审核通过",
+          "time": "昨天 18:42"
+        }
+      }
+    },
+    "todo": {
+      "title": "待办事项 ({count})",
+      "handleNow": "立即处理",
+      "viewDetail": "查看详情",
+      "empty": "暂无待办事项",
+      "items": {
+        "todo1": {
+          "title": "完成萨摩亚公司注册材料",
+          "description": "AI助手已生成 80%，还需补充股东信息"
+        },
+        "todo2": {
+          "title": "上传香港银行开户 KYC",
+          "description": "还需上传 2 份证明文件，截止 3 天后"
+        },
+        "todo3": {
+          "title": "DLC 等级升级至 Lv.5",
+          "description": "再完成 1 笔全球支付即可升级"
+        },
+        "todo4": {
+          "title": "季度税务申报",
+          "description": "截止时间 6 月 30 日"
+        },
+        "todo5": {
+          "title": "邀请同事加入团队",
+          "description": "已邀请 2/5 人"
+        }
+      }
+    },
+    "services": {
+      "title": "热门服务",
+      "samoaReg": "萨摩亚公司注册",
+      "samoaRegDesc": "SPV结构 · 0税率 · 3天完成",
+      "samoaPrice": "$899起",
+      "globalPayment": "全球支付通道",
+      "globalPaymentDesc": "多币种 · 低费率 · T+0结算",
+      "paymentRate": "费率 0.5%",
+      "hkBank": "香港银行开户",
+      "hkBankDesc": "远程视频开户 · 7天下户",
+      "hkBankPrice": "$1,200+",
+      "samoaOfficialPartner": "萨摩亚官方合作伙伴"
+    }
+  },
+  "discover": {
+    "searchPlaceholder": "搜索发现...",
+    "dailyNews": "每日资讯",
+    "samoaDigitalZone": "萨摩亚数字特区",
+    "learnMore": "了解更多",
+    "samoaTourism": "萨摩亚旅游",
+    "moreAttractions": "更多景点",
+    "memberTourismDiscount": "会员专享旅游折扣",
+    "wopcLive": "WOPC直播",
+    "liveNow": "直播中",
+    "enterLiveRoom": "进入直播间",
+    "upcomingLive": "即将开播",
+    "shortVideos": "短视频",
+    "daoCommunity": "DAO社区",
+    "latestProposals": "最新提案",
+    "enterDaoCommunity": "进入DAO社区",
+    "recommendations": "为你推荐",
+    "joinTaichu": "加入太初国链",
+    "startGlobalJourney": "开启全球创业之旅",
+    "registerNow": "立即注册"
+  },
+  "services": {
+    "title": "精选服务",
+    "samoaReg": "萨摩亚公司注册",
+    "samoaRegDesc": "SPV架构·0税率·3工作日",
+    "samoaPrice": "$899 起",
+    "globalPayment": "全球支付通道",
+    "globalPaymentDesc": "多币种·低费率·T+0到账",
+    "paymentRate": "费率 0.5%",
+    "hkBank": "香港银行开户",
+    "hkBankDesc": "远程视频面签·7工作日下户",
+    "hkBankPrice": "$1,200 起",
+    "samoaOfficialPartner": "萨摩亚官方合作伙伴",
+    "companyRegistration": "公司注册服务",
+    "aiFill3Min": "AI对话填单，3分钟完成",
+    "selectPackage": "选择套餐",
+    "selectPlan": "选择方案",
+    "requiredDocuments": "所需文件",
+    "aiAutoVerify": "AI自动验证",
+    "documentCompleteness": "文件完整度",
+    "samoaSPV": "萨摩亚SPV账户",
+    "todayRevenue": "今日收入",
+    "paymentChannelStatus": "支付通道状态",
+    "feeRate": "费率",
+    "successRate": "成功率",
+    "addNewChannel": "新增通道",
+    "withdrawToSamoa": "提现至萨摩亚",
+    "recentTransactions": "最近交易",
+    "aiSmartMatch": "AI智能匹配",
+    "aiRecommendBestPlan": "AI为您推荐最优方案",
+    "accountOpenMethodCompare": "开户方式对比",
+    "applyForAccount": "申请开户",
+    "accountOpenDocuments": "开户所需文件",
+    "serviceGuarantee": "服务保障",
+    "bankAccountFeeRefund": "开户失败全额退款",
+    "partnerBanks": "合作银行",
+    "samoaSPVServices": "萨摩亚SPV一站式服务",
+    "oneStopGlobalCompliance": "全球合规，一站搞定",
+    "tab": {
+      "companyReg": "公司注册",
+      "globalPay": "全球收款",
+      "bankOpen": "银行开户"
+    },
+    "step": {
+      "aiFill": "AI对话填单",
+      "docUpload": "资料上传",
+      "complianceReview": "合规审查",
+      "submitSamoa": "提交萨摩亚",
+      "regComplete": "注册完成"
+    },
+    "package": {
+      "standard": {
+        "name": "标准方案",
+        "capital": "$10,000注册资本",
+        "timeline": "15工作日",
+        "badge": "",
+        "features": [
+          "萨摩亚公司注册全套文件",
+          "注册地址（首年）",
+          "公司秘书服务（首年）",
+          "银行开户协助",
+          "支付通道接入"
+        ]
+      },
+      "fast": {
+        "name": "快速方案",
+        "capital": "现成公司",
+        "timeline": "3工作日",
+        "badge": "",
+        "features": [
+          "现成公司转让（已注册）",
+          "全套公司文件",
+          "注册地址（首年）",
+          "公司秘书服务（首年）",
+          "银行开户协助"
+        ]
+      },
+      "custom": {
+        "name": "定制方案",
+        "capital": "$1-100万注册资本",
+        "timeline": "20工作日",
+        "badge": "联系报价",
+        "features": [
+          "定制注册资本（灵活额度）",
+          "VIP专属顾问1对1",
+          "全套公司文件",
+          "银行开户协助",
+          "支付通道接入",
+          "AI合规助手（1年）"
+        ]
+      },
+      "express": {
+        "name": "快速方案",
+        "capital": "现成公司",
+        "timeline": "3工作日",
+        "badge": "",
+        "features": [
+          "现成公司转让（已注册）",
+          "全套公司文件",
+          "注册地址（首年）",
+          "公司秘书服务（首年）",
+          "银行开户协助"
+        ]
+      }
+    },
+    "selectPlanBtn": "选择方案",
+    "selectedBtn": "已选择",
+    "document": {
+      "ci": "护照复印件 *",
+      "passport": "护照复印件",
+      "bankRef": "银行推荐信 *",
+      "address": "地址证明（近3个月）",
+      "bank_ref": "银行推荐信",
+      "cv": "个人简历（英文）"
+    },
+    "faq": {
+      "1": {
+        "q": "萨摩亚公司注册需要多长时间？",
+        "a": "标准方案约15个工作日，快速方案仅需3个工作日（现成公司转让），定制方案约20个工作日。"
+      },
+      "2": {
+        "q": "是否需要亲自前往萨摩亚？",
+        "a": "完全不需要。所有流程均可线上完成，通过AI对话填单，资料上传即可完成申请。"
+      },
+      "3": {
+        "q": "萨摩亚公司有哪些税务优势？",
+        "a": "萨摩亚国际公司免征所得税、资本利得税、印花税和增值税，是全球知名的离岸金融中心。"
+      },
+      "4": {
+        "q": "注册资本有最低要求吗？",
+        "a": "萨摩亚无最低注册资本要求。标准方案包含$10,000注册资本，定制方案可灵活设置$1至$100万。"
+      },
+      "5": {
+        "q": "注册完成后会收到哪些文件？",
+        "a": "公司注册证书、公司章程、董事名册、股东名册、公司印章、股票证书等全套文件。"
+      }
+    }
+  },
+  "company": {
+    "title": "公司管理",
+    "domestic": "国内注册",
+    "overseas": "海外注册",
+    "samoaSpv": "萨摩亚SPV",
+    "hongKong": "香港公司",
+    "bvi": "BVI公司",
+    "singapore": "新加坡公司",
+    "status": {
+      "0": "状",
+      "1": "态",
+      "active": "运营中",
+      "pending": "处理中"
+    },
+    "active": "运营中",
+    "pending": "审核中",
+    "suspended": "已暂停",
+    "draft": "草稿",
+    "registerNow": "立即注册",
+    "viewDetail": "查看详情",
+    "selectPackage": "选择注册方案",
+    "nextStep": "下一步",
+    "prevStep": "上一步",
+    "aiForm": "AI智能填单",
+    "companyName": "公司名称（首选）",
+    "companyNamePlaceholder": "如：TAICHU GLOBAL LTD",
+    "uploadTitle": "资料上传",
+    "uploadDescription": "AI将自动审核您上传的文件",
+    "clickUpload": "点击上传",
+    "confirmSubmit": "确认提交",
+    "submitting": "提交中...",
+    "submitRegistration": "提交注册",
+    "myCompanies": "我的公司",
+    "samoa": "萨摩亚",
+    "estimatedTime": "预计时间",
+    "backToProfile": "返回会员中心",
+    "step": {
+      "1": "选择方案",
+      "2": "AI填单",
+      "3": "资料上传",
+      "4": "确认提交"
+    },
+    "chat": {
+      "initial": "您好，我是太初国链AI注册官。请问您想注册萨摩亚公司的用途是？",
+      "aiError": "AI 暂时无法回复，请稍后重试",
+      "option": {
+        "投资控股": "投资控股",
+        "跨境电商": "跨境电商",
+        "资产保护": "资产保护",
+        "其他": "其他"
+      }
+    },
+    "package": {
+      "recommended": "推荐",
+      "basic": {
+        "name": "基础方案",
+        "feature1": "萨摩亚SPV注册",
+        "feature2": "公司注册证书",
+        "feature3": "章程文件",
+        "feature4": "标准注册地址"
+      },
+      "pro": {
+        "name": "专业方案",
+        "feature1": "基础版全部内容",
+        "feature2": "首年秘书服务",
+        "feature3": "银行开户协助",
+        "feature4": "税务咨询1小时"
+      },
+      "elite": {
+        "name": "旗舰方案",
+        "feature1": "专业版全部内容",
+        "feature2": "全年合规托管",
+        "feature3": "AI管家服务",
+        "feature4": "优先审核通道",
+        "feature5": "免费年审1次"
+      }
+    },
+    "upload": {
+      "selected": "已选择",
+      "required": "必需",
+      "passport": {
+        "label": "护照扫描件",
+        "desc": "清晰彩色扫描，PDF/JPG"
+      },
+      "address": {
+        "label": "地址证明",
+        "desc": "3个月内水电账单"
+      },
+      "bank": {
+        "label": "银行推荐信",
+        "desc": "原件或电子版"
+      }
+    },
+    "review": {
+      "selectedPackage": "选择方案",
+      "companyName": "公司名称",
+      "jurisdiction": "注册地区",
+      "uploadedDocs": "上传资料",
+      "estimatedTime": "预计时间",
+      "totalFee": "合计费用"
+    },
+    "timeline": {
+      "docReview": "资料审核: 1-2工作日",
+      "govApproval": "政府审批: 5-7工作日",
+      "certificate": "证书发放: 1工作日"
+    },
+    "success": {
+      "title": "提交成功 ✓",
+      "description": "您的公司注册申请已提交，我们将在7-10个工作日内完成审核。AI注册官将持续为您跟进进度。",
+      "workDays": "7-10个工作日"
+    }
+  },
+  "kyc": {
+    "title": "身份认证",
+    "unverified": "未认证",
+    "pending": "审核中",
+    "verified": "已通过",
+    "rejected": "已拒绝",
+    "uploadDoc": "上传证件",
+    "passport": "护照",
+    "idCard": "身份证",
+    "selfie": "人脸照片",
+    "startVerify": "开始认证",
+    "reSubmit": "重新提交"
+  },
+  "payment": {
+    "title": "支付中心",
+    "balance": "余额",
+    "recharge": "充值",
+    "withdraw": "提现",
+    "transactions": "交易记录",
+    "channels": "支付方式",
+    "amount": "金额",
+    "date": "日期",
+    "type": "类型",
+    "status": "状态"
+  },
+  "ai": {
+    "title": "AI大脑",
+    "chat": "对话",
+    "agents": "智能体",
+    "financialAdvisor": "财务顾问",
+    "legalAdvisor": "法务顾问",
+    "registrationSpecialist": "注册专员",
+    "paymentExpert": "支付专家",
+    "placeholder": "输入您的问题...",
+    "thinking": "思考中...",
+    "error": "AI暂时不可用",
+    "sendMessage": "发送",
+    "history": "历史记录",
+    "clearHistory": "清空记录",
+    "agentsOnline": "10位AI智能体在线",
+    "serviceHours": "7×24小时智能服务",
+    "riskGuard": "AI风控官",
+    "blockedCount": "本月拦截3单欺诈",
+    "systemNormal": "系统正常",
+    "blockedCountVal": "已拦截: 3",
+    "scannedToday": "今日扫描: 1,247",
+    "quickChat": "快速对话",
+    "tryAskAI": "试试问AI...",
+    "aiAlwaysAvailable": "AI智能体随时为您解答",
+    "monthlyProcessing": "本月AI处理",
+    "costSaved": "节省成本",
+    "riskBlocked": "拦截风险",
+    "responseSpeed": "响应速度",
+    "aiStats": "AI能力统计",
+    "usageDistribution": "AI服务使用分布",
+    "totalCalls": "总调用",
+    "agentTeam": "AI智能体团队",
+    "clickAgentHint": "点击任意智能体开始对话",
+    "agent": {
+      "product": {
+        "name": "AI选品官",
+        "stat": "今日3个爆品"
+      },
+      "pricing": {
+        "name": "AI定价师",
+        "stat": "已优化50单"
+      },
+      "copy": {
+        "name": "AI文案师",
+        "stat": "多语言12篇"
+      },
+      "service": {
+        "name": "AI客服官",
+        "stat": "已处理23单"
+      },
+      "compliance": {
+        "name": "AI合规官",
+        "stat": "拦截1单风险"
+      },
+      "logistics": {
+        "name": "AI物流官",
+        "stat": "节省$200"
+      },
+      "forex": {
+        "name": "AI汇率官",
+        "stat": "提醒换汇"
+      },
+      "ads": {
+        "name": "AI广告官",
+        "stat": "ROI 1:4.5"
+      },
+      "tax": {
+        "name": "AI税务师",
+        "stat": "本月节税$12k"
+      }
+    },
+    "quickQuestion": {
+      "0": "如何注册萨摩亚公司？",
+      "1": "泰国电商需要什么资质？",
+      "2": "帮我算一下税负",
+      "3": "生成一份隐私政策"
+    },
+    "donut": {
+      "选品官": "选品官",
+      "客服官": "客服官",
+      "合规官": "合规官",
+      "其他": "其他"
+    }
+  },
+  "tax": {
+    "title": "税务计算器",
+    "corporateTax": "企业所得税",
+    "vat": "增值税/VAT",
+    "withholdingTax": "预提税",
+    "capitalGainsTax": "资本利得税",
+    "calculate": "计算",
+    "result": "结果",
+    "country": "国家/地区",
+    "income": "收入",
+    "taxRate": "税率",
+    "taxAmount": "税额"
+  },
+  "legal": {
+    "title": "法务中心",
+    "contracts": "合同管理",
+    "compliance": "合规检查",
+    "templates": "模板库",
+    "sign": "签署",
+    "sanctionsScreen": "制裁筛查",
+    "countries": "合规国家",
+    "generateContract": "生成合同",
+    "contractHistory": "合同历史"
+  },
+  "video": {
+    "title": "视频中心",
+    "play": "播放",
+    "like": "点赞",
+    "share": "分享",
+    "comment": "评论",
+    "subscribe": "订阅",
+    "related": "相关推荐",
+    "categories": "分类",
+    "latest": "最新",
+    "popular": "热门"
+  },
+  "media": {
+    "title": "自媒体中心",
+    "publish": "发布",
+    "posts": "内容管理",
+    "analytics": "数据分析",
+    "platforms": "平台管理",
+    "schedule": "定时发布",
+    "stats": "数据统计"
+  },
+  "profile": {
+    "title": "个人中心",
+    "editProfile": "编辑资料",
+    "settings": "settings",
+    "logout": "退出登录",
+    "myCompanies": "我的公司",
+    "myDocuments": "我的文档",
+    "didIdentity": "DID身份",
+    "myCards": "电子名片",
+    "inviteFriends": "邀请好友",
+    "helpCenter": "帮助中心",
+    "aboutUs": "关于我们",
+    "defaultName": "陈",
+    "identity": "DVC12,580",
+    "dlcProgress": "升级进度 {amount}",
+    "dlcMaster": "大师",
+    "dlcMasterVal": "L6大师",
+    "shareCard": "分享名片",
+    "companiesCount": "3家",
+    "ordersCount": "12单",
+    "unreadCount": "5未读",
+    "taxCalculator": "税务计算",
+    "legalHub": "法务中心",
+    "paymentConsole": "支付台",
+    "dlcLevel": "DLC等级",
+    "dvcBalance": "DVC余额",
+    "dvsfPool": "DVSF池",
+    "monthDvsf": "本月$480",
+    "notifsUnread": "5条未读",
+    "csCenter": "客服中心",
+    "helpFeedback": "帮助反馈",
+    "assetCenter": "资产中心",
+    "serviceCenter": "服务中心",
+    "mySamoaCompanies": "我的萨摩亚公司",
+    "annualReview": "年审",
+    "version": "WOPC v2.0.1",
+    "myOrders": "我的订单",
+    "myMessages": "我的消息"
+  },
+  "card": {
+    "title": "AI电子名片",
+    "myCard": "我的名片",
+    "generate": "生成名片",
+    "collection": "名片夹",
+    "exchange": "交换名片",
+    "tabMy": "我的名片",
+    "tabCollection": "名片夹",
+    "tabAiGen": "AI生成",
+    "aiSmartCard": "AI智能名片",
+    "spvVerified": "SPV认证",
+    "viewsCount": "被查看",
+    "favCount": "被收藏",
+    "exchCount": "已交换",
+    "quickShare": "快捷分享",
+    "shareWechat": "微信",
+    "shareQrCode": "二维码",
+    "shareNFC": "NFC",
+    "shareLink": "链接",
+    "aiAssistantTitle": "AI名片助手",
+    "aiAssistantDesc": "一键优化名片文案，提升专业形象",
+    "searchPlaceholder": "搜索姓名、公司、职位...",
+    "industry": {
+      "all": "全部",
+      "logistics": "物流",
+      "payment": "支付",
+      "legal": "法务",
+      "ai": "AI",
+      "tax": "税务",
+      "advertising": "广告"
+    },
+    "noMatch": "未找到匹配的名片",
+    "formName": "姓名",
+    "formNamePh": "您的姓名",
+    "formTitle": "职位",
+    "formTitlePh": "如：跨境出海顾问",
+    "formCompany": "公司",
+    "formCompanyPh": "如：太初国际有限公司",
+    "formIndustry": "行业",
+    "formIndustryPh": "如：跨境电商",
+    "formSkills": "擅长领域",
+    "formSkillsPh": "如：海外市场拓展、税务规划",
+    "selectStyle": "选择风格",
+    "style": {
+      "tech": "科技商务",
+      "techDesc": "专业、前沿",
+      "minimal": "极简优雅",
+      "minimalDesc": "简约、高端",
+      "fresh": "清新活力",
+      "freshDesc": "亲和、创新",
+      "luxury": "奢华尊享",
+      "luxuryDesc": "尊贵、独特"
+    },
+    "generateBtn": "AI生成名片",
+    "aiResultTitle": "AI生成结果",
+    "namePh": "您的姓名",
+    "titlePh": "职位",
+    "companyPh": "公司",
+    "copied": "已复制",
+    "copyText": "复制文案",
+    "setAsCard": "设为名片",
+    "qrCodeTitle": "{name}的名片二维码",
+    "qrScanHint": "扫码即可交换名片",
+    "shareModalWechat": "微信",
+    "shareModalQrCode": "二维码",
+    "shareModalCopyLink": "复制链接",
+    "shareModalEmail": "邮件",
+    "generatingTitle": "AI生成中",
+    "generatingDesc": "正在为您打造专属名片...",
+    "exchangeCard": "交换名片",
+    "shareCard": "分享名片",
+    "status": {
+      "generated": "已生成",
+      "notGenerated": "未生成"
+    },
+    "aiGenerating": "生成中..."
+  },
+  "register": {
+    "invalidPhone": "请输入有效的手机号码",
+    "codeLengthError": "请输入6位验证码",
+    "codeExpired": "验证码错误或已过期",
+    "passwordMismatch": "两次密码不一致",
+    "passwordMinLength": "密码至少6位",
+    "setPassword": "设置密码",
+    "inputPhoneTitle": "输入手机号",
+    "sendCodeHint": "我们将发送验证码到您的手机",
+    "inputCodeTitle": "输入验证码",
+    "codeSentTo": "已发送至",
+    "verify": "验证",
+    "resendCode": "重新获取",
+    "setPasswordTitle": "设置密码",
+    "passwordHint": "密码至少6位字符",
+    "setPasswordPlaceholder": "设置登录密码（至少6位）",
+    "confirmPassword": "确认密码",
+    "confirmPasswordPlaceholder": "再次输入密码",
+    "completeRegister": "完成注册",
+    "successTitle": "注册成功!",
+    "redirectHint": "正在跳转到首页...",
+    "userPrefix": "用户"
+  },
+  "settings": {
+    "title": "设置",
+    "language": "语言",
+    "notification": "通知设置",
+    "security": "账号安全",
+    "about": "关于",
+    "version": "版本",
+    "cacheClear": "清除缓存",
+    "darkMode": "深色模式",
+    "currentLang": "中文/EN",
+    "langZhCN": "简体中文",
+    "langZhTW": "繁體中文",
+    "langEnUS": "English",
+    "accountSettings": "账号设置",
+    "securitySettings": "安全设置",
+    "preferences": "偏好设置",
+    "phone": "手机号",
+    "email": "邮箱",
+    "changePassword": "修改密码",
+    "biometricLogin": "生物识别登录",
+    "twoFactor": "两步验证",
+    "currencyDisplay": "货币显示",
+    "pushNotifications": "消息推送",
+    "autoPlayVideo": "自动播放视频",
+    "userAgreement": "用户协议",
+    "privacyPolicy": "隐私政策",
+    "helpCenter": "帮助中心",
+    "contactUs": "联系我们",
+    "logout": "退出登录",
+    "editProfile": "编辑资料",
+    "edit": "编辑",
+    "change": "修改",
+    "bind": "绑定",
+    "enabled": "已开启",
+    "disabled": "已关闭",
+    "bound": "已绑定",
+    "unbound": "未绑定",
+    "logoutTitle": "确认退出",
+    "logoutDesc": "确定要退出当前账号吗？",
+    "comingSoon": "即将上线",
+    "defaultName": "用户",
+    "footerText": "WOPC v2.0.1 · 萨摩亚数字经济特区",
+    "languageDefault": "跟随系统"
+  },
+  "dlc": {
+    "title": "DLC等级",
+    "level": "等级",
+    "privileges": "权益",
+    "tasks": "任务",
+    "upgrade": "升级",
+    "points": "积分",
+    "currentLevel": "当前等级",
+    "nextLevel": "下一等级"
+  },
+  "documents": {
+    "title": "文档中心",
+    "upload": "上传",
+    "category": "分类",
+    "name": "文件名",
+    "size": "大小",
+    "date": "日期",
+    "status": "状态"
+  },
+  "notifications": {
+    "title": "通知",
+    "markAllRead": "全部已读",
+    "empty": "暂无通知",
+    "system": "系统通知",
+    "order": "订单通知",
+    "kyc": "KYC通知",
+    "payment": "支付通知",
+    "categorySystem": "系统",
+    "categoryBusiness": "业务",
+    "categoryAI": "AI推荐",
+    "today": "今天",
+    "yesterday": "昨天",
+    "daysAgo": "{days}天前",
+    "unreadCount": "{count}条未读",
+    "allRead": "全部已读"
+  },
+  "did": {
+    "title": "DID数字身份",
+    "register": "注册DID",
+    "credentials": "凭证",
+    "wallets": "钱包",
+    "status": {
+      "0": "状",
+      "1": "态",
+      "verified": "已认证"
+    },
+    "bindWallet": "绑定钱包"
+  },
+  "vmos": {
+    "title": "VMOS云手机",
+    "devices": "设备列表",
+    "start": "启动",
+    "stop": "停止",
+    "reboot": "重启",
+    "console": "控制台",
+    "status": "状态",
+    "deviceOverview": "设备概览",
+    "acquisitionOverview": "获客总览",
+    "deviceManagement": "设备管理",
+    "acquisitionTasks": "获客任务",
+    "platformData": "平台数据",
+    "heroTitle": "VMOS 云手机 · AI 获客引擎",
+    "heroSubtitle": "云端设备集群，智能获客矩阵",
+    "connected": "已连接",
+    "disconnected": "未连接",
+    "todayViews": "今日浏览",
+    "leads": "线索数",
+    "conversions": "转化数",
+    "clickEngagement": "点击互动",
+    "leadsAcquired": "获取线索",
+    "conversionsMade": "完成转化",
+    "todayFunnel": "今日转化漏斗",
+    "exposure": "曝光量",
+    "clickInteraction": "点击互动",
+    "leadCapture": "线索捕获",
+    "conversionDeal": "成交转化",
+    "overallConversionRate": "整体转化率",
+    "deviceAcquisitionRanking": "设备获客排行",
+    "device": "设备",
+    "startAllAcquisition": "启动全部获客",
+    "viewPlatformDetails": "查看平台详情",
+    "createNewTask": "创建新任务",
+    "acquisitionStrategyConfig": "获客策略配置",
+    "totalDevices": "总设备",
+    "statusRunning": "运行中",
+    "statusStopped": "已停止",
+    "statusError": "异常",
+    "startAll": "全部启动",
+    "stopAll": "全部停止",
+    "rebootAll": "全部重启",
+    "runningFor": "运行中",
+    "executionProgress": "执行进度",
+    "actionsExecuted": "已执行操作",
+    "pauseTask": "暂停任务",
+    "startTask": "启动任务",
+    "stopTask": "停止任务",
+    "config": "配置",
+    "trendUp": "上升",
+    "trendDown": "下降",
+    "clicks": "点击量",
+    "conversionRate": "转化率",
+    "likes": "点赞",
+    "comments": "评论",
+    "shares": "分享",
+    "morePlatformData": "更多平台数据",
+    "desktopDashboard": "桌面端查看详情",
+    "toView": "查看",
+    "actionLog": "操作记录",
+    "items": "条记录",
+    "task": "任务",
+    "success": "成功",
+    "failed": "失败",
+    "noDevices": "暂无云手机设备",
+    "noDevicesDesc": "点击下方按钮添加您的第一台云手机设备",
+    "justNow": "刚刚",
+    "minutesAgo": "{min}分钟前",
+    "hoursAgo": "{hour}小时前",
+    "daysAgo": "{day}天前"
+  },
+  "errors": {
+    "networkError": "网络异常，请检查连接",
+    "serverError": "服务器繁忙，请稍后重试",
+    "notFound": "资源不存在",
+    "unauthorized": "登录已过期，请重新登录",
+    "forbidden": "没有权限执行此操作",
+    "phoneFormat": "手机号格式不正确",
+    "codeExpired": "验证码已过期",
+    "codeError": "验证码错误",
+    "phoneExists": "该手机号已注册",
+    "rateLimit": "操作过于频繁，请稍后再试",
+    "unknownError": "未知错误，请重试"
+  }
+}

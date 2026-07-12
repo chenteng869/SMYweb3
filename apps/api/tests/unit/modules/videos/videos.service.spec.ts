@@ -25,7 +25,7 @@ describe('VideosService', () => {
     };
 
     (PrismaService as unknown as jest.Mock).mockImplementation(() => mockPrisma);
-    service = new VideosService(mockPrisma);
+    service = new VideosService(mockPrisma, {} as any, {} as any);
   });
 
   afterEach(() => {

@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   Headers,
   Param,
@@ -24,10 +25,37 @@ export class UsersController {
     private audit: AuditService
   ) {}
 
-  @Get()
+  @Get('me')
+  @ApiOperation({ summary: '获取当前登录用户信息' })
+  async getMe(@CurrentUser() user: any) {
+    const userId = typeof user?.id === 'number' ? user.id : typeof user === 'number' ? user : null;
+    if (!userId) {
+      throw new Error('无法识别用户身份');
+    }
+    return this.svc.detail(userId);
+  }
+
+  @Put('me')
+  @ApiOperation({ summary: '更新当前登录用户的自助资料' })
+  async updateMe(@Body() body: any, @Req() req: any, @CurrentUser() user: any) {
+    const userId = typeof user?.id === 'number' ? user.id : typeof user === 'number' ? user : null;
+    if (!userId) {
+      throw new Error('无法识别用户身份');
+    }
+    // 自助资料更新只放行非敏感字段，余额/KYC/角色/封禁状态等仍只能走管理员的 PUT /users/:id
+    const allowed: Record<string, unknown> = {};
+    for (const key of ['name', 'avatar', 'language'] as const) {
+      if (body?.[key] !== undefined) allowed[key] = body[key];
+    }
+    const result = await this.svc.update(userId, allowed);
+    await this.audit.log(req, userId, 'update_self_profile', 'users', String(userId), allowed);
+    return result;
+  }
+
+  @Get('list')
   @ApiOperation({ summary: '用户列表' })
-  list(@Query() q: any) {
-    return this.svc.list(q);
+  list(@Req() req: any) {
+    return this.svc.list(req.query);
   }
 
   @Get('stats')
@@ -50,8 +78,10 @@ export class UsersController {
     @Req() req: any,
     @CurrentUser() user: any
   ) {
+    // fix: ensure userId is extracted as number from JWT payload
+    const userId = typeof user?.id === 'number' ? user.id : typeof user === 'number' ? user : null;
     const result = await this.svc.update(id, body);
-    await this.audit.log(req, user.id, 'update_user', 'users', String(id), body);
+    await this.audit.log(req, userId, 'update_user', 'users', String(id), body);
     return result;
   }
 
@@ -63,10 +93,12 @@ export class UsersController {
     @Req() req: any,
     @CurrentUser() user: any
   ) {
+    // fix: ensure userId is extracted as number from JWT payload
+    const userId = typeof user?.id === 'number' ? user.id : typeof user === 'number' ? user : null;
     const result = await this.svc.updateStatus(id, body.isActive, body.reason);
     await this.audit.log(
       req,
-      user.id,
+      userId,
       body.isActive ? 'enable_user' : 'disable_user',
       'users',
       String(id),
@@ -83,8 +115,10 @@ export class UsersController {
     @Req() req: any,
     @CurrentUser() user: any
   ) {
+    // fix: ensure userId is extracted as number from JWT payload
+    const userId = typeof user?.id === 'number' ? user.id : typeof user === 'number' ? user : null;
     const result = await this.svc.updateKyc(id, body.kycStatus);
-    await this.audit.log(req, user.id, 'update_kyc', 'users', String(id), body);
+    await this.audit.log(req, userId, 'update_kyc', 'users', String(id), body);
     return result;
   }
 
@@ -96,8 +130,10 @@ export class UsersController {
     @Req() req: any,
     @CurrentUser() user: any
   ) {
+    // fix: ensure userId is extracted as number from JWT payload
+    const userId = typeof user?.id === 'number' ? user.id : typeof user === 'number' ? user : null;
     const result = await this.svc.updateLevel(id, body.dlcLevel);
-    await this.audit.log(req, user.id, 'update_level', 'users', String(id), body);
+    await this.audit.log(req, userId, 'update_level', 'users', String(id), body);
     return result;
   }
 
@@ -203,21 +239,30 @@ export class UsersController {
   }
 
   @Delete('sessions/:sessionId')
-  @ApiOperation({ summary: '终止指定会话' })
+  @ApiOperation({ summary: '终止指定会话（仅管理员）' })
   async terminateSession(
     @Param('sessionId') sessionId: string,
+    @CurrentUser() currentUser: any,
     @Body() body?: { reason?: string }
   ) {
+    if (currentUser?.userType !== 'admin') {
+      throw new ForbiddenException('仅管理员可终止会话');
+    }
     return this.svc.terminateSession(sessionId, body?.reason || 'force_logout');
   }
 
   @Delete('sessions/user/:userId/all')
-  @ApiOperation({ summary: '终止用户所有会话(强制下线)' })
+  @ApiOperation({ summary: '终止用户所有会话(强制下线，仅管理员)' })
   async terminateAllSessions(
     @Param('userId') userId: string,
+    @CurrentUser() currentUser: any,
+    @Query('userType') userType: 'admin' | 'user' = 'user',
     @Headers('x-session-id') exceptId?: string
   ) {
-    return this.svc.terminateAllUserSessions(Number(userId), exceptId);
+    if (currentUser?.userType !== 'admin') {
+      throw new ForbiddenException('仅管理员可强制下线用户');
+    }
+    return this.svc.terminateAllUserSessions(Number(userId), userType, exceptId);
   }
 
   @Get('sessions/stats')

@@ -1,0 +1,275 @@
+# ============================================================
+# SMYweb3 — 生产环境自动化部署流水线
+# 触发条件: 推送到 main 分支 或 手动触发
+# 流程: 构建 → 部署 → 健康检查 → 通知
+#
+# 前提条件:
+#   1. 目标服务器已配置 GitHub Self-hosted Runner
+#   2. 或使用 SSH 方式连接到目标服务器
+#   3. 已配置以下 Secrets:
+#      - DEPLOY_SERVER_HOST: 部署服务器 IP
+#      - DEPLOY_SSH_KEY: SSH 私钥
+#      - DEPLOY_USER: SSH 用户名
+#      - DINGTALK_WEBHOOK_URL: 钉钉通知 Webhook (可选)
+# ============================================================
+
+name: 🚀 Deploy to Production
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      confirm_deploy:
+        description: '确认部署到生产环境?'
+        required: true
+        default: 'yes'
+        type: choice
+        options:
+          - yes
+          - no
+
+# 并发控制: 同一时间只能有一个部署任务
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+env:
+  PNPM_VERSION: 9
+  NODE_VERSION: '20'
+  DOCKER_REGISTRY: ghcr.io
+  IMAGE_PREFIX: ${{ github.repository }}
+
+jobs:
+  # ===== Job 1: 准备与构建 =====
+  prepare-and-build:
+    name: 🏗️ Prepare & Build
+    runs-on: ubuntu-latest
+    outputs:
+      image_tag_api: ${{ steps.meta-api.outputs.tags }}
+      image_tag_admin: ${{ steps.meta-admin.outputs.tags }}
+      image_tag_h5: ${{ steps.meta-h5.outputs.tags }}
+      image_tag_client: ${{ steps.meta-client.outputs.tags }}
+    steps:
+      - name: 📥 Checkout 代码
+        uses: actions/checkout@v4
+
+      # 手动部署确认
+      - name: ✅ 确认手动部署
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          if [ "${{ github.event.inputs.confirm_deploy }}" != "yes" ]; then
+            echo "::error::部署已取消 (用户未确认)"
+            exit 1
+          fi
+
+      - name: 📦 配置 pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: 🟢 配置 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: 📥 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 🔑 登录 GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.DOCKER_REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 🔧 设置 Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # ---- 构建 API 镜像 ----
+      - name: 🏗️ 提取 API 镜像元数据
+        id: meta-api
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.DOCKER_REGISTRY }}/${{ env.IMAGE_PREFIX }}/smyweb3-api
+          tags: |
+            type=sha,prefix=
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: 🏗️ 构建 API 镜像
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: deployment/docker/Dockerfile.api
+          push: true
+          tags: ${{ steps.meta-api.outputs.tags }}
+          labels: ${{ steps.meta-api.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # ---- 构建 Admin Web 镜像 ----
+      - name: 🏗️ 提取 Admin Web 镜像元数据
+        id: meta-admin
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.DOCKER_REGISTRY }}/${{ env.IMAGE_PREFIX }}/smyweb3-admin-web
+          tags: |
+            type=sha,prefix=
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: 🏗️ 构建 Admin Web 镜像
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: deployment/docker/Dockerfile.admin-web
+          push: true
+          tags: ${{ steps.meta-admin.outputs.tags }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # ---- 构建 H5 App 镜像 ----
+      - name: 🏗️ 提取 H5 App 镜像元数据
+        id: meta-h5
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.DOCKER_REGISTRY }}/${{ env.IMAGE_PREFIX }}/smyweb3-h5-app
+          tags: |
+            type=sha,prefix=
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: 🏗️ 构建 H5 App 镜像
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: deployment/docker/Dockerfile.h5-app
+          push: true
+          tags: ${{ steps.meta-h5.outputs.tags }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # ---- 构建 Client Web 镜像 ----
+      - name: 🏗️ 提取 Client Web 镜像元数据
+        id: meta-client
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.DOCKER_REGISTRY }}/${{ env.IMAGE_PREFIX }}/smyweb3-client-web
+          tags: |
+            type=sha,prefix=
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: 🏗️ 构建 Client Web 镜像
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: deployment/docker/Dockerfile.client-web
+          push: true
+          tags: ${{ steps.meta-client.outputs.tags }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # ===== Job 2: 部署到生产服务器 =====
+  deploy:
+    name: 🚀 Deploy to Server
+    runs-on: self-hosted  # 使用自托管的 Runner (部署到目标服务器)
+    needs: prepare-and-build
+    environment:
+      name: production
+      url: https://admin.yourdomain.com
+    steps:
+      - name: 📥 Checkout 代码
+        uses: actions/checkout@v4
+
+      - name: 🔑 配置 GHCR 登录凭证
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ${{ env.DOCKER_REGISTRY }} \
+            -u "${{ github.actor }}" --password-stdin
+
+      - name: 📋 拉取最新镜像
+        run: |
+          docker pull ${{ env.DOCKER_REGISTRY }}/${{ env.IMAGE_PREFIX }}/smyweb3-api:latest
+          docker pull ${{ env.DOCKER_REGISTRY }}/${{ env.IMAGE_PREFIX }}/smyweb3-admin-web:latest
+          docker pull ${{ env.DOCKER_REGISTRY }}/${{ env.IMAGE_PREFIX }}/smyweb3-h5-app:latest
+          docker pull ${{ env.DOCKER_REGISTRY }}/${{ env.IMAGE_PREFIX }}/smyweb3-client-web:latest
+
+      - name: 🔄 使用新镜像重新创建服务
+        run: |
+          cd /path/to/project  # 根据实际部署路径调整
+          docker compose -f deployment/docker/docker-compose.prod.yml up -d \
+            --pull always \
+            --remove-orphans \
+            --force-recreate
+
+      - name: ⏳ 等待服务启动
+        run: sleep 30
+
+  # ===== Job 3: 健康检查 =====
+  health-check:
+    name: ❤️ Health Check
+    runs-on: self-hosted
+    needs: deploy
+    steps:
+      - name: ❤️ 执行健康检查脚本
+        run: |
+          chmod +x deployment/scripts/health-check.sh
+          ./deployment/scripts/health-check.sh --verbose
+
+  # ===== Job 4: 部署通知 =====
+  notify:
+    name: 📢 Notify
+    runs-on: ubuntu-latest
+    needs: [deploy, health-check]
+    if: always()  # 无论成功或失败都发送通知
+    steps:
+      - name: 📢 发送钉钉通知
+        env:
+          JOB_STATUS: ${{ needs.health-check.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+          COMMITTER: ${{ github.event.head_commit.author.name }}
+        run: |
+          STATUS_EMOJI="✅"
+          STATUS_TEXT="成功"
+
+          if [ "$JOB_STATUS" != "success" ]; then
+            STATUS_EMOJI="❌"
+            STATUS_TEXT="失败"
+          fi
+
+          PAYLOAD=$(cat <<EOF
+          {
+            "msgtype": "markdown",
+            "markdown": {
+              "title": "SMYweb3 部署${STATUS_TEXT}",
+              "text": "${STATUS_EMOJI} **SMYweb3 生产部署${STATUS_TEXT}** \n\n **状态:** ${STATUS_TEXT} \n **提交:** ${COMMIT_MSG} \n **作者:** ${COMMITTER} \n **分支:** ${GITHUB_REF_NAME} \n **详情:** [查看流水线](${RUN_URL})"
+            }
+          }
+          EOF
+          )
+
+          curl -s -X POST "${{ secrets.DINGTALK_WEBHOOK_URL }}" \
+            -H "Content-Type: application/json" \
+            -d "$PAYLOAD" || echo "钉钉通知发送失败 (Webhook 可能未配置)"
+
+      - name: 📢 发送 Slack 通知 (可选)
+        if: secrets.SLACK_WEBHOOK_URL != ''
+        env:
+          JOB_STATUS: ${{ needs.health-check.result }}
+        uses: slackapi/slack-github-action@v1.26.0
+        with:
+          payload: |
+            {
+              "text": "SMYweb3 Deployment ${{ job_status == 'success' && 'Succeeded ✅' || 'Failed ❌' }}",
+              "blocks": [
+                {
+                  "type": "section",
+                  "text": {
+                    "type": "mrkdwn",
+                    "text": "*SMYweb3 Production Deployment*\nStatus: `${{ needs.health-check.result }}`\nBranch: `${{ github.ref_name }}`\nCommit: `${{ github.sha }}`"
+                  }
+                }
+              ]
+            }
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          SLACK_WEBHOOK_TYPE: incoming_webhook

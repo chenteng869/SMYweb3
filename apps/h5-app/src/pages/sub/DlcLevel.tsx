@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import {
   Award,
   Star,
@@ -27,6 +28,7 @@ import GradientButton from '@/components/shared/GradientButton';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useAppStore } from '@/store';
 import { formatNumber } from '@/lib/utils';
+import { h5 } from '@/lib/api';
 
 /* ─── DLC Level Config (L1-L9) ─── */
 const DLC_LEVELS_FULL = [
@@ -183,12 +185,100 @@ const itemVariants = {
 };
 
 export default function DlcLevel() {
-  usePageTitle('DLC等级');
+  const { t } = useTranslation();
+  usePageTitle(t('dlc.title'));
   const [activeTab, setActiveTab] = useState<'privileges' | 'levels'>('privileges');
+
+  // API data state
+  const [dlcProfile, setDlcProfile] = useState<any>(null);
+  const [privilegesData, setPrivilegesData] = useState<any[] | null>(null);
+  const [tasksData, setTasksData] = useState<any[] | null>(null);
+
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  // Load DLC data from API
+  const loadData = useCallback(async (isRefresh = false) => {
+    if (isRefresh) setRefreshing(true);
+    else setLoading(true);
+    setLoadError(null);
+    let errorCount = 0;
+    let totalCalls = 0;
+
+    try {
+      const [profile, privileges, tasks] = await Promise.allSettled([
+        h5.dlc.profile(),
+        h5.dlc.privileges(),
+        h5.dlc.tasks(),
+      ]);
+
+      if (profile.status === 'fulfilled') {
+        totalCalls++;
+        if (profile.value && typeof profile.value === 'object') {
+          setDlcProfile(profile.value);
+        } else {
+          errorCount++;
+        }
+      } else {
+        totalCalls++;
+        errorCount++;
+      }
+
+      if (privileges.status === 'fulfilled') {
+        totalCalls++;
+        if (Array.isArray(privileges.value) && privileges.value.length > 0) {
+          setPrivilegesData(privileges.value);
+        } else {
+          errorCount++;
+        }
+      } else {
+        totalCalls++;
+        errorCount++;
+      }
+
+      if (tasks.status === 'fulfilled') {
+        totalCalls++;
+        if (Array.isArray(tasks.value) && tasks.value.length > 0) {
+          setTasksData(tasks.value);
+        } else {
+          errorCount++;
+        }
+      } else {
+        totalCalls++;
+        errorCount++;
+      }
+
+      if (errorCount === totalCalls && totalCalls > 0) {
+        setLoadError('所有数据加载失败');
+      }
+    } catch (e: any) {
+      setLoadError(e?.message || '加载失败');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadData(false);
+  }, [loadData]);
+
+  // Use API data or fallback to mock data
+  const currentLevel = dlcProfile?.level || CURRENT_LEVEL;
+  const currentDvc = dlcProfile?.dvc || CURRENT_DVC;
+  const currentLevelData = DLC_LEVELS_FULL.find((l) => l.level === currentLevel)!;
+  const nextLevelData = DLC_LEVELS_FULL.find((l) => l.level === currentLevel + 1)!;
+  const progress =
+    ((currentDvc - currentLevelData.minDvc) /
+      (currentLevelData.maxDvc - currentLevelData.minDvc)) *
+    100;
+  const privileges = privilegesData || PRIVILEGES;
+  const upgradeTasks = tasksData || UPGRADE_TASKS;
 
   return (
     <div className="min-h-screen pb-8">
-      <TopBar title="DLC等级权益" showBack />
+      <TopBar title={t('dlc.titlePrivileges')} showBack />
 
       <div className="px-4 pt-4 pb-6 space-y-5">
         {/* ═══════════ LEVEL HERO ═══════════ */}
@@ -366,8 +456,8 @@ export default function DlcLevel() {
         {/* ═══════════ TABS ═══════════ */}
         <div className="flex gap-2">
           {[
-            { key: 'privileges' as const, label: '特权列表' },
-            { key: 'levels' as const, label: '等级对照' },
+            { key: 'privileges' as const, label: t('dlc.privilegeList') },
+            { key: 'levels' as const, label: t('dlc.levelComparison') },
           ].map((tab) => (
             <button
               key={tab.key}

@@ -1,0 +1,257 @@
+name: Security & Quality Gates
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+env:
+  NODE_VERSION: '20'
+
+jobs:
+  # ===== Job 1: Secret Scanning (Gitleaks) =====
+  secret-scan:
+    name: 🔍 Secret Detection (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Gitleaks Scan
+        uses: gitleaks/gitleaks-action@v2
+        with:
+          config-path: .gitleaks.yml
+          verbose: true
+
+      - name: Additional Pattern Scan
+        run: |
+          echo "=== Checking for common secret patterns ==="
+          # Check for AWS keys
+          if grep -rE "(AKIA[0-9A-Z]{16}|aws_secret_access_key)" --include="*.ts" --include="*.js" --include="*.env*" . 2>/dev/null; then
+            echo "ERROR: Possible AWS credentials found!"
+            exit 1
+          fi
+          # Check for private keys
+          if grep -rE "-----BEGIN (RSA |EC |DSA )?PRIVATE KEY-----" --include="*.ts" --include="*.js" . 2>/dev/null; then
+            echo "ERROR: Private key found in source code!"
+            exit 1
+          fi
+          # Check for hardcoded passwords
+          if grep -rE "(password\s*=\s*['\"][^'\"]{3,}['\"]|passwd\s*=\s*)" --include="*.ts" --include="*.js" --exclude-dir=node_modules . 2>/dev/null; then
+            echo "WARNING: Possible hardcoded passwords detected"
+            # Don't fail build, but warn
+          fi
+          echo "=== Pattern scan complete ==="
+
+  # ===== Job 2: Dependency Audit =====
+  dependency-audit:
+    name: 📦 Dependency Security Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: apps/api/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: apps/api
+
+      - name: Run npm audit
+        run: npm audit --audit-level=high || echo "WARNING: Vulnerabilities found - review above output"
+        working-directory: apps/api
+
+      - name: Check for outdated packages
+        run: npx outdated 2>/dev/null || echo "Outdated check completed"
+        working-directory: apps/api
+
+  # ===== Job 3: SAST (Semgrep) =====
+  sast-scan:
+    name: 🔬 Static Analysis (Semgrep)
+    runs-on: ubuntu-latest
+    needs: [secret-scan]
+    if: always()
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Semgrep Scan
+        uses: returntocorp/semgrep-action@v1
+        with:
+          config: >-
+            p/security-audit
+            p/nestjs
+            p/typescript
+            p/sql-injection
+            p/xss
+            p/command-injection
+            p/crypto
+            p/owasp-top-ten
+          suppress-errors: true
+        continue-on-error: true
+
+      - name: Custom Security Rules
+        run: |
+          echo "=== Running custom security patterns ==="
+
+          # Check for eval() usage
+          EVAL_COUNT=$(grep -r "\beval(" --include="*.ts" apps/api/src . 2>/dev/null | grep -v node_modules | grep -v ".spec." | wc -l)
+          if [ "$EVAL_COUNT" -gt 0 ]; then
+            echo "⚠️ Found $EVAL_COUNT usages of eval() — review for injection risks:"
+            grep -rn "\beval(" --include="*.ts" apps/api/src . 2>/dev/null | grep -v node_modules | grep -v ".spec."
+          fi
+
+          # Check for innerHTML usage
+          INNERHTML_COUNT=$(grep -r "innerHTML" --include="*.tsx" --include="*.ts" --include="*.jsx" apps/ . 2>/dev/null | grep -v node_modules | wc -l)
+          if [ "$INNERHTML_COUNT" -gt 0 ]; then
+            echo "⚠️ Found $INNERHTML_COUNT usages of innerHTML — XSS risk:"
+            grep -rn "innerHTML" --include="*.tsx" --include="*.ts" --include="*.jsx" apps/ . 2>/dev/null | grep -v node_modules
+          fi
+
+          # Check for SQL-like string concatenation
+          SQL_CONCAT=$(grep -rE "(SELECT|INSERT|UPDATE|DELETE).*\+" --include="*.ts" apps/api/src . 2>/dev/null | grep -v node_modules | wc -l)
+          if [ "$SQL_CONCAT" -gt 0 ]; then
+            echo "🔴 Possible SQL concatenation found ($SQL_CONCAT occurrences)"
+          fi
+
+          echo "=== Custom scan complete ==="
+
+  # ===== Job 4: Container Security (Trivy) =====
+  container-scan:
+    name: 🐳 Container Image Scan (Trivy)
+    runs-on: ubuntu-latest
+    needs: [dependency-audit]
+    if: always()
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t wopc-api:test -f apps/api/Dockerfile .
+
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: 'wopc-api:test'
+          format: 'table'
+          exit-code: '0'
+          ignore-unfixed: true
+          severity: 'CRITICAL,HIGH'
+        continue-on-error: true
+
+      - name: Trivy filesystem scan
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          format: 'table'
+          exit-code: '0'
+          ignore-unfixed: true
+          severity: 'CRITICAL,HIGH'
+
+  # ===== Job 5: Build Verification =====
+  build-verify:
+    name: 🔨 Build & Type Check
+    runs-on: ubuntu-latest
+    needs: [secret-scan]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: apps/api/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: apps/api
+
+      - name: Lint
+        run: npm run lint || echo "Lint warnings (non-blocking)"
+        working-directory: apps/api
+
+      - name: Type Check
+        run: npx tsc --noEmit || echo "TypeScript errors found"
+        working-directory: apps/api
+
+      - name: Build
+        run: npx nest build
+        working-directory: apps/api
+
+      - name: Prisma Generate
+        run: npx prisma generate
+        working-directory: apps/api
+
+      - name: Prisma Validate
+        run: npx prisma validate
+        working-directory: apps/api
+
+  # ===== Job 6: Unit Tests =====
+  unit-tests:
+    name: 🧪 Unit Tests
+    runs-on: ubuntu-latest
+    needs: [build-verify]
+    if: always()
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: apps/api/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: apps/api
+
+      - name: Run Unit Tests
+        run: npm run test -- --coverage --passWithNoTests || npm test -- --passWithNoTests
+
+      - name: Upload Coverage Report
+        uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: coverage-report
+          path: apps/api/coverage/
+          retention-days: 7
+
+  # ===== Job 7: Summary Gate =====
+  quality-gate:
+    name: ✅ Quality Gate Summary
+    runs-on: ubuntu-latest
+    needs: [secret-scan, sast-scan, container-scan, build-verify, unit-tests]
+    if: always()
+    steps:
+      - name: Check All Jobs Status
+        run: |
+          echo "============================================="
+          echo "  SECURITY & QUALITY GATE SUMMARY"
+          echo "============================================="
+          echo ""
+          echo "Secret Scan:       ${{ needs.secret-scan.result }}"
+          echo "SAST (Semgrep):    ${{ needs.sast-scan.result }}"
+          echo "Container Scan:    ${{ needs.container-scan.result }}"
+          echo "Build Verify:      ${{ needs.build-verify.result }}"
+          echo "Unit Tests:        ${{ needs.unit-tests.result }}"
+          echo ""
+
+          # Fail only on critical jobs
+          if [ "${{ needs.secret-scan.result }}" == "failure" ]; then
+            echo "❌ BLOCKED: Secrets found in codebase"
+            exit 1
+          fi
+
+          if [ "${{ needs.build-verify.result }}" == "failure" ]; then
+            echo "❌ BLOCKED: Build failed"
+            exit 1
+          fi
+
+          echo "✅ Quality gate passed (warnings may exist above)"

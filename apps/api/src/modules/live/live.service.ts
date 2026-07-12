@@ -1,8 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, Logger } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma.service';
 
 @Injectable()
 export class LiveService {
+  private readonly logger = new Logger(LiveService.name);
   constructor(private prisma: PrismaService) {}
 
   // ==================== 平台配置 CRUD ====================
@@ -563,5 +564,528 @@ export class LiveService {
       });
     }
     return result;
+  }
+
+  // ==================== 直播互动功能 ====================
+
+  /**
+   * 发送弹幕
+   *
+   * 在指定直播间发送弹幕消息，写入 LiveComment 表。
+   * 支持普通弹幕、系统公告、礼物消息等多种类型。
+   *
+   * @param roomId 直播间 ID
+   * @param userId 用户 ID
+   * @param content 弹幕内容
+   * @param commentType 评论类型 (danmu/system/gift)
+   */
+  async sendDanmu(
+    roomId: number,
+    userId: number,
+    content: string,
+    commentType: string = 'danmu'
+  ): Promise<any> {
+    // 验证直播间状态
+    const room = await this.prisma.liveRoom.findUnique({ where: { id: roomId } });
+    if (!room) {
+      throw new Error('直播间不存在');
+    }
+    if (room.status !== 'living') {
+      throw new Error('该直播间未在直播中');
+    }
+
+    // 内容长度限制
+    if (!content || content.length > 200) {
+      throw new Error('弹幕内容不能为空且不超过 200 字');
+    }
+
+    // 创建弹幕记录
+    const danmu = await this.prisma.liveComment.create({
+      data: {
+        roomId,
+        userId: String(userId),
+        content,
+        commentType: commentType || 'danmu',
+        isDeleted: false,
+        isPinned: false,
+      },
+    });
+
+    // 更新直播间评论数
+    await this.prisma.liveRoom.update({
+      where: { id: roomId },
+      data: {
+        commentCount: { increment: 1 },
+      },
+    });
+
+    return {
+      success: true,
+      data: danmu,
+      message: '弹幕发送成功',
+    };
+  }
+
+  /**
+   * 获取弹幕列表（分页，最新 N 条）
+   *
+   * @param roomId 直播间 ID
+   * @param limit 返回条数，默认 50
+   * @param beforeId 获取此 ID 之前的消息（用于翻页）
+   */
+  async getDanmuList(
+    roomId: number,
+    limit: number = 50,
+    beforeId?: number
+  ): Promise<{ data: any[]; hasMore: boolean }> {
+    const where: any = {
+      roomId,
+      isDeleted: false,
+      commentType: 'danmu',
+    };
+
+    if (beforeId) {
+      where.id = { lt: beforeId };
+    }
+
+    const comments = await this.prisma.liveComment.findMany({
+      where,
+      take: limit + 1, // 多取一条判断是否有更多数据
+      orderBy: { createdAt: 'desc' },
+    });
+
+    const hasMore = comments.length > limit;
+    if (hasMore) {
+      comments.pop(); // 移除多余的一条
+    }
+
+    return {
+      data: comments.reverse(), // 按时间正序返回
+      hasMore,
+    };
+  }
+
+  /**
+   * 送礼物
+   *
+   * 在指定直播间赠送虚拟礼物，更新 LiveRoom.giftAmount。
+   * 支持多种礼物类型和数量。
+   *
+   * @param roomId 直播间 ID
+   * @param userId 用户 ID
+   * @param giftName 礼物名称
+   * @param amount 礼物数量/金额
+   * @param giftType 礼物类型 (virtual/cash)
+   */
+  async sendGift(
+    roomId: number,
+    userId: number,
+    giftName: string,
+    amount: number = 1,
+    giftType: string = 'virtual'
+  ): Promise<any> {
+    // 验证直播间状态
+    const room = await this.prisma.liveRoom.findUnique({ where: { id: roomId } });
+    if (!room) {
+      throw new NotFoundException('直播间不存在');
+    }
+    if (room.status !== 'living') {
+      throw new BadRequestException('该直播间未在直播中');
+    }
+
+    // 验证礼物参数
+    if (!giftName || giftName.length > 50) {
+      throw new BadRequestException('礼物名称无效');
+    }
+    if (amount <= 0 || amount > 9999) {
+      throw new BadRequestException('礼物数量必须在 1-9999 之间');
+    }
+
+    this.logger.log(
+      `[sendGift] 送礼物 | roomId=${roomId} userId=${userId} gift=${giftName} amount=${amount}`
+    );
+
+    // 计算礼物价值（简化版：根据礼物名称估算）
+    const giftValueMap: Record<string, number> = {
+      玫瑰: 1,
+      爱心: 2,
+      蛋糕: 10,
+      火箭: 100,
+      皇冠: 500,
+      游艇: 1000,
+    };
+    const unitValue = giftValueMap[giftName] || 5;
+    const totalValue = unitValue * amount;
+
+    // 使用事务确保数据一致性
+    const [updatedRoom, giftRecord] = await this.prisma.$transaction([
+      // 更新直播间礼物金额
+      this.prisma.liveRoom.update({
+        where: { id: roomId },
+        data: {
+          giftAmount: { increment: totalValue },
+        },
+      }),
+      // 创建礼物记录（写入评论表）
+      this.prisma.liveComment.create({
+        data: {
+          roomId,
+          userId: String(userId),
+          content: JSON.stringify({
+            giftName,
+            amount,
+            giftType,
+            unitValue,
+            totalValue,
+            message: `送出 ${giftName} x${amount}`,
+          }),
+          isDeleted: false,
+          isPinned: false,
+        },
+      }),
+    ]);
+
+    return {
+      success: true,
+      data: {
+        roomId,
+        userId,
+        giftName,
+        amount,
+        giftType,
+        totalValue,
+        roomGiftAmount: updatedRoom.giftAmount,
+      },
+      record: giftRecord,
+      message: `成功送出 ${giftName} x${amount}`,
+    };
+  }
+
+  /**
+   * 获取礼物排行榜
+   *
+   * 按送礼金额排序，返回当前直播间的礼物排行榜。
+   *
+   * @param roomId 直播间 ID
+   * @param limit 返回条数，默认 20
+   */
+  async getGiftLeaderboard(
+    roomId: number,
+    limit: number = 20
+  ): Promise<
+    Array<{
+      userId: string;
+      username: string | null;
+      avatarUrl: string | null;
+      totalGifts: number;
+      giftCount: number;
+    }>
+  > {
+    // 获取所有礼物类型的评论
+    const giftComments = await this.prisma.liveComment.findMany({
+      where: {
+        roomId,
+        commentType: 'gift',
+        isDeleted: false,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    // 按 userId 聚合统计
+    const userGiftMap = new Map<
+      string,
+      {
+        username: string | null;
+        avatarUrl: string | null;
+        totalGifts: number;
+        giftCount: number;
+      }
+    >();
+
+    for (const comment of giftComments) {
+      let metadata: any = {};
+      try {
+        metadata = JSON.parse(comment.content || '{}');
+      } catch (e) {
+        // 忽略解析错误
+      }
+
+      const existing = userGiftMap.get(comment.userId) || {
+        username: null,
+        avatarUrl: null,
+        totalGifts: 0,
+        giftCount: 0,
+      };
+
+      userGiftMap.set(comment.userId, {
+        ...existing,
+        totalGifts: existing.totalGifts + (metadata.totalValue || 0),
+        giftCount: existing.giftCount + 1,
+      });
+    }
+
+    // 排序并截取前 N 条
+    const leaderboard = Array.from(userGiftMap.entries())
+      .map(([userId, data]) => ({ userId, ...data }))
+      .sort((a, b) => b.totalGifts - a.totalGifts)
+      .slice(0, limit);
+
+    // 补充用户信息
+    const enrichedLeaderboard = await Promise.all(
+      leaderboard.map(async (entry) => {
+        try {
+          const user = await this.prisma.user.findUnique({
+            where: { id: Number(entry.userId) },
+            select: { name: true, avatar: true },
+          });
+          return {
+            ...entry,
+            username: user?.name || entry.username,
+            avatarUrl: user?.avatar || entry.avatarUrl,
+          };
+        } catch (e) {
+          return entry;
+        }
+      })
+    );
+
+    return enrichedLeaderboard;
+  }
+
+  /**
+   * 获取在线观众列表
+   *
+   * 返回当前直播间的在线观众信息。
+   * 注意：真实的在线观众需要通过 WebSocket 或 Redis 维护，
+   * 这里使用最近活跃的用户作为近似值。
+   *
+   * @param roomId 直播间 ID
+   * @param limit 返回条数，默认 100
+   */
+  async getRoomAudience(
+    roomId: number,
+    limit: number = 100
+  ): Promise<
+    Array<{
+      userId: string;
+      username: string | null;
+      avatarUrl: string | null;
+      lastActiveAt: Date;
+      commentCount: number;
+      giftTotal: number;
+    }>
+  > {
+    // 验证直播间
+    const room = await this.prisma.liveRoom.findUnique({ where: { id: roomId } });
+    if (!room) {
+      throw new Error('直播间不存在');
+    }
+
+    // 获取最近 30 分钟内活跃的用户
+    const thirtyMinutesAgo = new Date(Date.now() - 30 * 60 * 1000);
+    const recentComments = await this.prisma.liveComment.findMany({
+      where: {
+        roomId,
+        isDeleted: false,
+        createdAt: { gte: thirtyMinutesAgo },
+      },
+      select: {
+        userId: true,
+        createdAt: true,
+        content: true,
+        commentType: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    // 按 userId 聚合
+    const userActivityMap = new Map<
+      string,
+      {
+        lastActiveAt: Date;
+        commentCount: number;
+        giftTotal: number;
+      }
+    >();
+
+    for (const comment of recentComments) {
+      const existing = userActivityMap.get(comment.userId) || {
+        lastActiveAt: comment.createdAt,
+        commentCount: 0,
+        giftTotal: 0,
+      };
+
+      if (comment.createdAt > existing.lastActiveAt) {
+        existing.lastActiveAt = comment.createdAt;
+      }
+      existing.commentCount++;
+
+      // 统计礼物金额
+      if (comment.commentType === 'gift') {
+        let metadata: any = {};
+        try {
+          metadata = JSON.parse(comment.content || '{}');
+        } catch (e) {}
+        existing.giftTotal += metadata.totalValue || 0;
+      }
+
+      userActivityMap.set(comment.userId, existing);
+    }
+
+    // 排序并截取
+    const audienceList = Array.from(userActivityMap.entries())
+      .map(([userId, activity]) => ({
+        userId,
+        ...activity,
+      }))
+      .sort((a, b) => b.lastActiveAt.getTime() - a.lastActiveAt.getTime())
+      .slice(0, limit);
+
+    // 补充用户基本信息
+    const enrichedAudience = await Promise.all(
+      audienceList.map(async (entry) => {
+        try {
+          const user = await this.prisma.user.findUnique({
+            where: { id: Number(entry.userId) },
+            select: { name: true, avatar: true },
+          });
+          return {
+            ...entry,
+            username: user?.name,
+            avatarUrl: user?.avatar,
+          };
+        } catch (e) {
+          return {
+            ...entry,
+            username: null,
+            avatarUrl: null,
+          };
+        }
+      })
+    );
+
+    return enrichedAudience;
+  }
+
+  /**
+   * 更新观众数
+   *
+   * 增量更新直播间的观众数（用于 WebSocket 实时推送）。
+   *
+   * @param roomId 直播间 ID
+   * @param delta 变化量（正数增加，负数减少）
+   */
+  async updateViewerCount(
+    roomId: number,
+    delta: number
+  ): Promise<{
+    roomId: number;
+    previousViewers: number;
+    currentViewers: number;
+    delta: number;
+    peakViewers: number;
+  }> {
+    // 验证直播间
+    const room = await this.prisma.liveRoom.findUnique({ where: { id: roomId } });
+    if (!room) {
+      throw new Error('直播间不存在');
+    }
+
+    const previousViewers = room.maxViewers || 0;
+    const newViewers = Math.max(0, previousViewers + delta);
+    const newPeakViewers = Math.max(room.maxViewers || 0, newViewers);
+
+    // 更新观众数和峰值（使用maxViewers字段存储当前观众数）
+    const updatedRoom = await this.prisma.liveRoom.update({
+      where: { id: roomId },
+      data: {
+        maxViewers: newPeakViewers,
+      },
+    });
+
+    return {
+      roomId,
+      previousViewers,
+      currentViewers: newViewers,
+      delta,
+      peakViewers: updatedRoom.maxViewers,
+    };
+  }
+
+  /**
+   * 获取直播间实时统计
+   *
+   * 返回直播间的综合统计数据，包括峰值观众、总点赞、总评论、总礼物、新增粉丝等。
+   *
+   * @param roomId 直播间 ID
+   */
+  async getLiveStats(roomId: number): Promise<{
+    roomId: number;
+    status: string;
+    currentViewers: number;
+    maxViewers: number;
+    totalLikes: number;
+    totalComments: number;
+    totalGifts: number;
+    totalFollowers: number;
+    durationSec: number | null;
+    startedAt: Date | null;
+  }> {
+    const room = await this.prisma.liveRoom.findUnique({
+      where: { id: roomId },
+      include: {
+        streams: {
+          where: { status: 'living' },
+          orderBy: { startedAt: 'desc' },
+          take: 1,
+        },
+      },
+    });
+
+    if (!room) {
+      throw new Error('直播间不存在');
+    }
+
+    // 统计各项数据
+    const [totalComments, totalGiftRecords] = await Promise.all([
+      this.prisma.liveComment.count({
+        where: { roomId, isDeleted: false },
+      }),
+      this.prisma.liveComment.count({
+        where: { roomId, commentType: 'gift', isDeleted: false },
+      }),
+    ]);
+
+    // 计算直播时长
+    let durationSec = null;
+    if (room.startedAt && room.status === 'living') {
+      durationSec = Math.floor((Date.now() - room.startedAt.getTime()) / 1000);
+    }
+
+    // 计算总礼物金额（从content字段解析礼物信息）
+    const giftComments = await this.prisma.liveComment.findMany({
+      where: { roomId, commentType: 'gift', isDeleted: false },
+      select: { content: true },
+    });
+    let totalGifts = 0;
+    for (const gc of giftComments) {
+      try {
+        const meta = JSON.parse(gc.content || '{}');
+        totalGifts += meta.totalValue || meta.amount || 0;
+      } catch (e) {}
+    }
+
+    return {
+      roomId,
+      status: room.status,
+      currentViewers: room.maxViewers || 0,
+      maxViewers: room.maxViewers || 0,
+      totalLikes: room.likeCount || 0,
+      totalComments,
+      totalGifts,
+      totalFollowers: room.streams[0]?.newFollowers || 0,
+      durationSec,
+      startedAt: room.startedAt,
+    };
   }
 }

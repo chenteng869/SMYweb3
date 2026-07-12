@@ -9,10 +9,11 @@ import {
   Put,
   Query,
   Req,
+  UseGuards,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
 import { N8nService } from './n8n.service';
-import { CurrentUser } from '../../common/guards/jwt-auth.guard';
+import { CurrentUser, JwtAuthGuard, Public } from '../../common/guards/jwt-auth.guard';
 import { AuditService } from '../../common/audit.service';
 
 @ApiTags('⚡ N8N 工作流')
@@ -304,5 +305,59 @@ export class N8nController {
       newWorkflowId: r.id,
     });
     return r;
+  }
+
+  // ========== GitHub 模板市场集成 ==========
+
+  @Get('marketplace/categories')
+  @Public()
+  @ApiOperation({ summary: '获取 GitHub 模板分类列表' })
+  async getMarketplaceCategories() {
+    return this.svc.getMarketplaceCategories();
+  }
+
+  @Get('marketplace/search')
+  @Public()
+  @ApiOperation({ summary: '搜索 GitHub 模板市场工作流' })
+  @ApiQuery({ name: 'q', required: false, description: '搜索关键词' })
+  @ApiQuery({ name: 'category', required: false, description: '分类过滤' })
+  @ApiQuery({ name: 'page', required: false, type: Number, description: '页码' })
+  @ApiQuery({ name: 'pageSize', required: false, type: Number, description: '每页数量' })
+  async searchMarketplace(@Query() q: any) {
+    return this.svc.searchMarketplaceWorkflows({
+      q: q.q,
+      category: q.category,
+      page: Number(q.page) || 1,
+      pageSize: Number(q.pageSize) || 20,
+    });
+  }
+
+  @Get('marketplace/featured')
+  @Public()
+  @ApiOperation({ summary: '获取热门/推荐模板' })
+  @ApiQuery({ name: 'limit', required: false, type: Number, description: '返回数量限制' })
+  async getFeaturedWorkflows(@Query('limit') limit?: string) {
+    return this.svc.getFeaturedWorkflows(Number(limit) || 12);
+  }
+
+  @Get('marketplace/wopc')
+  @Public()
+  @ApiOperation({ summary: 'WOPC 平台专属推荐（按业务场景分组）' })
+  async getWopcRecommended() {
+    return this.svc.getWopcRecommendedWorkflows();
+  }
+
+  @Get('marketplace/:id')
+  @Public()
+  @ApiOperation({ summary: '获取 GitHub 模板详情 JSON' })
+  async getMarketplaceDetail(@Param('id') id: string) {
+    return this.svc.getMarketplaceWorkflowDetail(id);
+  }
+
+  @Post('marketplace/:id/import')
+  @ApiOperation({ summary: '从 GitHub 模板市场导入为本地工作流' })
+  @UseGuards(JwtAuthGuard)
+  async importMarketplaceTemplate(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.svc.importTemplateAsWorkflow(id, user?.userId || user?.id || 'system');
   }
 }
