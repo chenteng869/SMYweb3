@@ -1,6 +1,19 @@
-import { IsString, IsOptional, IsNumber, Min, Max, IsArray, IsIn } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsNumber,
+  Min,
+  Max,
+  IsArray,
+  IsIn,
+  MinLength,
+  MaxLength,
+  ArrayMinSize,
+  ArrayMaxSize,
+  IsNotEmpty,
+} from 'class-validator';
 import { Type } from 'class-transformer';
-import { ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 /** TTS 音频输出格式 */
 export const TTS_FORMATS = ['mp3', 'wav', 'ogg'] as const;
@@ -12,13 +25,35 @@ export type TtsEmotion = (typeof TTS_EMOTIONS)[number];
 
 /** 单次语音合成请求 DTO */
 export class SynthesizeDto {
+  @ApiProperty({
+    description: '待合成的文本内容（1-5000 字符）',
+    example: '欢迎使用 WOPC 创业家平台',
+    minLength: 1,
+    maxLength: 5000,
+  })
   @IsString()
+  @IsNotEmpty({ message: 'text 不能为空' })
+  @MinLength(1, { message: 'text 至少 1 字符' })
+  @MaxLength(5000, { message: 'text 不能超过 5000 字符' })
   text: string;
 
+  @ApiPropertyOptional({
+    description: 'TTS 音色 ID（来自 voices 列表）',
+    example: 'zh-CN-female-001',
+    maxLength: 64,
+  })
   @IsOptional()
   @IsString()
+  @MaxLength(64)
   voiceId?: string;
 
+  @ApiPropertyOptional({
+    description: '语速倍率（0.5-2.0，1.0 为正常）',
+    example: 1.0,
+    minimum: 0.5,
+    maximum: 2.0,
+    default: 1.0,
+  })
   @IsOptional()
   @IsNumber()
   @Min(0.5)
@@ -26,6 +61,13 @@ export class SynthesizeDto {
   @Type(() => Number)
   speed?: number;
 
+  @ApiPropertyOptional({
+    description: '音调调节（-12 ~ +12 半音）',
+    example: 0,
+    minimum: -12,
+    maximum: 12,
+    default: 0,
+  })
   @IsOptional()
   @IsNumber()
   @Min(-12)
@@ -33,6 +75,13 @@ export class SynthesizeDto {
   @Type(() => Number)
   pitch?: number;
 
+  @ApiPropertyOptional({
+    description: '音量（0-100）',
+    example: 80,
+    minimum: 0,
+    maximum: 100,
+    default: 80,
+  })
   @IsOptional()
   @IsNumber()
   @Min(0)
@@ -40,12 +89,21 @@ export class SynthesizeDto {
   @Type(() => Number)
   volume?: number;
 
-  @ApiPropertyOptional({ description: '情感风格', enum: TTS_EMOTIONS })
+  @ApiPropertyOptional({
+    description: '情感风格',
+    enum: TTS_EMOTIONS,
+    example: 'neutral',
+  })
   @IsOptional()
   @IsIn([...TTS_EMOTIONS])
   emotion?: string;
 
-  @ApiPropertyOptional({ description: '音频输出格式', enum: TTS_FORMATS })
+  @ApiPropertyOptional({
+    description: '音频输出格式',
+    enum: TTS_FORMATS,
+    example: 'mp3',
+    default: 'mp3',
+  })
   @IsOptional()
   @IsIn([...TTS_FORMATS])
   format?: string;
@@ -61,10 +119,24 @@ export interface BatchArticleItem {
 
 /** 批量语音合成请求 DTO */
 export class BatchSynthesizeDto {
-  @ApiPropertyOptional({ type: 'array', description: '文章列表' })
+  @ApiProperty({
+    description: '待合成的文章列表（1-50 条）',
+    type: 'array',
+    minItems: 1,
+    maxItems: 50,
+  })
   @IsArray()
+  @ArrayMinSize(1, { message: 'articles 至少 1 条' })
+  @ArrayMaxSize(50, { message: 'articles 最多 50 条' })
   articles: BatchArticleItem[];
 
+  @ApiPropertyOptional({
+    description: '并发度（1-5）',
+    example: 2,
+    minimum: 1,
+    maximum: 5,
+    default: 2,
+  })
   @IsOptional()
   @IsNumber()
   @Min(1)
