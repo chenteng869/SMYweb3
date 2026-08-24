@@ -177,14 +177,14 @@ export class SmsService {
     let sms20171111: any = null;
 
     // 动态导入阿里云 SDK（可选依赖）
-    // @ts-expect-error - 阿里云SDK为可选依赖
     try {
+      // @ts-ignore - 阿里云SDK为可选依赖
       dysmsapi = await import('@alicloud/dysmsapi20170525');
     } catch {
       this.logger.debug('[sendAliyunSms] @alicloud/dysmsapi20170525 未安装');
     }
-    // @ts-expect-error - 阿里云SDK为可选依赖
     try {
+      // @ts-ignore - 阿里云SDK为可选依赖
       sms20171111 = await import('@alicloud/sms20171111');
     } catch {
       this.logger.debug('[sendAliyunSms] @alicloud/sms20171111 未安装');

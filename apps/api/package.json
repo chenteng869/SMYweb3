@@ -23,7 +23,11 @@
     "test:all": "jest --config jest-unit.json && jest --config jest-integration.json && jest --config jest-e2e.json",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
-    "prisma:seed": "ts-node prisma/seed.ts"
+    "prisma:seed": "ts-node prisma/seed.ts",
+    "swagger:export": "ts-node --transpile-only scripts/swagger-export.ts",
+    "swagger:lint": "node scripts/swagger-lint.js --file ./openapi.json",
+    "swagger:lint:strict": "node scripts/swagger-lint.js --file ./openapi.json --strict",
+    "swagger:lint:url": "node scripts/swagger-lint.js"
   },
   "prisma": {
     "seed": "ts-node prisma/seed.ts"
