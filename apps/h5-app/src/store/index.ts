@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { h5 } from '@/lib/api';
 
 // ============ Types ============
 export interface ToastItem {
@@ -41,8 +42,8 @@ export interface Notification {
   timestamp: string;
 }
 
-// ============ Mock Data ============
-const mockCompanies: Company[] = [
+// ============ Fallback Data (used when API fails or returns empty) ============
+const FALLBACK_COMPANIES: Company[] = [
   {
     id: 'c1',
     nameCn: '太初国际（萨摩亚）有限公司',
@@ -100,7 +101,7 @@ const mockCompanies: Company[] = [
   },
 ];
 
-const mockAgents: Agent[] = [
+const FALLBACK_AGENTS: Agent[] = [
   {
     id: 'a1',
     name: 'AI选品官',
@@ -213,7 +214,7 @@ const mockAgents: Agent[] = [
   },
 ];
 
-const mockNotifications: Notification[] = [
+const FALLBACK_NOTIFICATIONS: Notification[] = [
   {
     id: 'n1',
     title: '年审提醒',
@@ -280,6 +281,82 @@ const mockNotifications: Notification[] = [
   },
 ];
 
+const FALLBACK_PAYMENT_CHANNELS = [
+  { id: 'visa', name: 'Visa', enabled: true, amount: 8000 },
+  { id: 'usdt', name: 'USDT-TRC20', enabled: true, amount: 3000 },
+  { id: 'grab', name: 'GrabPay', enabled: true, amount: 1580 },
+];
+
+const FALLBACK_PAYMENT_TRANSACTIONS = [
+  {
+    id: 't1',
+    description: 'Visa收款 - 泰国客户',
+    amount: 5230.0,
+    currency: 'USD',
+    type: 'incoming',
+    status: 'completed',
+    channel: 'Visa',
+    channelName: 'Visa/Mastercard',
+    counterparty: '泰国客户',
+    date: '2024-12-19T08:30:00',
+  },
+  {
+    id: 't2',
+    description: 'USDT收款 - 新加坡客户',
+    amount: 3150.0,
+    currency: 'USDT',
+    type: 'incoming',
+    status: 'completed',
+    channel: 'USDT-TRC20',
+    channelName: 'USDT (TRC20)',
+    counterparty: '新加坡客户',
+    date: '2024-12-19T07:15:00',
+  },
+  {
+    id: 't3',
+    description: 'GrabPay收款 - 马来西亚客户',
+    amount: 1200.5,
+    currency: 'USD',
+    type: 'incoming',
+    status: 'completed',
+    channel: 'GrabPay',
+    channelName: 'GrabPay',
+    counterparty: '马来西亚客户',
+    date: '2024-12-18T22:00:00',
+  },
+  {
+    id: 't4',
+    description: '电汇至香港账户',
+    amount: -8000.0,
+    currency: 'USD',
+    type: 'outgoing',
+    status: 'completed',
+    channel: 'Wire',
+    channelName: '银行电汇',
+    counterparty: '香港银行账户',
+    date: '2024-12-18T14:30:00',
+  },
+  {
+    id: 't5',
+    description: 'Pix收款 - 巴西客户',
+    amount: 890.0,
+    currency: 'USD',
+    type: 'incoming',
+    status: 'pending',
+    channel: 'Pix',
+    channelName: 'Pix',
+    counterparty: '巴西客户',
+    date: '2024-12-18T11:20:00',
+  },
+];
+
+const FALLBACK_EXCHANGE_RATES = [
+  { currency: 'USD', rate: 1, change: 0 },
+  { currency: 'CNY', rate: 7.25, change: 0.12 },
+  { currency: 'HKD', rate: 7.8, change: -0.05 },
+  { currency: 'EUR', rate: 0.92, change: -0.03 },
+];
+
 // ============ Store Interface ============
 interface AppStore {
   // Navigation
@@ -308,23 +385,27 @@ interface AppStore {
   >;
   addAiMessage: (agentId: string, message: { role: 'user' | 'ai'; content: string }) => void;
   unreadAiCount: number;
+  loadAgents: () => Promise<void>;
 
   // Companies
   companies: Company[];
   selectedCompanyId: string | null;
   setSelectedCompanyId: (id: string | null) => void;
+  loadCompanies: () => Promise<void>;
 
   // Payments
   todayRevenue: number;
   paymentChannels: Array<{ id: string; name: string; enabled: boolean; amount: number }>;
   paymentTransactions: any[];
   exchangeRates: any[];
+  loadPaymentData: () => Promise<void>;
 
   // Notifications
   notifications: Notification[];
   unreadNotificationCount: number;
   markNotificationRead: (id: string) => void;
   setNotifications: (n: Notification[]) => void;
+  loadNotifications: () => Promise<void>;
 
   // Admin
   isAdmin: boolean;
@@ -336,6 +417,15 @@ interface AppStore {
   removeToast: (id: string) => void;
   isLoading: boolean;
   setIsLoading: (v: boolean) => void;
+}
+
+// ============ Helper: normalize API response to array ============
+function toArray(res: any): any[] {
+  if (Array.isArray(res)) return res;
+  if (Array.isArray(res?.data)) return res.data;
+  if (Array.isArray(res?.items)) return res.items;
+  if (Array.isArray(res?.list)) return res.list;
+  return [];
 }
 
 // ============ Create Store ============
@@ -358,8 +448,8 @@ export const useAppStore = create<AppStore>((set, get) => ({
   },
 
   // AI Brain
-  agents: mockAgents,
-  activeAgents: mockAgents.filter((a) => a.status === 'active'),
+  agents: FALLBACK_AGENTS,
+  activeAgents: FALLBACK_AGENTS.filter((a) => a.status === 'active'),
   aiMessages: {
     a1: [
       {
@@ -385,86 +475,86 @@ export const useAppStore = create<AppStore>((set, get) => ({
       };
     }),
   unreadAiCount: 3,
+  loadAgents: async () => {
+    try {
+      const res: any = await h5.aiBrain?.agents?.();
+      const raw = toArray(res);
+      if (raw.length > 0) {
+        set({
+          agents: raw,
+          activeAgents: raw.filter((a: Agent) => a.status === 'active'),
+        });
+      }
+    } catch {
+      // 静默失败，使用 fallback
+    }
+  },
 
   // Companies
-  companies: mockCompanies,
+  companies: FALLBACK_COMPANIES,
   selectedCompanyId: null,
   setSelectedCompanyId: (id) => set({ selectedCompanyId: id }),
+  loadCompanies: async () => {
+    try {
+      const res: any = await h5.company?.my?.();
+      const raw = toArray(res);
+      if (raw.length > 0) {
+        set({ companies: raw });
+      }
+    } catch {
+      // 静默失败，使用 fallback
+    }
+  },
 
   // Payments
   todayRevenue: 12580,
-  paymentChannels: [
-    { id: 'visa', name: 'Visa', enabled: true, amount: 8000 },
-    { id: 'usdt', name: 'USDT-TRC20', enabled: true, amount: 3000 },
-    { id: 'grab', name: 'GrabPay', enabled: true, amount: 1580 },
-  ],
-  paymentTransactions: [
-    {
-      id: 't1',
-      description: 'Visa收款 - 泰国客户',
-      amount: 5230.0,
-      currency: 'USD',
-      type: 'incoming',
-      status: 'completed',
-      channel: 'Visa',
-      date: '2024-12-19T08:30:00',
-    },
-    {
-      id: 't2',
-      description: 'USDT收款 - 新加坡客户',
-      amount: 3150.0,
-      currency: 'USDT',
-      type: 'incoming',
-      status: 'completed',
-      channel: 'USDT-TRC20',
-      date: '2024-12-19T07:15:00',
-    },
-    {
-      id: 't3',
-      description: 'GrabPay收款 - 马来西亚客户',
-      amount: 1200.5,
-      currency: 'USD',
-      type: 'incoming',
-      status: 'completed',
-      channel: 'GrabPay',
-      date: '2024-12-18T22:00:00',
-    },
-    {
-      id: 't4',
-      description: '电汇至香港账户',
-      amount: -8000.0,
-      currency: 'USD',
-      type: 'outgoing',
-      status: 'completed',
-      channel: 'Wire',
-      date: '2024-12-18T14:30:00',
-    },
-    {
-      id: 't5',
-      description: 'Pix收款 - 巴西客户',
-      amount: 890.0,
-      currency: 'USD',
-      type: 'incoming',
-      status: 'pending',
-      channel: 'Pix',
-      date: '2024-12-18T11:20:00',
-    },
-  ],
-  exchangeRates: [
-    { currency: 'USD', rate: 1, change: 0 },
-    { currency: 'CNY', rate: 7.25, change: 0.12 },
-    { currency: 'HKD', rate: 7.8, change: -0.05 },
-    { currency: 'EUR', rate: 0.92, change: -0.03 },
-  ],
+  paymentChannels: FALLBACK_PAYMENT_CHANNELS,
+  paymentTransactions: FALLBACK_PAYMENT_TRANSACTIONS,
+  exchangeRates: FALLBACK_EXCHANGE_RATES,
+  loadPaymentData: async () => {
+    try {
+      const [chRes, txRes, rateRes] = await Promise.allSettled([
+        h5.payment?.channels?.(),
+        h5.payment?.history?.({ limit: 20 }),
+        h5.payment?.exchangeRates?.(),
+      ]);
+      if (chRes.status === 'fulfilled') {
+        const raw = toArray(chRes.value);
+        if (raw.length > 0) set({ paymentChannels: raw });
+      }
+      if (txRes.status === 'fulfilled') {
+        const raw = toArray(txRes.value);
+        if (raw.length > 0) set({ paymentTransactions: raw });
+      }
+      if (rateRes.status === 'fulfilled') {
+        const raw = toArray(rateRes.value);
+        if (raw.length > 0) set({ exchangeRates: raw });
+      }
+    } catch {
+      // 静默失败，使用 fallback
+    }
+  },
 
   // Notifications
-  notifications: mockNotifications,
+  notifications: FALLBACK_NOTIFICATIONS,
   unreadNotificationCount: 5,
   markNotificationRead: (id) =>
     set((s) => ({
       notifications: s.notifications.map((n) => (n.id === id ? { ...n, read: true } : n)),
     })),
   setNotifications: (n) => set({ notifications: n }),
+  loadNotifications: async () => {
+    try {
+      const res: any = await h5.notification?.list?.();
+      const raw = toArray(res);
+      if (raw.length > 0) {
+        const unread = raw.filter((n: Notification) => !n.read).length;
+        set({ notifications: raw, unreadNotificationCount: unread });
+      }
+    } catch {
+      // 静默失败，使用 fallback
+    }
+  },
 
   // Admin
   isAdmin: true,

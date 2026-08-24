@@ -1,0 +1,201 @@
+# ============================================================
+# SMYweb3 — 开发环境 Docker Compose 编排
+# 用途: 本地开发一键启动全部基础设施 + 应用服务
+# 使用: docker compose -f deployment/docker/docker-compose.yml up -d
+# ============================================================
+
+services:
+
+  # ===== PostgreSQL 数据库 =====
+  # 项目使用 PostgreSQL (非 MySQL)，与 .env.development 中的配置一致
+  postgres:
+    image: postgres:16-alpine
+    container_name: smyweb3-postgres-dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-smyweb3}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-smyweb3_dev_2026}
+      POSTGRES_DB: ${DB_NAME:-smyweb3_main}
+      TZ: Asia/Shanghai
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      # 数据持久化: 重启容器不丢失数据
+      - postgres_data:/var/lib/postgresql/data
+      # 初始化 SQL 脚本目录
+      - ./init-sql:/docker-entrypoint-initdb.d:ro
+    command: >
+      postgres
+      --max-connections=200
+      --shared-buffers=256MB
+      --effective_cache_size=1GB
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-smyweb3} -d ${DB_NAME:-smyweb3_main}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - smyweb3-network
+
+  # ===== Redis 缓存服务 =====
+  redis:
+    image: redis:7-alpine
+    container_name: smyweb3-redis-dev
+    restart: unless-stopped
+    command: >
+      redis-server
+      --requirepass ${REDIS_PASSWORD:-smyweb3_redis_dev}
+      --appendonly yes
+      --appendfsync everysec
+      --maxmemory 512mb
+      --maxmemory-policy allkeys-lru
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-smyweb3_redis_dev}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - smyweb3-network
+
+  # ===== MinIO 对象存储 =====
+  minio:
+    image: minio/minio:latest
+    container_name: smyweb3-minio-dev
+    restart: unless-stopped
+    command: server /data --console-address ':9001'
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-smyweb3_minio_admin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-smyweb3_minio_secret_dev_2026}
+    ports:
+      - "${MINIO_PORT:-9000}:9000"   # API 端口
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"  # 管理控制台端口
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - smyweb3-network
+
+  # ===== RabbitMQ 消息队列 (可选) =====
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: smyweb3-rabbitmq-dev
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-smyweb3}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-smyweb3_mq_dev_2026}
+    ports:
+      - "${RABBITMQ_AMQP_PORT:-5672}:5672"   # AMQP 协议端口
+      - "${RABBITMQ_MGMT_PORT:-15672}:15672"  # 管理界面端口
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    profiles:
+      - mq  # 默认不启动，使用 --profile mq 启用
+    networks:
+      - smyweb3-network
+
+  # ===== NestJS API 服务 =====
+  api:
+    build:
+      context: ../..
+      dockerfile: deployment/docker/Dockerfile.api
+    container_name: smyweb3-api-dev
+    restart: unless-stopped
+    env_file:
+      - ../../.env.development
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://${DB_USER:-smyweb3}:${DB_PASSWORD:-smyweb3_dev_2026}@postgres:5432/${DB_NAME:-smyweb3_main}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      MINIO_ENDPOINT: minio
+      MINIO_PORT: 9000
+      MINIO_USE_SSL: false
+    ports:
+      - "${API_PORT:-3001}:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    volumes:
+      # 开发模式挂载源码，支持热重载 (可选)
+      - ../../apps/api/src:/app/apps/api/src:ro
+    networks:
+      - smyweb3-network
+
+  # ===== Admin Web 管理后台前端 =====
+  admin-web:
+    build:
+      context: ../..
+      dockerfile: deployment/docker/Dockerfile.admin-web
+    container_name: smyweb3-admin-web-dev
+    restart: unless-stopped
+    ports:
+      - "${ADMIN_WEB_PORT:-5180}:80"
+    depends_on:
+      - api
+    networks:
+      - smyweb3-network
+
+  # ===== H5 App 移动端应用 =====
+  h5-app:
+    build:
+      context: ../..
+      dockerfile: deployment/docker/Dockerfile.h5-app
+    container_name: smyweb3-h5-app-dev
+    restart: unless-stopped
+    ports:
+      - "${H5_APP_PORT:-5174}:80"
+    depends_on:
+      - api
+    networks:
+      - smyweb3-network
+
+  # ===== Client Web 用户端前台 =====
+  client-web:
+    build:
+      context: ../..
+      dockerfile: deployment/docker/Dockerfile.client-web
+    container_name: smyweb3-client-web-dev
+    restart: unless-stopped
+    ports:
+      - "${CLIENT_WEB_PORT:-5190}:80"
+    depends_on:
+      - api
+    networks:
+      - smyweb3-network
+
+# ===== 数据卷定义 =====
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+  minio_data:
+    driver: local
+  rabbitmq_data:
+    driver: local
+
+# ===== 网络定义 =====
+networks:
+  smyweb3-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16

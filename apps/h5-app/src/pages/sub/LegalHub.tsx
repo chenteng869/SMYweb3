@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import {
   Shield,
   FileText,
@@ -23,11 +24,15 @@ import {
   CheckSquare,
   Square,
   Upload,
+  RefreshCw,
+  Loader2,
+  AlertCircle,
 } from 'lucide-react';
 import TopBar from '@/components/layout/TopBar';
 import Card from '@/components/shared/Card';
 import GradientButton from '@/components/shared/GradientButton';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { h5 } from '@/lib/api';
 
 // ─── Types ───────────────────────────────────────────
 type TabKey = 'compliance' | 'contract' | 'sanctions';
@@ -58,154 +63,123 @@ interface ScreeningHistoryItem {
   time: string;
 }
 
-// ─── Mock Data ───────────────────────────────────────
-const CONTRACT_TYPES: ContractType[] = [
-  { key: 'b2c', label: 'B2C电商', desc: '消费者销售协议', icon: Handshake },
-  { key: 'b2b', label: 'B2B批发', desc: '企业间供货合同', icon: Users },
-  { key: 'saas', label: 'SaaS订阅', desc: '软件服务协议', icon: Lock },
-  { key: 'logistics', label: '物流服务', desc: '运输仓储合同', icon: Home },
-  { key: 'employment', label: '雇佣合同', desc: '员工/顾问协议', icon: Users },
-  { key: 'custom', label: '定制', desc: '自定义合同', icon: Key },
+// ─── Mock Data (key-based for i18n) ────────────────
+const CONTRACT_TYPE_KEYS: { key: ContractScenario; labelKey: string; descKey: string; icon: React.ElementType }[] = [
+  { key: 'b2c', labelKey: 'legal.contractB2c', descKey: 'legal.contractB2cDesc', icon: Handshake },
+  { key: 'b2b', labelKey: 'legal.contractB2b', descKey: 'legal.contractB2bDesc', icon: Users },
+  { key: 'saas', labelKey: 'legal.contractSaas', descKey: 'legal.contractSaasDesc', icon: Lock },
+  { key: 'logistics', labelKey: 'legal.contractLogistics', descKey: 'legal.contractLogisticsDesc', icon: Home },
+  { key: 'employment', labelKey: 'legal.contractEmployment', descKey: 'legal.contractEmploymentDesc', icon: Users },
+  { key: 'custom', labelKey: 'legal.contractCustom', descKey: 'legal.contractCustomDesc', icon: Key },
 ];
 
-const COUNTRY_DATA: Record<string, CountryInfo> = {
+const COUNTRY_DATA_KEYS: Record<string, {
+  code: string;
+  nameKey: string;
+  flag: string;
+  status: 'full' | 'partial' | 'restricted';
+  score: number;
+  mandatoryKeys: string[];
+  recommendedKeys: string[];
+  scoreBreakdownKeys: { labelKey: string; score: number; color: string }[];
+}> = {
   TH: {
     code: 'TH',
-    name: '泰国',
+    nameKey: 'legal.countryTh',
     flag: '🇹🇭',
     status: 'full',
     score: 85,
-    mandatory: [
-      { text: 'PDPA个人数据保护法', done: true },
-      { text: '电商法 (E-Commerce Act)', done: true },
-      { text: '7% VAT', done: true },
-      { text: '14天无理由退货', done: true },
-      { text: '产品标签要求 (泰文)', done: true },
-    ],
-    recommended: [
-      { text: '注册商标', done: false },
-      { text: '本地代理', done: false },
-    ],
-    scoreBreakdown: [
-      { label: '数据', score: 90, color: '#00D4AA' },
-      { label: '税务', score: 80, color: '#60A5FA' },
-      { label: '产品', score: 85, color: '#F6A623' },
-      { label: '知识产权', score: 75, color: '#A78BFA' },
+    mandatoryKeys: ['legal.thMandatory1', 'legal.thMandatory2', 'legal.thMandatory3', 'legal.thMandatory4', 'legal.thMandatory5'],
+    recommendedKeys: ['legal.thRec1', 'legal.thRec2'],
+    scoreBreakdownKeys: [
+      { labelKey: 'legal.scoreData', score: 90, color: '#00D4AA' },
+      { labelKey: 'legal.scoreTax', score: 80, color: '#60A5FA' },
+      { labelKey: 'legal.scoreProduct', score: 85, color: '#F6A623' },
+      { labelKey: 'legal.scoreIp', score: 75, color: '#A78BFA' },
     ],
   },
   SG: {
     code: 'SG',
-    name: '新加坡',
+    nameKey: 'legal.countrySg',
     flag: '🇸🇬',
     status: 'full',
     score: 95,
-    mandatory: [
-      { text: 'PDPA个人数据保护法', done: true },
-      { text: 'GST消费税注册', done: true },
-      { text: '公司秘书任命', done: true },
-      { text: '年度审计', done: true },
-    ],
-    recommended: [
-      { text: '本地董事', done: true },
-      { text: '商标保护', done: false },
-    ],
-    scoreBreakdown: [
-      { label: '数据', score: 95, color: '#00D4AA' },
-      { label: '税务', score: 95, color: '#60A5FA' },
-      { label: '产品', score: 90, color: '#F6A623' },
-      { label: '知识产权', score: 95, color: '#A78BFA' },
+    mandatoryKeys: ['legal.sgMandatory1', 'legal.sgMandatory2', 'legal.sgMandatory3', 'legal.sgMandatory4'],
+    recommendedKeys: ['legal.sgRec1', 'legal.sgRec2'],
+    scoreBreakdownKeys: [
+      { labelKey: 'legal.scoreData', score: 95, color: '#00D4AA' },
+      { labelKey: 'legal.scoreTax', score: 95, color: '#60A5FA' },
+      { labelKey: 'legal.scoreProduct', score: 90, color: '#F6A623' },
+      { labelKey: 'legal.scoreIp', score: 95, color: '#A78BFA' },
     ],
   },
   VN: {
     code: 'VN',
-    name: '越南',
+    nameKey: 'legal.countryVn',
     flag: '🇻🇳',
     status: 'partial',
     score: 72,
-    mandatory: [
-      { text: '网络安全法', done: true },
-      { text: '电商注册', done: false },
-      { text: '10% VAT', done: true },
-    ],
-    recommended: [
-      { text: '本地代表处', done: false },
-      { text: '知识产权登记', done: false },
-    ],
-    scoreBreakdown: [
-      { label: '数据', score: 75, color: '#00D4AA' },
-      { label: '税务', score: 70, color: '#60A5FA' },
-      { label: '产品', score: 70, color: '#F6A623' },
-      { label: '知识产权', score: 65, color: '#A78BFA' },
+    mandatoryKeys: ['legal.vnMandatory1', 'legal.vnMandatory2', 'legal.vnMandatory3'],
+    recommendedKeys: ['legal.vnRec1', 'legal.vnRec2'],
+    scoreBreakdownKeys: [
+      { labelKey: 'legal.scoreData', score: 75, color: '#00D4AA' },
+      { labelKey: 'legal.scoreTax', score: 70, color: '#60A5FA' },
+      { labelKey: 'legal.scoreProduct', score: 70, color: '#F6A623' },
+      { labelKey: 'legal.scoreIp', score: 65, color: '#A78BFA' },
     ],
   },
   US: {
     code: 'US',
-    name: '美国',
+    nameKey: 'legal.countryUs',
     flag: '🇺🇸',
     status: 'full',
     score: 90,
-    mandatory: [
-      { text: 'CCPA/CPRA隐私法', done: true },
-      { text: 'EIN税号', done: true },
-      { text: 'BOI报告', done: true },
-      { text: '销售税 (各州不同)', done: true },
-    ],
-    recommended: [
-      { text: '注册商标 (USPTO)', done: false },
-      { text: '产品责任保险', done: false },
-    ],
-    scoreBreakdown: [
-      { label: '数据', score: 85, color: '#00D4AA' },
-      { label: '税务', score: 90, color: '#60A5FA' },
-      { label: '产品', score: 90, color: '#F6A623' },
-      { label: '知识产权', score: 90, color: '#A78BFA' },
+    mandatoryKeys: ['legal.usMandatory1', 'legal.usMandatory2', 'legal.usMandatory3', 'legal.usMandatory4'],
+    recommendedKeys: ['legal.usRec1', 'legal.usRec2'],
+    scoreBreakdownKeys: [
+      { labelKey: 'legal.scoreData', score: 85, color: '#00D4AA' },
+      { labelKey: 'legal.scoreTax', score: 90, color: '#60A5FA' },
+      { labelKey: 'legal.scoreProduct', score: 90, color: '#F6A623' },
+      { labelKey: 'legal.scoreIp', score: 90, color: '#A78BFA' },
     ],
   },
   CN: {
     code: 'CN',
-    name: '中国',
+    nameKey: 'legal.countryCn',
     flag: '🇨🇳',
     status: 'full',
     score: 88,
-    mandatory: [
-      { text: '个人信息保护法 (PIPL)', done: true },
-      { text: '数据安全法', done: true },
-      { text: '13% 增值税', done: true },
-      { text: 'ICP备案', done: true },
-    ],
-    recommended: [
-      { text: '等保测评', done: false },
-      { text: '软件著作权', done: true },
-    ],
-    scoreBreakdown: [
-      { label: '数据', score: 85, color: '#00D4AA' },
-      { label: '税务', score: 90, color: '#60A5FA' },
-      { label: '产品', score: 88, color: '#F6A623' },
-      { label: '知识产权', score: 85, color: '#A78BFA' },
+    mandatoryKeys: ['legal.cnMandatory1', 'legal.cnMandatory2', 'legal.cnMandatory3', 'legal.cnMandatory4'],
+    recommendedKeys: ['legal.cnRec1', 'legal.cnRec2'],
+    scoreBreakdownKeys: [
+      { labelKey: 'legal.scoreData', score: 85, color: '#00D4AA' },
+      { labelKey: 'legal.scoreTax', score: 90, color: '#60A5FA' },
+      { labelKey: 'legal.scoreProduct', score: 88, color: '#F6A623' },
+      { labelKey: 'legal.scoreIp', score: 85, color: '#A78BFA' },
     ],
   },
 };
 
-const SCREENING_HISTORY: ScreeningHistoryItem[] = [
-  { name: 'ABC Trading Ltd', result: 'clear', time: '2026-06-05 14:32' },
-  { name: 'Global Shipping Co', result: 'warning', time: '2026-06-05 11:15' },
-  { name: '陈某某', result: 'clear', time: '2026-06-04 09:45' },
-  { name: 'XYZ Maritime', result: 'highrisk', time: '2026-06-03 16:20' },
-  { name: 'Pacific Logistics', result: 'clear', time: '2026-06-03 10:08' },
+const SCREENING_HISTORY_KEYS: { nameKey: string; result: ScreeningHistoryItem['result']; time: string }[] = [
+  { nameKey: 'legal.screenName1', result: 'clear', time: '2026-06-05 14:32' },
+  { nameKey: 'legal.screenName2', result: 'warning', time: '2026-06-05 11:15' },
+  { nameKey: 'legal.screenName3', result: 'clear', time: '2026-06-04 09:45' },
+  { nameKey: 'legal.screenName4', result: 'highrisk', time: '2026-06-03 16:20' },
+  { nameKey: 'legal.screenName5', result: 'clear', time: '2026-06-03 10:08' },
 ];
 
-const DB_COVERAGE = [
-  { name: 'OFAC', count: '35,000+', color: '#00D4AA' },
-  { name: 'UN', count: '8,000+', color: '#60A5FA' },
-  { name: 'EU', count: '12,000+', color: '#A78BFA' },
-  { name: 'HMT', count: '5,000+', color: '#F6A623' },
-  { name: '中国', count: '2,000+', color: '#EF4444' },
+const DB_COVERAGE_KEYS = [
+  { nameKey: 'legal.dbOfac', count: '35,000+', color: '#00D4AA' },
+  { nameKey: 'legal.dbUn', count: '8,000+', color: '#60A5FA' },
+  { nameKey: 'legal.dbEu', count: '12,000+', color: '#A78BFA' },
+  { nameKey: 'legal.dbHmt', count: '5,000+', color: '#F6A623' },
+  { nameKey: 'legal.dbChina', count: '2,000+', color: '#EF4444' },
 ];
 
-const CONTRACT_TABS = [
-  { key: 'tos', label: '服务条款' },
-  { key: 'privacy', label: '隐私政策' },
-  { key: 'refund', label: '退款政策' },
+const CONTRACT_TAB_KEYS = [
+  { key: 'tos', labelKey: 'legal.tabTos' },
+  { key: 'privacy', labelKey: 'legal.tabPrivacy' },
+  { key: 'refund', labelKey: 'legal.tabRefund' },
 ];
 
 // ─── Simplified World Map SVG ────────────────────────
@@ -256,18 +230,104 @@ const MAP_COUNTRY_META: Record<
 
 // ─── Main Component ──────────────────────────────────
 export default function LegalHub() {
-  usePageTitle('法务中台');
+  const { t } = useTranslation();
+  usePageTitle(t('legal.title'));
+
+  // i18n memoized data
+  const countryData = useMemo<Record<string, CountryInfo>>(() => {
+    const result: Record<string, CountryInfo> = {};
+    for (const [code, data] of Object.entries(COUNTRY_DATA_KEYS)) {
+      result[code] = {
+        code: data.code,
+        name: t(data.nameKey),
+        flag: data.flag,
+        status: data.status,
+        score: data.score,
+        mandatory: data.mandatoryKeys.map((key) => ({ text: t(key), done: true })),
+        recommended: data.recommendedKeys.map((key, idx) => ({
+          text: t(key),
+          done: idx === 0 && (code === 'SG' || code === 'CN'),
+        })),
+        scoreBreakdown: data.scoreBreakdownKeys.map((item) => ({
+          label: t(item.labelKey),
+          score: item.score,
+          color: item.color,
+        })),
+      };
+    }
+    return result;
+  }, [t]);
+
+  const screeningHistory = useMemo<ScreeningHistoryItem[]>(
+    () => SCREENING_HISTORY_KEYS.map((item) => ({
+      name: t(item.nameKey),
+      result: item.result,
+      time: item.time,
+    })),
+    [t]
+  );
+
+  const dbCoverage = useMemo(
+    () => DB_COVERAGE_KEYS.map((item) => ({
+      name: t(item.nameKey),
+      count: item.count,
+      color: item.color,
+    })),
+    [t]
+  );
+
+  const contractTabs = useMemo(
+    () => CONTRACT_TAB_KEYS.map((item) => ({ key: item.key, label: t(item.labelKey) })),
+    [t]
+  );
+
+  const contractTypes = useMemo<ContractType[]>(
+    () => CONTRACT_TYPE_KEYS.map((item) => ({
+      key: item.key,
+      label: t(item.labelKey),
+      desc: t(item.descKey),
+      icon: item.icon,
+    })),
+    [t]
+  );
+
   const [activeTab, setActiveTab] = useState<TabKey>('compliance');
 
+  // Load compliance countries from API
+  const [countriesData, setCountriesData] = useState<Record<string, CountryInfo> | null>(null);
+  const [screenHistory, setScreenHistory] = useState<ScreeningHistoryItem[] | null>(null);
+
+  useEffect(() => {
+    h5.legal.countries()
+      .then((data: any) => {
+        if (data && typeof data === 'object') {
+          setCountriesData(data);
+        }
+      })
+      .catch(() => setCountriesData(null));
+
+    h5.legal.screenHistory()
+      .then((data: any) => {
+        if (Array.isArray(data)) {
+          setScreenHistory(data);
+        }
+      })
+      .catch(() => setScreenHistory(null));
+  }, []);
+
+  // Use API data or fallback to i18n data
+  const displayCountryData = countriesData || countryData;
+  const displayScreenHistory = screenHistory || screeningHistory;
+
   const tabs: { key: TabKey; label: string; icon: React.ElementType }[] = [
-    { key: 'compliance', label: '合规地图', icon: Globe },
-    { key: 'contract', label: 'AI合同', icon: FileText },
-    { key: 'sanctions', label: '制裁筛查', icon: ShieldAlert },
+    { key: 'compliance', label: t('legal.tabCompliance'), icon: Globe },
+    { key: 'contract', label: t('legal.tabContract'), icon: FileText },
+    { key: 'sanctions', label: t('legal.tabSanctions'), icon: ShieldAlert },
   ];
 
   return (
     <div className="min-h-screen pb-8">
-      <TopBar title="法务中台" showBack />
+      <TopBar title={t('legal.title')} showBack />
 
       {/* ── Hero ── */}
       <motion.div
@@ -277,8 +337,8 @@ export default function LegalHub() {
         className="mx-4 mt-4 rounded-lg p-5 bg-gradient-to-r from-blue-500/15 via-blue-500/5 to-transparent"
       >
         <Shield size={24} className="text-blue-400 mb-2" />
-        <h1 className="text-2xl font-bold text-text-primary">法务中台</h1>
-        <p className="text-[15px] text-text-secondary mt-1">全球合规 × AI法务 · 7×24小时守护</p>
+        <h1 className="text-2xl font-bold text-text-primary">{t('legal.title')}</h1>
+        <p className="text-[15px] text-text-secondary mt-1">{t('legal.subtitle')}</p>
       </motion.div>
 
       {/* ── Top Tabs ── */}
@@ -315,9 +375,9 @@ export default function LegalHub() {
       {/* ── Tab Content ── */}
       <div className="px-4 pt-4 pb-6">
         <AnimatePresence mode="wait">
-          {activeTab === 'compliance' && <ComplianceMapTab key="compliance" />}
-          {activeTab === 'contract' && <ContractTab key="contract" />}
-          {activeTab === 'sanctions' && <SanctionsTab key="sanctions" />}
+          {activeTab === 'compliance' && <ComplianceMapTab key="compliance" countryData={displayCountryData} />}
+          {activeTab === 'contract' && <ContractTab key="contract" contractTypes={contractTypes} contractTabs={contractTabs} />}
+          {activeTab === 'sanctions' && <SanctionsTab key="sanctions" dbCoverage={dbCoverage} screeningHistory={displayScreenHistory} />}
         </AnimatePresence>
       </div>
     </div>
@@ -327,22 +387,17 @@ export default function LegalHub() {
 // ══════════════════════════════════════════════════════
 // Tab 1: Compliance Map
 // ══════════════════════════════════════════════════════
-function ComplianceMapTab() {
+function ComplianceMapTab({ countryData: propCountryData }: { countryData: Record<string, CountryInfo> }) {
+  const { t } = useTranslation();
   const [selectedCountry, setSelectedCountry] = useState<string | null>(null);
 
-  const selectedData = selectedCountry ? COUNTRY_DATA[selectedCountry] : null;
+  const selectedData = selectedCountry ? propCountryData[selectedCountry] : null;
 
   const overviewCards = [
-    { icon: CheckCircle, title: '合规国家', value: '150+', color: 'text-teal', bg: 'bg-teal/15' },
-    {
-      icon: FileCheck,
-      title: '合规框架',
-      value: 'FATF/OECD',
-      color: 'text-blue-400',
-      bg: 'bg-blue-400/15',
-    },
-    { icon: Clock, title: '监控频率', value: '实时', color: 'text-coral', bg: 'bg-coral/15' },
-    { icon: AlertTriangle, title: '待处理预警', value: '0', color: 'text-teal', bg: 'bg-teal/15' },
+    { icon: CheckCircle, title: t('legal.complianceCountries'), value: '150+', color: 'text-teal', bg: 'bg-teal/15' },
+    { icon: FileCheck, title: t('legal.complianceFramework'), value: 'FATF/OECD', color: 'text-blue-400', bg: 'bg-blue-400/15' },
+    { icon: Clock, title: t('legal.monitoringFreq'), value: t('legal.realtime'), color: 'text-coral', bg: 'bg-coral/15' },
+    { icon: AlertTriangle, title: t('legal.pendingAlerts'), value: '0', color: 'text-teal', bg: 'bg-teal/15' },
   ];
 
   return (
@@ -381,7 +436,7 @@ function ComplianceMapTab() {
       >
         <h3 className="text-body font-medium text-text-primary mb-3 flex items-center gap-2">
           <Globe size={16} className="text-coral" />
-          全球合规覆盖
+          {t('legal.globalCoverage')}
         </h3>
         <div className="relative aspect-[2/1] bg-bg-elevated rounded-md overflow-hidden">
           <svg viewBox="0 0 300 160" className="w-full h-full">
@@ -395,7 +450,7 @@ function ComplianceMapTab() {
                   key={region.code}
                   className="cursor-pointer"
                   onClick={() => {
-                    if (COUNTRY_DATA[region.code]) {
+                    if (propCountryData[region.code]) {
                       setSelectedCountry(region.code);
                     }
                   }}
@@ -427,9 +482,9 @@ function ComplianceMapTab() {
         {/* Legend */}
         <div className="flex gap-4 mt-3 flex-wrap">
           {[
-            { color: '#00D4AA', label: '已覆盖' },
-            { color: '#F6A623', label: '部分覆盖' },
-            { color: '#EF4444', label: '未覆盖' },
+            { color: '#00D4AA', label: t('legal.covered') },
+            { color: '#F6A623', label: t('legal.partialCovered') },
+            { color: '#EF4444', label: t('legal.notCovered') },
           ].map((item) => (
             <div key={item.label} className="flex items-center gap-1.5">
               <div className="w-2 h-2 rounded-full" style={{ backgroundColor: item.color }} />
@@ -465,10 +520,10 @@ function ComplianceMapTab() {
                     }`}
                   >
                     {selectedData.status === 'full'
-                      ? '已覆盖'
+                      ? t('legal.covered')
                       : selectedData.status === 'partial'
-                        ? '部分覆盖'
-                        : '受限'}
+                        ? t('legal.partialCovered')
+                        : t('legal.restricted')}
                   </span>
                 </div>
               </div>
@@ -526,7 +581,7 @@ function ComplianceMapTab() {
 
             {/* Mandatory Requirements */}
             <div className="mb-3">
-              <p className="text-[12px] font-medium text-text-primary mb-2">强制要求清单</p>
+              <p className="text-[12px] font-medium text-text-primary mb-2">{t('legal.mandatoryList')}</p>
               <div className="space-y-1.5">
                 {selectedData.mandatory.map((item, idx) => (
                   <motion.div
@@ -545,7 +600,7 @@ function ComplianceMapTab() {
 
             {/* Recommended */}
             <div className="mb-4">
-              <p className="text-[12px] font-medium text-text-primary mb-2">推荐合规</p>
+              <p className="text-[12px] font-medium text-text-primary mb-2">{t('legal.recommended')}</p>
               <div className="space-y-1.5">
                 {selectedData.recommended.map((item, idx) => (
                   <motion.div
@@ -566,11 +621,11 @@ function ComplianceMapTab() {
             <div className="flex gap-2">
               <button className="flex-1 h-10 rounded-md bg-coral/15 text-coral text-[13px] font-medium flex items-center justify-center gap-1.5 hover:bg-coral/20 transition-colors">
                 <FileCheck size={14} />
-                生成合规检查清单
+                {t('legal.generateChecklist')}
               </button>
               <button className="flex-1 h-10 rounded-md bg-blue-400/15 text-blue-400 text-[13px] font-medium flex items-center justify-center gap-1.5 hover:bg-blue-400/20 transition-colors">
                 <Download size={14} />
-                生成隐私政策
+                {t('legal.generatePrivacyPolicy')}
               </button>
             </div>
           </motion.div>
@@ -600,14 +655,15 @@ function ComplianceMapTab() {
 // ══════════════════════════════════════════════════════
 // Tab 2: AI Contract Generator
 // ══════════════════════════════════════════════════════
-function ContractTab() {
+function ContractTab({ contractTypes: propContractTypes, contractTabs: propContractTabs }: { contractTypes: ContractType[]; contractTabs: { key: string; label: string }[] }) {
+  const { t } = useTranslation();
   const [selectedScenario, setSelectedScenario] = useState<ContractScenario>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [generated, setGenerated] = useState(false);
   const [contractTab, setContractTab] = useState('tos');
   const [genStep, setGenStep] = useState(0);
 
-  const genSteps = ['分析需求', '检索法规', '生成条款', '合规审查', '完成'];
+  const genSteps = [t('legal.genStep1'), t('legal.genStep2'), t('legal.genStep3'), t('legal.genStep4'), t('legal.genStep5')];
 
   const handleGenerate = () => {
     setIsGenerating(true);
@@ -645,7 +701,7 @@ function ContractTab() {
         /* Scenario Selection */
         <>
           <div className="grid grid-cols-2 gap-2.5">
-            {CONTRACT_TYPES.map((type, i) => (
+            {propContractTypes.map((type, i) => (
               <motion.button
                 key={type.key}
                 initial={{ opacity: 0, scale: 0.9 }}
@@ -668,7 +724,7 @@ function ContractTab() {
           <Card variant="default" padding="md">
             <h3 className="text-body font-medium text-text-primary mb-3 flex items-center gap-2">
               <Clock size={15} className="text-coral" />
-              最近生成
+              {t('legal.recentGenerated')}
             </h3>
             <div className="space-y-2">
               {[
@@ -700,16 +756,16 @@ function ContractTab() {
             className="text-[13px] text-coral flex items-center gap-1 hover:underline"
           >
             <ArrowLeft size={14} />
-            返回选择
+            {t('legal.backToSelect')}
           </button>
 
           {!generated ? (
             <>
               <Card variant="default" padding="lg">
-                <h3 className="text-body font-medium text-text-primary mb-4">合同信息</h3>
+                <h3 className="text-body font-medium text-text-primary mb-4">{t('legal.contractInfo')}</h3>
                 <div className="space-y-3">
                   <div>
-                    <label className="text-[12px] text-text-muted mb-1 block">公司英文名</label>
+                    <label className="text-[12px] text-text-muted mb-1 block">{t('legal.companyNameEn')}</label>
                     <input
                       className="w-full h-11 px-3 rounded-md bg-bg-input border border-white/[0.1] text-text-primary text-[13px] focus:outline-none focus:border-coral/40"
                       placeholder="e.g. Taichu Global Ltd"
@@ -717,7 +773,7 @@ function ContractTab() {
                     />
                   </div>
                   <div>
-                    <label className="text-[12px] text-text-muted mb-1 block">业务类型</label>
+                    <label className="text-[12px] text-text-muted mb-1 block">{t('legal.businessType')}</label>
                     <input
                       className="w-full h-11 px-3 rounded-md bg-bg-input border border-white/[0.1] text-text-primary text-[13px] focus:outline-none focus:border-coral/40"
                       placeholder="e.g. 跨境电商"
@@ -725,7 +781,7 @@ function ContractTab() {
                     />
                   </div>
                   <div>
-                    <label className="text-[12px] text-text-muted mb-1 block">目标国家</label>
+                    <label className="text-[12px] text-text-muted mb-1 block">{t('legal.targetCountry')}</label>
                     <select className="w-full h-11 px-3 rounded-md bg-bg-input border border-white/[0.1] text-text-primary text-[13px] focus:outline-none focus:border-coral/40">
                       <option>泰国</option>
                       <option>新加坡</option>
@@ -735,14 +791,14 @@ function ContractTab() {
                     </select>
                   </div>
                   <div>
-                    <label className="text-[12px] text-text-muted mb-1 block">特殊条款需求</label>
+                    <label className="text-[12px] text-text-muted mb-1 block">{t('legal.specialClauses')}</label>
                     <div className="flex flex-wrap gap-2">
-                      {['保密条款', '竞业禁止', '知识产权', '争议解决', '终止条款'].map((tag) => (
+                      {['legal.clauseConfidentiality', 'legal.clauseNonCompete', 'legal.clauseIp', 'legal.clauseDispute', 'legal.clauseTermination'].map((tagKey) => (
                         <button
-                          key={tag}
+                          key={tagKey}
                           className="px-3 py-1.5 rounded-md text-[12px] bg-bg-elevated text-text-secondary border border-white/[0.08] hover:border-coral/30 hover:text-text-primary transition-colors"
                         >
-                          {tag}
+                          {t(tagKey)}
                         </button>
                       ))}
                     </div>
@@ -791,7 +847,7 @@ function ContractTab() {
                   ) : (
                     <GradientButton onClick={handleGenerate}>
                       <Sparkles size={16} />
-                      AI生成合同
+                      {t('legal.aiGenerateContract')}
                     </GradientButton>
                   )}
                 </div>
@@ -807,7 +863,7 @@ function ContractTab() {
               <Card variant="default" padding="none" className="overflow-hidden">
                 {/* Doc Tabs */}
                 <div className="flex border-b border-white/[0.06]">
-                  {CONTRACT_TABS.map((tab) => (
+                  {propContractTabs.map((tab) => (
                     <button
                       key={tab.key}
                       onClick={() => setContractTab(tab.key)}
@@ -840,18 +896,18 @@ function ContractTab() {
                   <div className="flex gap-2.5 mt-4">
                     <button className="flex-1 h-11 rounded-md bg-bg-elevated border border-white/[0.08] text-text-primary text-[13px] font-medium flex items-center justify-center gap-2 hover:bg-white/5 transition-colors">
                       <Download size={15} className="text-coral" />
-                      下载PDF
+                      {t('legal.downloadPdf')}
                     </button>
                     <button className="flex-1 h-11 rounded-md bg-coral/15 border border-coral/30 text-coral text-[13px] font-medium flex items-center justify-center gap-2 hover:bg-coral/20 transition-colors">
                       <FileText size={15} />
-                      编辑
+                      {t('legal.edit')}
                     </button>
                     <button
                       onClick={handleGenerate}
                       className="flex-1 h-11 rounded-md bg-bg-elevated border border-white/[0.08] text-text-primary text-[13px] font-medium flex items-center justify-center gap-2 hover:bg-white/5 transition-colors"
                     >
                       <Sparkles size={15} className="text-teal" />
-                      重新生成
+                      {t('legal.regenerate')}
                     </button>
                   </div>
                 </div>
@@ -867,7 +923,8 @@ function ContractTab() {
 // ══════════════════════════════════════════════════════
 // Tab 3: Sanctions Screening
 // ══════════════════════════════════════════════════════
-function SanctionsTab() {
+function SanctionsTab({ dbCoverage: propDbCoverage, screeningHistory: propScreenHistory }: { dbCoverage: { name: string; count: string; color: string }[]; screeningHistory: ScreeningHistoryItem[] }) {
+  const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState('');
   const [screenStatus, setScreenStatus] = useState<ScreenStatus>('idle');
   const [screenType, setScreenType] = useState('all');
@@ -887,10 +944,10 @@ function SanctionsTab() {
   };
 
   const screenOptions = [
-    { value: 'all', label: '全部' },
-    { value: 'person', label: '个人' },
-    { value: 'company', label: '公司' },
-    { value: 'vessel', label: '船只' },
+    { value: 'all', label: t('legal.screenAll') },
+    { value: 'person', label: t('legal.screenPerson') },
+    { value: 'company', label: t('legal.screenCompany') },
+    { value: 'vessel', label: t('legal.screenVessel') },
   ];
 
   return (

@@ -10,17 +10,19 @@ import {
   Query,
   Req,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiSecurity } from '@nestjs/swagger';
 import { SystemService } from './system.service';
 import { CurrentUser } from '../../common/guards/jwt-auth.guard';
 import { AuditService } from '../../common/audit.service';
+import { ConfigValidationService } from '../../common/config-validation.service';
 
 @ApiTags('⚙️ 系统设置')
 @Controller('system')
 export class SystemController {
   constructor(
     private svc: SystemService,
-    private audit: AuditService
+    private audit: AuditService,
+    private configValidator: ConfigValidationService
   ) {}
 
   // Configs
@@ -148,7 +150,29 @@ export class SystemController {
     @CurrentUser() user: any
   ) {
     const r = await this.svc.deleteRole(id);
-    await this.audit.log(req, user.id, 'delete_role', 'system', String(id));
+    await this.audit.log(req, user.id, 'delete_role', 'system', String(id), {});
     return r;
+  }
+
+  // ==================== 服务状态检查 ====================
+
+  @Get('service-status')
+  @ApiOperation({ summary: '🔍 检查所有外部服务配置状态' })
+  @ApiSecurity('bearer')
+  serviceStatus() {
+    const status = this.configValidator.getServiceStatus();
+    const isMock = this.configValidator.isMockMode();
+
+    return {
+      timestamp: new Date().toISOString(),
+      mockMode: isMock,
+      environment: process.env.NODE_ENV || 'development',
+      services: status,
+      summary: {
+        total: Object.keys(status).length,
+        configured: Object.values(status).filter((s) => s.configured).length,
+        unconfigured: Object.values(status).filter((s) => !s.configured).length,
+      },
+    };
   }
 }

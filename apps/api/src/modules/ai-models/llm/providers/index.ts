@@ -115,12 +115,20 @@ export class LlmProviderFactory {
       `已加载 ${this.configs.size} 个 LLM Provider 配置: ${[...this.configs.keys()].join(', ')}`
     );
 
-    // 如果配置了 DEFAULT_LLM_PROVIDER 环境变量，使用它作为默认值
+    // 如果配置了 DEFAULT_LLM_PROVIDER 环境变量，使用它作为默认值；
+    // 否则回退到第一个真正配置了 key 的 Provider——之前硬编码默认 'openai'，
+    // 当只配了 DEEPSEEK_API_KEY（当前唯一配置的场景）时 getDefaultProvider()
+    // 必然抛"Provider openai 未配置"，导致唯一真实调用方（获客内容质量打分）线上报错。
     const envDefault = this.configService.get<string>('DEFAULT_LLM_PROVIDER') as
       | LlmProviderName
       | undefined;
     if (envDefault && this.configs.has(envDefault)) {
       this.defaultProvider = envDefault;
+    } else if (!this.configs.has(this.defaultProvider)) {
+      const firstAvailable = this.configs.keys().next().value;
+      if (firstAvailable) {
+        this.defaultProvider = firstAvailable;
+      }
     }
   }
 

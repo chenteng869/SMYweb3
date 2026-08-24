@@ -135,7 +135,10 @@ describe('RegistrationService', () => {
       mockPrisma.overseasRegistration.groupBy
         .mockResolvedValueOnce([{ status: 'completed', _count: { id: 30 } }])
         .mockResolvedValueOnce([{ jurisdictionId: 1, _count: { id: 20 } }]);
-      mockPrisma.overseasRegistration.aggregate.mockResolvedValue({ _sum: { totalFeeUsd: 50000 } });
+      mockPrisma.overseasRegistration.findMany.mockResolvedValue([
+        { totalFeeUsd: '20000' },
+        { totalFeeUsd: '30000' },
+      ]);
 
       const result = await service.getOverseasStats();
 

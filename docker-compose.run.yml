@@ -1,0 +1,105 @@
+version: '3.8'
+
+# ============================================================
+# SMYweb3 — 离线模式精简堆栈（仅包含已有 dist 的服务）
+# 包含：api + admin-web + h5-app + client-web + redis
+# 跳过：member-web（无本地 dist）
+# 前提：apps/{api,admin-web,h5-app,client-web}/dist 已存在
+# 用法: docker compose -f docker-compose.run.yml up -d --build
+# ============================================================
+
+services:
+
+  # ===== Redis 缓存 =====
+  redis:
+    image: redis:7-alpine
+    container_name: smyweb3-redis
+    restart: unless-stopped
+    command: >
+      redis-server
+      --requirepass smyweb3_redis_dev
+      --maxmemory 256mb
+      --appendonly no
+    ports:
+      - "26379:6379"
+    networks:
+      - smyweb3-net
+
+  # ===== API 容器（从 monorepo 根构建，复用根 node_modules）=====
+  api:
+    build:
+      context: .
+      dockerfile: ./apps/api/Dockerfile
+    container_name: smyweb3-api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: file:/app/data/dev.db
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: smyweb3_redis_dev
+      JWT_SECRET: smyweb3_jwt_dev_secret_key_2026_change_in_production
+      JWT_EXPIRES_IN: 24h
+      JWT_REFRESH_EXPIRES_IN: 7d
+      CORS_ORIGIN: "*"
+      PORT: "3001"
+      LOG_LEVEL: info
+      ENABLE_API_DOCS: "true"
+      BLOCKCHAIN_MODE: mock
+      PAYMENT_MODE: mock
+      SMS_MODE: mock
+      MOCK_MODE: "true"
+      NODE_PATH: /app/node_modules:/app/apps-api-node_modules
+    ports:
+      - "3001:3001"
+    volumes:
+      # 挂载主机的 node_modules，避开 Docker COPY 处理 symlink 的问题
+      - ./node_modules:/app/node_modules
+      - ./apps/api/node_modules:/app/apps-api-node_modules
+      - ./apps/api/dist:/app/dist
+      - ./apps/api/prisma:/app/prisma
+      - ./apps/api/prisma/dev.db:/app/data/dev.db
+    depends_on:
+      - redis
+    networks:
+      - smyweb3-net
+
+  # ===== Admin Web (5400) — 5280/5281 被 Windows 保留 =====
+  admin-web:
+    build:
+      context: ./apps/admin-web
+      dockerfile: Dockerfile
+    container_name: smyweb3-admin
+    restart: unless-stopped
+    ports:
+      - "5400:80"
+    networks:
+      - smyweb3-net
+
+  # ===== H5 App (5401) — 5276/5277 被 Windows 保留 =====
+  h5-app:
+    build:
+      context: ./apps/h5-app
+      dockerfile: Dockerfile
+    container_name: smyweb3-h5
+    restart: unless-stopped
+    ports:
+      - "5401:80"
+    networks:
+      - smyweb3-net
+
+  # ===== Client Web (5402) =====
+  client-web:
+    build:
+      context: ./apps/client-web
+      dockerfile: Dockerfile
+    container_name: smyweb3-client
+    restart: unless-stopped
+    ports:
+      - "5402:80"
+    networks:
+      - smyweb3-net
+
+networks:
+  smyweb3-net:
+    driver: bridge

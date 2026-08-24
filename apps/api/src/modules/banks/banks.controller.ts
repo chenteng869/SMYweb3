@@ -23,10 +23,17 @@ export class BanksController {
     private audit: AuditService
   ) {}
 
-  @Get()
+  @Get('list')
   @ApiOperation({ summary: '银行账户列表' })
   list(@Query() q: any) {
     return this.svc.list(q);
+  }
+
+  @Get('my')
+  @ApiOperation({ summary: '我的银行账户列表' })
+  listMine(@Query() q: any, @CurrentUser() user: any) {
+    const userId = typeof user?.id === 'number' ? user.id : typeof user === 'number' ? user : null;
+    return this.svc.listMine(userId, q);
   }
 
   @Get('stats')

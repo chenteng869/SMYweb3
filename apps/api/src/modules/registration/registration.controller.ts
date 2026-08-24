@@ -1,11 +1,101 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Delete,
+  Body,
+  Param,
+  Query,
+  BadRequestException,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
 import { RegistrationService } from './registration.service';
+import { CurrentUser } from '../../common/guards/jwt-auth.guard';
+import { RegistrationFsmService } from './registration-fsm.service';
 
 @ApiTags('📋 注册管理')
 @Controller('registration')
 export class RegistrationController {
-  constructor(private svc: RegistrationService) {}
+  constructor(
+    private svc: RegistrationService,
+    private fsm: RegistrationFsmService
+  ) {}
+
+  // ==================== 注册管理仪表盘 ====================
+
+  @Get('dashboard')
+  @ApiOperation({
+    summary: '注册管理数据总览',
+    description: '获取用户注册和企业认证的核心统计数据',
+  })
+  async getDashboard() {
+    return this.svc.getDashboard();
+  }
+
+  // ==================== 用户注册管理 ====================
+
+  @Get('users')
+  @ApiOperation({ summary: '用户注册列表', description: '分页查询所有待审核/已处理的用户注册记录' })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'pageSize', required: false, type: Number })
+  @ApiQuery({ name: 'status', required: false, description: 'pending/approved/rejected' })
+  @ApiQuery({ name: 'keyword', required: false })
+  async getUsers(@Query() q: any) {
+    return this.svc.getUsers(q);
+  }
+
+  @Get('users/:id')
+  @ApiOperation({ summary: '用户注册详情' })
+  getUserDetail(@Param('id') id: string) {
+    return this.svc.getUserDetail(Number(id));
+  }
+
+  @Put('users/:id/approve')
+  @ApiOperation({ summary: '审核通过用户' })
+  approveUser(@Param('id') id: string) {
+    return this.svc.approveUser(Number(id));
+  }
+
+  @Put('users/:id/reject')
+  @ApiOperation({ summary: '拒绝用户注册' })
+  rejectUser(@Param('id') id: string, @Body() body?: { reason?: string }) {
+    return this.svc.rejectUser(Number(id), body?.reason);
+  }
+
+  // ==================== 企业注册管理 ====================
+
+  @Get('companies')
+  @ApiOperation({ summary: '企业注册列表', description: '分页查询所有待审核/已处理的企业认证申请' })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'pageSize', required: false, type: Number })
+  @ApiQuery({
+    name: 'status',
+    required: false,
+    description: 'pending/reviewing/approved/rejected/suspended',
+  })
+  @ApiQuery({ name: 'keyword', required: false })
+  async getCompanies(@Query() q: any) {
+    return this.svc.getCompanies(q);
+  }
+
+  @Get('companies/:id')
+  @ApiOperation({ summary: '企业注册详情' })
+  getCompanyDetail(@Param('id') id: string) {
+    return this.svc.getCompanyDetail(Number(id));
+  }
+
+  @Put('companies/:id/approve')
+  @ApiOperation({ summary: '通过企业认证' })
+  approveCompany(@Param('id') id: string) {
+    return this.svc.approveCompany(Number(id));
+  }
+
+  @Put('companies/:id/reject')
+  @ApiOperation({ summary: '拒绝企业认证' })
+  rejectCompany(@Param('id') id: string, @Body() body?: { reason?: string }) {
+    return this.svc.rejectCompany(Number(id), body?.reason);
+  }
 
   // ==================== 国内注册 - 方案 ====================
 
@@ -120,6 +210,41 @@ export class RegistrationController {
   @ApiQuery({ name: 'search', required: false })
   getOverseasRegistrations(@Query() q: any) {
     return this.svc.getOverseasRegistrations(q);
+  }
+
+  // ==================== h5-app 终端用户视角：我的海外注册申请 ====================
+  // 注意：必须声明在 'overseas/registrations/:id' 之前，否则 'my' 会被当成 :id 参数
+
+  @Get('overseas/my')
+  @ApiOperation({ summary: '我的海外公司注册记录（h5-app）' })
+  getMyOverseasRegistrations(@Query() q: any, @CurrentUser() user: any) {
+    return this.svc.getOverseasRegistrations({ ...q, userId: user.id });
+  }
+
+  @Post('overseas/apply')
+  @ApiOperation({ summary: '提交海外公司注册申请（h5-app）' })
+  async applyOverseasRegistration(@Body() body: any, @CurrentUser() user: any) {
+    if (!body.jurisdictionCode) {
+      throw new BadRequestException('缺少 jurisdictionCode（法域代码）');
+    }
+    if (!body.companyName) {
+      throw new BadRequestException('缺少 companyName（公司名称）');
+    }
+    const jurisdiction = await this.svc.getJurisdictionByCode(body.jurisdictionCode);
+    // packageType/chatContext 不是 OverseasRegistration 的真实字段，Prisma 会直接拒绝
+    // 未声明字段，这里序列化进 notes；documents 序列化进 attachments
+    const { jurisdictionCode, packageType, chatContext, documents, submittedAt, ...rest } = body;
+    // 强制用当前登录用户的 id，不信任前端传来的 userId（防止越权伪造他人注册记录）
+    const registration = await this.svc.createOverseasRegistration({
+      ...rest,
+      userId: user.id,
+      jurisdictionId: jurisdiction.id,
+      attachments: documents ? JSON.stringify(documents) : undefined,
+      notes: JSON.stringify({ packageType, chatContext }),
+      submittedAt: submittedAt ? new Date(submittedAt) : new Date(),
+    });
+    await this.fsm.submitOverseasApplication(registration.id, user.id);
+    return this.svc.getOverseasRegistration(registration.id);
   }
 
   @Get('overseas/registrations/:id')

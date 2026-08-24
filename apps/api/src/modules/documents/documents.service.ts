@@ -30,6 +30,10 @@ export class DocumentsService {
     return this.prisma.document.findUnique({ where: { id }, include: { user: true } });
   }
 
+  async listMine(userId: number, query: any) {
+    return this.list({ ...query, userId });
+  }
+
   async create(data: any) {
     return this.prisma.document.create({ data });
   }

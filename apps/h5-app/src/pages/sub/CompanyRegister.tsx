@@ -1,5 +1,6 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import {
   Building2,
@@ -21,13 +22,16 @@ import {
   Package,
   Star,
   Loader2,
+  RefreshCw,
+  AlertCircle,
 } from 'lucide-react';
 import TopBar from '@/components/layout/TopBar';
 import Card from '@/components/shared/Card';
 import GradientButton from '@/components/shared/GradientButton';
 import StatusBadge from '@/components/shared/StatusBadge';
 import { usePageTitle } from '@/hooks/usePageTitle';
-import { useAppStore } from '@/store';
+import { h5 } from '@/lib/api';
+import { toast } from 'sonner';
 
 /* ─── 4 Steps ─── */
 const STEPS = [
@@ -52,51 +56,18 @@ const INITIAL_AI_MSG: ChatMsg = {
   options: ['投资控股', '跨境电商', '资产保护', '其他'],
 };
 
-const FOLLOWUP_MSGS: Record<string, ChatMsg> = {
-  投资控股: {
-    id: 'm2',
-    role: 'ai',
-    content: '了解，用于投资控股架构。您计划控股的公司位于哪个地区？',
-    options: ['中国香港', '新加坡', '美国', '其他'],
-  },
-  跨境电商: {
-    id: 'm2b',
-    role: 'ai',
-    content: '好的，跨境电商业务。您主要目标销售市场是？',
-    options: ['东南亚', '欧美', '中东', '全球'],
-  },
-  资产保护: {
-    id: 'm2c',
-    role: 'ai',
-    content: '明白，资产保护目的。您是否需要配套银行账户？',
-    options: ['需要', '暂不需要'],
-  },
-  其他: {
-    id: 'm2d',
-    role: 'ai',
-    content: '好的，请简要说明您的业务需求，我将为您推荐最佳方案。',
-  },
-};
-
-const THIRD_MSG: ChatMsg = {
-  id: 'm3',
-  role: 'ai',
-  content:
-    '完美！我已根据您的需求生成初步方案。请确认公司名称（可输入2-3个备选），然后进入下一步上传资料。',
-};
-
 /* ─── Packages ─── */
 const PACKAGES = [
   {
     id: 'basic',
-    name: '基础版',
+    name: '基础方案',
     price: 2999,
     features: ['萨摩亚SPV注册', '公司注册证书', '章程文件', '标准注册地址'],
     color: '#00D4AA',
   },
   {
     id: 'pro',
-    name: '专业版',
+    name: '专业方案',
     price: 5999,
     features: ['基础版全部内容', '首年秘书服务', '银行开户协助', '税务咨询1小时'],
     popular: true,
@@ -104,7 +75,7 @@ const PACKAGES = [
   },
   {
     id: 'elite',
-    name: '旗舰版',
+    name: '旗舰方案',
     price: 9999,
     features: ['专业版全部内容', '全年合规托管', 'AI管家服务', '优先审核通道', '免费年审1次'],
     color: '#A78BFA',
@@ -123,7 +94,7 @@ const UPLOAD_AREAS = [
   {
     id: 'address',
     label: '地址证明',
-    desc: '近3个月内水电账单',
+    desc: '3个月内水电账单',
     icon: ShieldCheck,
     required: true,
   },
@@ -134,16 +105,88 @@ function cn(...classes: (string | undefined | false)[]) {
   return classes.filter(Boolean).join(' ');
 }
 
+/** OverseasRegistration 记录映射成页面渲染需要的形状（跟 useAppStore 的 Company 类型字段兼容） */
+function mapRegistrationToCompany(r: any) {
+  return {
+    id: String(r.id),
+    name: r.companyName,
+    nameCn: r.companyName,
+    nameEn: r.companyName,
+    registrationNumber: r.registrationNumber || undefined,
+    status: r.status === 'completed' || r.status === 'active' ? 'active' : 'pending',
+    jurisdiction: r.jurisdiction?.name || r.jurisdiction?.code,
+  };
+}
+
 export default function CompanyRegister() {
-  usePageTitle('公司注册');
+  const { t, i18n } = useTranslation();
+  usePageTitle(t('company.title'));
   const navigate = useNavigate();
-  const companies = useAppStore((s) => s.companies);
+
+  // 我的海外注册申请（提交流程产生的数据落在 OverseasRegistration 表，
+  // 不是 useAppStore 里那个从未被真正加载过的 Company 表 mock 数据）
+  const [registrations, setRegistrations] = useState<any[]>([]);
+  const [jurisdictionList, setJurisdictionList] = useState<any[]>([]);
+
+  // 获取公司数据
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const fetchCompanyData = useCallback(async (isRefresh = false) => {
+    if (isRefresh) setRefreshing(true);
+    else setLoading(true);
+    setLoadError(null);
+    let errorCount = 0;
+    let totalCalls = 0;
+
+    try {
+      const [myRes, jurisdictionsRes] = await Promise.allSettled([
+        h5.company.myOverseasRegistrations(),
+        h5.company.jurisdictions(),
+      ]);
+      if (myRes.status === 'fulfilled') {
+        totalCalls++;
+        const data: any = (myRes.value as any)?.data || myRes.value;
+        if (Array.isArray(data)) setRegistrations(data);
+        else errorCount++;
+      } else {
+        totalCalls++;
+        errorCount++;
+      }
+      if (jurisdictionsRes.status === 'fulfilled') {
+        totalCalls++;
+        const data: any = jurisdictionsRes.value;
+        if (Array.isArray(data)) setJurisdictionList(data);
+        else errorCount++;
+      } else {
+        totalCalls++;
+        errorCount++;
+      }
+      if (errorCount === totalCalls && totalCalls > 0) {
+        setLoadError('所有数据加载失败');
+      }
+    } catch (err: any) {
+      setLoadError(err?.message || '加载失败');
+      console.error('Failed to fetch company data:', err);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchCompanyData(false);
+  }, [fetchCompanyData]);
+
+  const companies = useMemo(() => registrations.map(mapRegistrationToCompany), [registrations]);
 
   const [step, setStep] = useState(1);
   const [selectedPkg, setSelectedPkg] = useState('');
   const [companyName, setCompanyName] = useState('');
-  const [chatMessages, setChatMessages] = useState<ChatMsg[]>([INITIAL_AI_MSG]);
+  const [chatMessages, setChatMessages] = useState<ChatMsg[]>([]);
   const [chatStep, setChatStep] = useState(0);
+  const [isTyping, setIsTyping] = useState(false);
   const [uploads, setUploads] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
@@ -151,42 +194,119 @@ export default function CompanyRegister() {
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [chatMessages]);
+  }, [chatMessages, isTyping]);
 
-  const handleOptionClick = (option: string) => {
-    setChatMessages((prev) => [...prev, { id: `u${Date.now()}`, role: 'user', content: option }]);
-    setChatStep((prev) => {
-      const next = prev + 1;
-      setTimeout(() => {
-        if (next === 1) {
-          const followup = FOLLOWUP_MSGS[option];
-          if (followup) setChatMessages((p) => [...p, followup]);
-        } else if (next === 2) {
-          setChatMessages((p) => [...p, THIRD_MSG]);
-        }
-      }, 400);
-      return next;
-    });
+  // 注意：initialAiMsg 必须在使用它的 useEffect 之前定义（避免 TDZ 错误）
+  const initialAiMsg = useMemo(() => ({
+    ...INITIAL_AI_MSG,
+    content: t('company.chat.initial', INITIAL_AI_MSG.content),
+    options: INITIAL_AI_MSG.options!.map((opt) =>
+      t(`company.chat.option.${opt}`, opt)
+    ),
+  }), [t]);
+
+  useEffect(() => {
+    if (chatMessages.length === 0) {
+      setChatMessages([initialAiMsg]);
+    }
+  }, [initialAiMsg]);
+
+  const handleOptionClick = async (option: string) => {
+    const userMsg: ChatMsg = { id: `u${Date.now()}`, role: 'user', content: option };
+    setChatMessages((prev) => [...prev, userMsg]);
+    setIsTyping(true);
+
+    try {
+      // agentId='1' 是种子数据里的"太初国链AI注册官"（原来的 'agent_005' 是个不存在的字符串id，
+      // Number('agent_005') = NaN，后端查不到 Agent 会直接报错）
+      const res: any = await h5.ai.chat('1', option);
+      const aiContent = res?.content;
+      if (aiContent) {
+        const aiMsg: ChatMsg = {
+          id: `a${Date.now()}`,
+          role: 'ai',
+          content: aiContent,
+        };
+        setChatMessages((prev) => [...prev, aiMsg]);
+        setChatStep((prev) => prev + 1);
+      } else {
+        toast.error(t('company.chat.aiError', 'AI 暂时无法回复，请稍后重试'));
+      }
+    } catch (err) {
+      console.error('AI chat error:', err);
+      toast.error(t('company.chat.aiError', 'AI 暂时无法回复，请稍后重试'));
+    } finally {
+      setIsTyping(false);
+    }
   };
 
   const handleUpload = (id: string) => {
-    setUploads((prev) => ({ ...prev, [id]: '已选择: document.pdf' }));
+    // 注意：这里仍是前端占位（只记录一个文件名字符串），没有真正调用文件上传接口。
+    // 真实上传依赖 MinIO 对象存储，当前开发环境未配置 MINIO_ACCESS_KEY/SECRET_KEY，
+    // 接了也会直接报错。等 MinIO 配置好后，这里应该改成调用 files 模块的真实上传接口。
+    setUploads((prev) => ({ ...prev, [id]: `${t('company.upload.selected', '已选择')}: document.pdf` }));
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     setIsSubmitting(true);
-    setTimeout(() => {
-      setIsSubmitting(false);
+    try {
+      const payload = {
+        jurisdictionCode: 'samoa_spv',
+        companyName: companyName.trim(),
+        packageType: selectedPkg,
+        chatContext: chatMessages.slice(-10),
+        documents: Object.entries(uploads).map(([id, name]) => ({ id, name })),
+        submittedAt: new Date().toISOString(),
+      };
+      await h5.company.applyOverseas(payload);
+      toast.success(t('company.success.title', '提交成功 ✓'));
       setIsSuccess(true);
-    }, 2000);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      toast.error(t('company.error.submitFailed', '提交失败，请稍后重试'));
+      console.error('Company registration submit failed:', err);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const totalPrice = PACKAGES.find((p) => p.id === selectedPkg)?.price || 0;
 
+  function formatJurisdiction(value?: string) {
+    if (!value) return t('company.samoa', 'Samoa');
+    if (i18n.language === 'en-US' && value.includes('萨摩亚')) return 'Samoa';
+    return value;
+  }
+
+  const steps = useMemo(() => STEPS.map((s) => ({
+    ...s,
+    label: t(`company.step.${s.id}`, s.label),
+  })), [t]);
+
+  const packages = useMemo(() => PACKAGES.map((pkg) => ({
+    ...pkg,
+    name: t(`company.package.${pkg.id}.name`, pkg.name),
+    features: pkg.features.map((f, i) =>
+      t(`company.package.${pkg.id}.feature${i + 1}`, f)
+    ),
+    popular: pkg.popular
+      ? t('company.package.recommended', 'Recommended')
+      : undefined,
+  })), [t]);
+
+  const uploadAreas = useMemo(() => UPLOAD_AREAS.map((area) => ({
+    ...area,
+    label: t(`company.upload.${area.id}.label`, area.label),
+    desc: t(`company.upload.${area.id}.desc`, area.desc),
+    required: area.required
+      ? t('company.upload.required', 'Required')
+      : undefined,
+  })), [t]);
+
   if (isSuccess) {
     return (
       <div className="min-h-screen">
-        <TopBar title="公司注册" showBack />
+        <TopBar title={t('company.title')} showBack />
         <motion.div
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -206,16 +326,14 @@ export default function CompanyRegister() {
             transition={{ delay: 0.3 }}
             className="text-h1 text-text-primary mb-2 text-center"
           >
-            提交成功！
-          </motion.h2>
+            {t('company.success.title', '提交成功 ✓')}</motion.h2>
           <motion.p
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             transition={{ delay: 0.4 }}
             className="text-body-sm text-text-secondary text-center max-w-[300px]"
           >
-            您的公司注册申请已提交，我们将在7-10个工作日内完成审核。AI注册官将持续为您跟进进度。
-          </motion.p>
+            {t('company.success.description', '您的公司注册申请已提交，我们将在7-10个工作日内完成审核。AI注册官将持续为您跟进进度。')}          </motion.p>
           <motion.div
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
@@ -223,11 +341,11 @@ export default function CompanyRegister() {
             className="mt-8 w-full space-y-3"
           >
             <div className="bg-bg-card rounded-xl p-4 border border-white/[0.08] text-center">
-              <p className="text-caption text-text-muted">预计完成时间</p>
-              <p className="text-h3 text-teal mt-1">7-10 个工作日</p>
+              <p className="text-caption text-text-muted">{t('company.estimatedTime')}</p>
+              <p className="text-h3 text-teal mt-1">{t('company.success.workDays', '7-10个工作日')}</p>
             </div>
             <GradientButton onClick={() => navigate('/profile')} className="w-full">
-              返回会员中心
+              {t('company.backToProfile', '返回会员中心')}
             </GradientButton>
           </motion.div>
         </motion.div>
@@ -237,12 +355,12 @@ export default function CompanyRegister() {
 
   return (
     <div className="min-h-screen pb-8">
-      <TopBar title="公司注册" showBack />
+      <TopBar title={t('company.title')} showBack />
       <div className="px-4 pt-4 pb-6 space-y-5">
         {/* ─── Step Progress ─── */}
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
           <div className="flex items-center justify-between relative">
-            {STEPS.map((s, i) => (
+            {steps.map((s, i) => (
               <div key={s.id} className="flex flex-col items-center relative z-10 flex-1">
                 <motion.div
                   className={cn(
@@ -274,7 +392,7 @@ export default function CompanyRegister() {
                 >
                   {s.label}
                 </span>
-                {i < STEPS.length - 1 && (
+                {i < steps.length - 1 && (
                   <div
                     className={cn(
                       'absolute top-[18px] left-[calc(50%+20px)] w-[calc(100%-40px)] h-0.5',
@@ -287,7 +405,7 @@ export default function CompanyRegister() {
           </div>
         </motion.div>
 
-        {/* ═══════════ STEP 1: SELECT PACKAGE ═══════════ */}
+        {/* ══════════ STEP 1: SELECT PACKAGE ══════════ */}
         <AnimatePresence mode="wait">
           {step === 1 && (
             <motion.div
@@ -298,10 +416,10 @@ export default function CompanyRegister() {
             >
               <h2 className="text-h3 text-text-primary mb-3 flex items-center gap-2">
                 <Star size={18} className="text-coral" />
-                选择注册方案
+                {t('company.selectPackage', '选择注册方案')}
               </h2>
               <div className="space-y-3">
-                {PACKAGES.map((pkg, i) => (
+                {packages.map((pkg, i) => (
                   <motion.div
                     key={pkg.id}
                     initial={{ opacity: 0, y: 10 }}
@@ -315,9 +433,9 @@ export default function CompanyRegister() {
                       padding="lg"
                       className="relative overflow-hidden"
                     >
-                      {pkg.popular && (
+                          {pkg.popular && (
                         <div className="absolute top-0 right-0 bg-gradient-to-l from-coral to-orange-500 text-bg-dark text-[9px] font-bold px-3 py-1 rounded-bl-lg">
-                          推荐
+                          {t('company.package.recommended', '推荐')}
                         </div>
                       )}
                       <div className="flex items-start gap-3">
@@ -362,13 +480,13 @@ export default function CompanyRegister() {
                   disabled={!selectedPkg}
                   className="w-full"
                 >
-                  下一步 <ArrowRight size={16} />
+                  {t('company.nextStep', '下一步')}<ArrowRight size={16} />
                 </GradientButton>
               </div>
             </motion.div>
           )}
 
-          {/* ═══════════ STEP 2: AI CHAT FORM ═══════════ */}
+          {/* ══════════ STEP 2: AI CHAT FORM ══════════ */}
           {step === 2 && (
             <motion.div
               key="step2"
@@ -379,7 +497,7 @@ export default function CompanyRegister() {
             >
               <h2 className="text-h3 text-text-primary flex items-center gap-2">
                 <Bot size={18} className="text-accent" />
-                AI智能填单
+                {t('company.aiForm', 'AI智能填单')}
               </h2>
 
               {/* Chat Area */}
@@ -425,6 +543,24 @@ export default function CompanyRegister() {
                     </div>
                   </motion.div>
                 ))}
+                {isTyping && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="flex justify-start"
+                  >
+                    <div className="flex gap-2 max-w-[85%]">
+                      <div className="w-7 h-7 rounded-full bg-gradient-to-br from-coral to-orange-500 flex items-center justify-center shrink-0 mt-0.5">
+                        <Bot size={14} className="text-bg-dark" />
+                      </div>
+                      <div className="rounded-xl px-3.5 py-2.5 bg-bg-elevated text-text-primary rounded-tl-sm flex items-center gap-1.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-text-muted animate-bounce [animation-delay:0ms]" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-text-muted animate-bounce [animation-delay:150ms]" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-text-muted animate-bounce [animation-delay:300ms]" />
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
                 <div ref={chatEndRef} />
               </div>
 
@@ -432,13 +568,13 @@ export default function CompanyRegister() {
               {chatStep >= 2 && (
                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
                   <label className="text-body-sm text-text-secondary mb-1.5 block">
-                    公司名称（首选）
+                    {t('company.companyName', '公司名称（首选）')}
                   </label>
                   <input
                     type="text"
                     value={companyName}
                     onChange={(e) => setCompanyName(e.target.value)}
-                    placeholder="如：TAICHU GLOBAL LTD"
+                    placeholder={t('company.companyNamePlaceholder', '如：TAICHU GLOBAL LTD')}
                     className="w-full h-12 px-4 rounded-xl bg-bg-input border border-white/[0.1] text-text-primary text-body focus:outline-none focus:border-coral/40"
                   />
                 </motion.div>
@@ -446,20 +582,20 @@ export default function CompanyRegister() {
 
               <div className="flex gap-3">
                 <GradientButton variant="ghost" onClick={() => setStep(1)} className="flex-1">
-                  <ArrowLeft size={16} /> 上一步
+                  <ArrowLeft size={16} /> {t('company.prevStep', '上一步')}
                 </GradientButton>
                 <GradientButton
                   onClick={() => chatStep >= 2 && companyName && setStep(3)}
                   disabled={chatStep < 2 || !companyName.trim()}
                   className="flex-1"
                 >
-                  下一步 <ArrowRight size={16} />
+                  {t('company.nextStep', '下一步')}<ArrowRight size={16} />
                 </GradientButton>
               </div>
             </motion.div>
           )}
 
-          {/* ═══════════ STEP 3: DOCUMENT UPLOAD ═══════════ */}
+          {/* ══════════ STEP 3: DOCUMENT UPLOAD ══════════ */}
           {step === 3 && (
             <motion.div
               key="step3"
@@ -469,12 +605,12 @@ export default function CompanyRegister() {
             >
               <h2 className="text-h3 text-text-primary mb-1 flex items-center gap-2">
                 <Upload size={18} className="text-teal" />
-                资料上传
+                {t('company.uploadTitle', '资料上传')}
               </h2>
-              <p className="text-caption text-text-muted mb-3">AI将自动审核您上传的文件</p>
+              <p className="text-caption text-text-muted mb-3">{t('company.uploadDescription', 'AI将自动审核您上传的文件')}</p>
 
               <div className="space-y-3">
-                {UPLOAD_AREAS.map((area, i) => (
+                {uploadAreas.map((area, i) => (
                   <motion.div
                     key={area.id}
                     initial={{ opacity: 0, y: 10 }}
@@ -493,7 +629,7 @@ export default function CompanyRegister() {
                             </h3>
                             {area.required && (
                               <span className="text-[9px] px-1 py-0.5 rounded bg-danger/15 text-danger">
-                                必需
+                                {t('company.upload.required', '必需')}
                               </span>
                             )}
                           </div>
@@ -528,7 +664,7 @@ export default function CompanyRegister() {
                               className="mt-2 w-full h-12 rounded-lg border border-dashed border-white/[0.15] flex items-center justify-center gap-2 text-body-sm text-text-muted hover:border-coral/40 hover:text-coral transition-colors"
                             >
                               <Upload size={16} />
-                              点击上传
+                              {t('company.clickUpload', '点击上传')}
                             </motion.button>
                           )}
                         </div>
@@ -550,20 +686,20 @@ export default function CompanyRegister() {
 
               <div className="flex gap-3 mt-4">
                 <GradientButton variant="ghost" onClick={() => setStep(2)} className="flex-1">
-                  <ArrowLeft size={16} /> 上一步
+                  <ArrowLeft size={16} /> {t('company.prevStep', '上一步')}
                 </GradientButton>
                 <GradientButton
                   onClick={() => setStep(4)}
                   disabled={!uploads['passport'] || !uploads['address']}
                   className="flex-1"
                 >
-                  下一步 <ArrowRight size={16} />
+                  {t('company.nextStep', '下一步')}<ArrowRight size={16} />
                 </GradientButton>
               </div>
             </motion.div>
           )}
 
-          {/* ═══════════ STEP 4: REVIEW & SUBMIT ═══════════ */}
+          {/* ══════════ STEP 4: REVIEW & SUBMIT ══════════ */}
           {step === 4 && (
             <motion.div
               key="step4"
@@ -573,34 +709,33 @@ export default function CompanyRegister() {
             >
               <h2 className="text-h3 text-text-primary mb-3 flex items-center gap-2">
                 <CheckCircle size={18} className="text-teal" />
-                确认提交
+                {t('company.confirmSubmit', '确认提交')}
               </h2>
 
               <Card variant="featured" padding="lg" className="space-y-4">
                 <div>
-                  <p className="text-caption text-text-muted">选择方案</p>
+                  <p className="text-caption text-text-muted">{t('company.review.selectedPackage', '选择方案')}</p>
                   <p className="text-body font-medium text-text-primary">
-                    {PACKAGES.find((p) => p.id === selectedPkg)?.name} — ¥
-                    {totalPrice.toLocaleString()}
+                    {packages.find((p) => p.id === selectedPkg)?.name} · ¥{totalPrice.toLocaleString()}
                   </p>
                 </div>
                 <div className="border-t border-white/[0.06] pt-3">
-                  <p className="text-caption text-text-muted">公司名称</p>
+                  <p className="text-caption text-text-muted">{t('company.review.companyName', '公司名称')}</p>
                   <p className="text-body font-medium text-text-primary">{companyName}</p>
                 </div>
                 <div className="border-t border-white/[0.06] pt-3">
-                  <p className="text-caption text-text-muted">注册地区</p>
-                  <p className="text-body font-medium text-text-primary">萨摩亚</p>
+                  <p className="text-caption text-text-muted">{t('company.review.jurisdiction', '注册地区')}</p>
+                  <p className="text-body font-medium text-text-primary">{t('company.samoa', '萨摩亚')}</p>
                 </div>
                 <div className="border-t border-white/[0.06] pt-3">
-                  <p className="text-caption text-text-muted">上传资料</p>
+                  <p className="text-caption text-text-muted">{t('company.review.uploadedDocs', '上传资料')}</p>
                   <div className="flex flex-wrap gap-2 mt-1">
                     {Object.keys(uploads).map((k) => (
                       <span
                         key={k}
                         className="text-[10px] px-2 py-1 rounded-full bg-teal/15 text-teal"
                       >
-                        {UPLOAD_AREAS.find((a) => a.id === k)?.label} ✓
+                        {uploadAreas.find((a) => a.id === k)?.label} ✓
                       </span>
                     ))}
                   </div>
@@ -610,14 +745,17 @@ export default function CompanyRegister() {
                 <div className="bg-bg-card rounded-lg p-3 border border-white/[0.06]">
                   <div className="flex items-center gap-2 mb-2">
                     <Clock size={14} className="text-coral" />
-                    <span className="text-body-sm text-text-primary">预计时间线</span>
+                    <span className="text-body-sm text-text-primary">{t('company.review.estimatedTime', '预计时间')}</span>
                   </div>
                   <div className="space-y-2">
-                    {['资料审核: 1-2工作日', '政府审批: 5-7工作日', '证书发放: 1工作日'].map(
-                      (t, i) => (
+                    {[
+                      t('company.timeline.docReview', '资料审核: 1-2工作日'),
+                      t('company.timeline.govApproval', '政府审批: 5-7工作日'),
+                      t('company.timeline.certificate', '证书发放: 1工作日'),
+                    ].map((item, i) => (
                         <div key={i} className="flex items-center gap-2">
                           <div className="w-1.5 h-1.5 rounded-full bg-coral" />
-                          <span className="text-caption text-text-secondary">{t}</span>
+                          <span className="text-caption text-text-secondary">{item}</span>
                         </div>
                       )
                     )}
@@ -625,7 +763,7 @@ export default function CompanyRegister() {
                 </div>
 
                 <div className="flex items-center justify-between pt-2">
-                  <span className="text-body text-text-muted">合计费用</span>
+                  <span className="text-body text-text-muted">{t('company.review.totalFee', '合计费用')}</span>
                   <span className="font-display text-h2 text-gradient-kpi">
                     ¥{totalPrice.toLocaleString()}
                   </span>
@@ -634,16 +772,16 @@ export default function CompanyRegister() {
 
               <div className="flex gap-3 mt-4">
                 <GradientButton variant="ghost" onClick={() => setStep(3)} className="flex-1">
-                  <ArrowLeft size={16} /> 上一步
+                  <ArrowLeft size={16} /> {t('company.prevStep', '上一步')}
                 </GradientButton>
                 <GradientButton onClick={handleSubmit} disabled={isSubmitting} className="flex-1">
                   {isSubmitting ? (
                     <span className="flex items-center gap-2">
-                      <Loader2 size={16} className="animate-spin" /> 提交中...
+                      <Loader2 size={16} className="animate-spin" /> {t('company.submitting', '提交中...')}
                     </span>
                   ) : (
                     <span className="flex items-center gap-2">
-                      <CheckCircle size={16} /> 提交注册
+                      <CheckCircle size={16} /> {t('company.submitRegistration', '提交注册')}
                     </span>
                   )}
                 </GradientButton>
@@ -652,7 +790,7 @@ export default function CompanyRegister() {
           )}
         </AnimatePresence>
 
-        {/* ═══════════ MY COMPANIES (always visible) ═══════════ */}
+        {/* ══════════ MY COMPANIES (always visible) ══════════ */}
         <motion.section
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -660,7 +798,7 @@ export default function CompanyRegister() {
         >
           <h2 className="text-h3 text-text-primary mb-3 flex items-center gap-2">
             <Building2 size={18} className="text-coral" />
-            我的公司 ({companies.length})
+            {t('company.myCompanies', '我的公司')} ({companies.length})
           </h2>
           <div className="space-y-2.5">
             {companies.map((company, i) => (
@@ -681,7 +819,7 @@ export default function CompanyRegister() {
                           {company.name}
                         </h3>
                         <p className="text-caption text-text-muted">
-                          {company.jurisdiction} · {company.registrationNumber}
+                          {formatJurisdiction(company.jurisdiction)} · {company.registrationNumber}
                         </p>
                       </div>
                     </div>
@@ -689,7 +827,7 @@ export default function CompanyRegister() {
                       status={company.status === 'active' ? 'success' : 'warning'}
                       size="sm"
                     >
-                      {company.status === 'active' ? '运营中' : '处理中'}
+                      {company.status === 'active' ? t('company.status.active', '运营中') : t('company.status.pending', '处理中')}
                     </StatusBadge>
                   </div>
                 </Card>

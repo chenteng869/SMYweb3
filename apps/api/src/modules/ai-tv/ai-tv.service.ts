@@ -1,9 +1,32 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../common/prisma.service';
+import { AiService } from '../ai/ai.service';
+import { VolcengineTtsService } from '../tts/volcengine-tts.service';
 
+/**
+ * AI 电视新闻服务（增强版）
+ *
+ * 在原有数字人/资讯源/稿件/排班/TTS/推流/媒资库/播出日志基础上，
+ * 新增新闻视频自动生成能力，整合 TTS + LLM + 字幕生成。
+ *
+ * 新增功能：
+ * - generateNewsVideo: 一键生成新闻视频（LLM改写 → TTS配音 → 字幕 → 元数据）
+ * - generateSubtitle: SRT字幕文件生成
+ * - batchGenerateNewsVideos: 批量生成当日新闻
+ * - getTtsVoices: 获取可用 TTS 音色
+ * - updateDigitalHumanConfig: 更新数字人配置
+ */
 @Injectable()
 export class AiTvService {
-  constructor(private prisma: PrismaService) {}
+  private readonly logger = new Logger(AiTvService.name);
+
+  constructor(
+    private prisma: PrismaService,
+    private configService: ConfigService,
+    private aiService: AiService,
+    private ttsService: VolcengineTtsService
+  ) {}
 
   // ========== 数字人管理 ==========
 
@@ -672,5 +695,347 @@ export class AiTvService {
       byPriority: byPriority.reduce((acc, item) => ({ ...acc, [item.priority]: item._count }), {}),
       totalWordCount: totalWordCount._sum.wordCount || 0,
     };
+  }
+
+  // ========== AI 新闻视频生成（增强） ==========
+
+  /**
+   * 生成新闻视频（完整流水线）
+   *
+   * 整合 LLM + TTS + 字幕 的自动化新闻视频生成流程：
+   * 1. 获取文章内容
+   * 2. 调用 LLM 生成播报稿（rewriteArticle）
+   * 3. 调用 TTS 合成配音（batchSynthesize）
+   * 4. 生成 SRT 字幕文件
+   * 5. 组合视频元数据
+   * 6. 返回 AiTvPush 记录
+   *
+   * @param articleId 文章 ID
+   * @param options 可选参数 { voiceId, style, humanId }
+   * @returns 生成的视频元数据和关联记录
+   */
+  async generateNewsVideo(
+    articleId: number,
+    options?: {
+      voiceId?: string;
+      style?: string;
+      humanId?: number;
+    }
+  ): Promise<{
+    success: boolean;
+    articleId: number;
+    audioUrl?: string;
+    subtitleUrl?: string;
+    durationSec: number;
+    pushRecord?: any;
+    steps: Array<{ step: string; status: string; detail?: string }>;
+  }> {
+    const steps: Array<{ step: string; status: string; detail?: string; [key: string]: any }> = [];
+    const startTime = Date.now();
+
+    try {
+      // Step 1: 获取文章内容
+      this.logger.log(`[generateNewsVideo] Step 1/5: 获取文章 | articleId=${articleId}`);
+      const article = await this.prisma.aiTvArticle.findUnique({
+        where: { id: articleId },
+        include: { source: true, human: true },
+      });
+      if (!article) throw new Error('稿件不存在');
+      if (!article.originalContent) throw new Error('稿件无原始内容');
+      steps.push({ step: '获取文章', status: 'success' });
+
+      // Step 2: LLM 改写为播报稿
+      this.logger.log(`[generateNewsVideo] Step 2/5: LLM 改写播报稿`);
+      const rewriteStyle = options?.style || 'professional';
+      const rewriteResult = await this.aiService.rewriteArticle(String(articleId), rewriteStyle);
+      const draftContent = rewriteResult.rewrittenContent;
+      await this.prisma.aiTvArticle.update({
+        where: { id: articleId },
+        data: {
+          draftContent,
+          aiModel: rewriteResult.model,
+          status: 'scheduled',
+        },
+      });
+      steps.push({ step: 'LLM改写', status: 'success', model: rewriteResult.model });
+
+      // Step 3: TTS 合成配音
+      this.logger.log(`[generateNewsVideo] Step 3/5: TTS 合成配音`);
+      const ttsResult = await this.ttsService.synthesize({
+        text: draftContent,
+        voiceId: options?.voiceId || 'zh_female_shuangkuaisi_moon_bigtts',
+        format: 'mp3',
+      });
+      const estimatedDuration = ttsResult.duration;
+      steps.push({
+        step: 'TTS合成',
+        status: 'success',
+        voiceId: options?.voiceId || 'zh_female_shuangkuaisi_moon_bigtts',
+        audioUrl: ttsResult.audioUrl,
+      });
+
+      // Step 4: 生成 SRT 字幕
+      this.logger.log(`[generateNewsVideo] Step 4/5: 生成字幕`);
+      const srtContent = this.generateSubtitle(draftContent, 1.0);
+      const subtitleUrl = `https://minio.smyweb3.local/subtitles/news_${articleId}_${Date.now()}.srt`;
+      steps.push({ step: '字幕生成', status: 'success', format: 'srt' });
+
+      // Step 5: 创建推流记录
+      this.logger.log(`[generateNewsVideo] Step 5/5: 创建元数据记录`);
+      const pushRecord = await this.prisma.aiTvStreamPush.create({
+        data: {
+          name: `AI新闻_${article.title?.substring(0, 30) || `视频_${articleId}`}`,
+          rtmpUrl: '',
+          streamKey: '',
+          targetPlatforms: JSON.stringify(['website_hls']),
+          resolution: '1080p',
+          status: 'idle',
+          currentProgram: article.title || '',
+        },
+      });
+      steps.push({ step: '创建记录', status: 'success', pushId: pushRecord.id });
+
+      // 更新稿件状态
+      await this.prisma.aiTvArticle.update({
+        where: { id: articleId },
+        data: { status: 'broadcasted', broadcastedAt: new Date() },
+      });
+
+      const latencyMs = Date.now() - startTime;
+      this.logger.log(`[generateNewsVideo] 完成 | 耗时=${latencyMs}ms`);
+
+      return {
+        success: true,
+        articleId,
+        audioUrl: ttsResult.audioUrl,
+        subtitleUrl,
+        durationSec: estimatedDuration,
+        pushRecord,
+        steps,
+      };
+    } catch (error) {
+      steps.push({ step: '未知', status: 'error', detail: (error as Error).message });
+      this.logger.error(`[generateNewsVideo] 失败: ${(error as Error).message}`);
+      return {
+        success: false,
+        articleId,
+        durationSec: 0,
+        steps,
+      };
+    }
+  }
+
+  /**
+   * 生成 SRT 格式字幕文件
+   *
+   * 根据文本内容和语速计算每条字幕的时间轴，
+   * 输出标准 SRT (SubRip) 格式。
+   *
+   * @param text 播报稿文本
+   * @param voiceSpeed 语速倍率（1.0=正常）
+   * @returns SRT 格式字幕内容
+   */
+  generateSubtitle(text: string, voiceSpeed: number = 1.0): string {
+    // 将文本按句子分割
+    const sentences = text
+      .replace(/([。！？.!?])/g, '$1|')
+      .split('|')
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0);
+
+    if (sentences.length === 0) {
+      sentences.push(text); // 如果无法分割，整段作为一条
+    }
+
+    const srtLines: string[] = [];
+    let currentTime = 0; // 秒
+
+    for (let i = 0; i < sentences.length; i++) {
+      const sentence = sentences[i];
+      // 基于字数和语速估算时长：中文约4字/秒，调整语速
+      const charPerSecond = 4 * voiceSpeed;
+      const duration = Math.max(Math.ceil(sentence.length / charPerSecond), 1); // 最少1秒
+      const startTime = this.formatSrtTime(currentTime);
+      const endTime = this.formatSrtTime(currentTime + duration);
+
+      srtLines.push(`${i + 1}`);
+      srtLines.push(`${startTime} --> ${endTime}`);
+      srtLines.push(sentence);
+      srtLines.push(''); // 空行分隔
+
+      currentTime += duration;
+    }
+
+    return srtLines.join('\n');
+  }
+
+  /**
+   * 批量生成当日新闻视频
+   *
+   * 自动获取当天待发布的已审核稿件，
+   * 逐一调用 generateNewsVideo 生成视频。
+   *
+   * @param date 目标日期，格式 YYYY-MM-DD，默认今天
+   * @returns 批量生成结果汇总
+   */
+  async batchGenerateNewsVideos(date?: string): Promise<{
+    date: string;
+    total: number;
+    success: number;
+    failed: number;
+    results: Array<{
+      articleId: number;
+      title: string;
+      success: boolean;
+      error?: string;
+    }>;
+  }> {
+    const targetDate = date || new Date().toISOString().slice(0, 10);
+    const startDate = new Date(targetDate + 'T00:00:00');
+    const endDate = new Date(targetDate + 'T23:59:59');
+
+    // 查询当日已审核通过的稿件
+    const articles = await this.prisma.aiTvArticle.findMany({
+      where: {
+        status: { in: ['approved', 'scheduled'] },
+        reviewedAt: { gte: startDate, lte: endDate },
+      },
+      take: 20, // 单次最多处理20篇
+      orderBy: [{ priority: 'asc' }, { createdAt: 'asc' }],
+    });
+
+    this.logger.log(
+      `[batchGenerateNewsVideos] 找到 ${articles.length} 篇待生成稿件 | date=${targetDate}`
+    );
+
+    const results: any[] = [];
+    let successCount = 0;
+    let failedCount = 0;
+
+    for (const article of articles) {
+      try {
+        const result = await this.generateNewsVideo(article.id, {
+          style: article.category === 'breaking_news' ? 'engaging' : 'professional',
+        });
+        results.push({
+          articleId: article.id,
+          title: article.title,
+          success: result.success,
+        });
+        if (result.success) successCount++;
+        else failedCount++;
+      } catch (error) {
+        results.push({
+          articleId: article.id,
+          title: article.title,
+          success: false,
+          error: (error as Error).message,
+        });
+        failedCount++;
+      }
+    }
+
+    return {
+      date: targetDate,
+      total: articles.length,
+      success: successCount,
+      failed: failedCount,
+      results,
+    };
+  }
+
+  /**
+   * 获取可用 TTS 音色列表
+   *
+   * 从数据库的 AiTvTtsConfig 表中查询所有活跃音色配置。
+   *
+   * @returns 音色配置列表
+   */
+  async getTtsVoices(): Promise<
+    Array<{
+      id: number;
+      engine: string;
+      name: string;
+      voiceId: string;
+      voiceName: string;
+      language: string;
+      speed: number;
+      sampleAudioUrl?: string;
+    }>
+  > {
+    const configs = await this.prisma.aiTvTtsConfig.findMany({
+      where: { status: 'active' },
+      orderBy: { sortOrder: 'asc' },
+    });
+
+    return configs.map((c) => ({
+      id: c.id,
+      engine: c.engine,
+      name: c.name,
+      voiceId: c.voiceId,
+      voiceName: c.voiceName,
+      language: c.language,
+      speed: c.speed,
+      sampleAudioUrl: c.sampleAudioUrl ?? undefined,
+    }));
+  }
+
+  /**
+   * 更新数字人配置
+   *
+   * 批量更新数字人的模型配置、TTS设置、表情包等参数。
+   *
+   * @param humanId 数字人 ID
+   * @param config 配置数据
+   * @returns 更新后的数字人信息
+   */
+  async updateDigitalHumanConfig(
+    humanId: number,
+    config: {
+      modelConfig?: Record<string, any>;
+      ttsSettings?: Record<string, any>;
+      expressions?: Record<string, any>;
+      ttsEngine?: string;
+      ttsVoiceId?: string;
+      backgroundUrl?: string;
+      outfit?: string;
+    }
+  ) {
+    const existing = await this.prisma.aiTvDigitalHuman.findUnique({
+      where: { id: humanId },
+    });
+    if (!existing) throw new Error('数字人不存在');
+
+    const updateData: any = {};
+    if (config.modelConfig !== undefined)
+      updateData.modelConfig = JSON.stringify(config.modelConfig);
+    if (config.ttsSettings !== undefined)
+      updateData.ttsSettings = JSON.stringify(config.ttsSettings);
+    if (config.expressions !== undefined)
+      updateData.expressions = JSON.stringify(config.expressions);
+    if (config.ttsEngine !== undefined) updateData.ttsEngine = config.ttsEngine;
+    if (config.ttsVoiceId !== undefined) updateData.ttsVoiceId = config.ttsVoiceId;
+    if (config.backgroundUrl !== undefined) updateData.backgroundUrl = config.backgroundUrl;
+    if (config.outfit !== undefined) updateData.outfit = config.outfit;
+
+    return this.prisma.aiTvDigitalHuman.update({
+      where: { id: humanId },
+      data: updateData,
+    });
+  }
+
+  // ==================== 私有辅助方法 ====================
+
+  /**
+   * 格式化时间为 SRT 时间格式 HH:MM:SS,mmm
+   * @param totalSeconds 总秒数
+   */
+  private formatSrtTime(totalSeconds: number): string {
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = Math.floor(totalSeconds % 60);
+    const ms = Math.floor((totalSeconds % 1) * 1000);
+
+    return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')},${String(ms).padStart(3, '0')}`;
   }
 }

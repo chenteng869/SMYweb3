@@ -1,8 +1,9 @@
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Bell, Settings } from 'lucide-react';
+import { ArrowLeft, Bell, Settings, Globe } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store';
+import LanguageSwitcher from './LanguageSwitcher';
 
 export interface TopBarProps {
   title: string;
@@ -73,7 +74,8 @@ export default function TopBar({
       </div>
 
       {/* Right */}
-      <div className="flex items-center justify-end gap-1 w-20">
+      <div className="flex items-center justify-end gap-0.5 w-20">
+        <LanguageSwitcher compact />
         {rightAction || (
           <>
             <motion.button

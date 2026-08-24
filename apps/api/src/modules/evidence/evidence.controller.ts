@@ -23,7 +23,12 @@ export class EvidenceController {
   @Post('create')
   @ApiOperation({ summary: '创建区块链存证' })
   async createEvidence(@Body() dto: CreateEvidenceDto, @CurrentUser('userId') userId: number) {
-    const result = await this.evidenceService.createEvidence(dto.fileId, dto.didId, userId);
+    const result = await this.evidenceService.createEvidence(
+      dto.fileId,
+      dto.didId,
+      userId,
+      dto.evidenceType
+    );
     return { success: true, data: result };
   }
 
@@ -34,15 +39,26 @@ export class EvidenceController {
   @Post(':id/verify')
   @ApiOperation({ summary: '验证存证有效性' })
   async verifyEvidence(@Param('id', ParseIntPipe) evidenceId: number) {
-    const result = await this.evidenceService.verifyEvidence(evidenceId);
+    const result = await this.evidenceService.verifyEvidenceById(evidenceId);
     return { success: true, data: result };
+  }
+
+  /**
+   * 下载存证证书（Markdown 格式）
+   */
+  @UseGuards(JwtAuthGuard)
+  @Get(':id/certificate')
+  @ApiOperation({ summary: '下载存证证书', description: '生成区块链存证的Markdown格式证明文件' })
+  async downloadCertificate(@Param('id', ParseIntPipe) evidenceId: number) {
+    const certificate = await this.evidenceService.generateCertificate(evidenceId);
+    return { success: true, data: certificate };
   }
 
   /**
    * 分页查询存证列表（支持多条件筛选）
    */
   @UseGuards(JwtAuthGuard)
-  @Get()
+  @Get('list')
   @ApiOperation({ summary: '查询存证列表' })
   async listEvidences(@Query() query: QueryEvidenceDto, @CurrentUser('userId') userId: number) {
     // 如果指定了 fileId，按文件查询
@@ -71,8 +87,7 @@ export class EvidenceController {
   @Get(':id')
   @ApiOperation({ summary: '获取存证详情' })
   async getEvidenceDetail(@Param('id', ParseIntPipe) id: number) {
-    const evidence = await this.evidenceService.getEvidenceByTxHash(''); // 占位，实际应按 ID 查询
-    // 直接通过 prisma 按 ID 查询（service 未提供按 ID 方法，此处直接返回）
+    const evidence = await this.evidenceService.getEvidenceDetail(id);
     return { success: true, data: evidence };
   }
 
@@ -91,7 +106,8 @@ export class EvidenceController {
 
     let verificationResult = null;
     try {
-      verificationResult = await this.evidenceService.verifyEvidence((evidence as any).id);
+      // 通过 evidence 记录的 isVerified 字段判断验证状态
+      verificationResult = { isValid: evidence?.isVerified ?? false };
     } catch {
       // 验证失败时不阻断页面展示
     }

@@ -23,7 +23,7 @@ export class MediaController {
     private audit: AuditService
   ) {}
 
-  @Get()
+  @Get('list')
   @ApiOperation({ summary: '媒体发文列表' })
   list(@Query() q: any) {
     return this.svc.list(q);
@@ -33,6 +33,19 @@ export class MediaController {
   @ApiOperation({ summary: '媒体统计' })
   stats() {
     return this.svc.stats();
+  }
+
+  // 注意：platforms / analytics 必须声明在 :id 之前，否则会被 :id 的 ParseIntPipe 拦截报错
+  @Get('platforms')
+  @ApiOperation({ summary: '已使用平台目录' })
+  platforms() {
+    return this.svc.platforms();
+  }
+
+  @Get('analytics')
+  @ApiOperation({ summary: '数据分析' })
+  analytics(@Query() q: any) {
+    return this.svc.analytics(q);
   }
 
   @Get(':id')
@@ -46,6 +59,14 @@ export class MediaController {
   async create(@Body() body: any, @Req() req: any, @CurrentUser() user: any) {
     const r = await this.svc.create(body);
     await this.audit.log(req, user.id, 'create_media', 'media', String(r.id), body);
+    return r;
+  }
+
+  @Post('publish')
+  @ApiOperation({ summary: '发布媒体内容' })
+  async publish(@Body() body: any, @Req() req: any, @CurrentUser() user: any) {
+    const r = await this.svc.publish(body);
+    await this.audit.log(req, user.id, 'publish_media', 'media', String(r.id), body);
     return r;
   }
 

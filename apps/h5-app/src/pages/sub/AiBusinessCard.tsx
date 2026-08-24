@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -26,8 +26,13 @@ import {
   FileText,
   Wand2,
   MessageSquare,
+  RefreshCw,
+  Loader2,
+  AlertCircle,
 } from 'lucide-react';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { useTranslation } from 'react-i18next';
+import { h5 } from '@/lib/api';
 
 function cn(...classes: (string | undefined | false | null)[]) {
   return classes.filter(Boolean).join(' ');
@@ -45,7 +50,7 @@ interface BizCard {
   exchangedAt: string;
 }
 
-const MY_CARD = {
+const FALLBACK_MY_CARD = {
   name: '陈董',
   title: '跨境出海顾问',
   company: '太初国际（萨摩亚）有限公司',
@@ -55,7 +60,7 @@ const MY_CARD = {
   stats: { views: 128, favorites: 23, exchanges: 15 },
 };
 
-const CARD_COLLECTION: BizCard[] = [
+const FALLBACK_CARD_COLLECTION: BizCard[] = [
   {
     id: '1',
     name: '李明',
@@ -112,23 +117,24 @@ const CARD_COLLECTION: BizCard[] = [
   },
 ];
 
-const INDUSTRIES = ['全部', '物流', '支付', '法务', 'AI', '税务', '广告'];
+const INDUSTRIES = ['all', 'logistics', 'payment', 'legal', 'ai', 'tax', 'advertising'] as const;
 
 const AI_STYLES = [
-  { id: 'tech', label: '科技商务', desc: '专业、前沿' },
-  { id: 'minimal', label: '极简优雅', desc: '简约、高端' },
-  { id: 'fresh', label: '清新活力', desc: '亲和、创新' },
-  { id: 'luxury', label: '奢华尊享', desc: '尊贵、独特' },
+  { id: 'tech', labelKey: 'card.styleTech', descKey: 'card.styleTechDesc' },
+  { id: 'minimal', labelKey: 'card.styleMinimal', descKey: 'card.styleMinimalDesc' },
+  { id: 'fresh', labelKey: 'card.styleFresh', descKey: 'card.styleFreshDesc' },
+  { id: 'luxury', labelKey: 'card.styleLuxury', descKey: 'card.styleLuxuryDesc' },
 ];
 
 // ─── Component ────────────────────────────────────────────
 
 export default function AiBusinessCard() {
   usePageTitle(undefined, '/ai-business-card');
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedIndustry, setSelectedIndustry] = useState('全部');
+  const [selectedIndustry, setSelectedIndustry] = useState<string>('all');
   const [showQrModal, setShowQrModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [aiForm, setAiForm] = useState({
@@ -141,33 +147,112 @@ export default function AiBusinessCard() {
   const [aiStyle, setAiStyle] = useState('tech');
   const [aiGenerating, setAiGenerating] = useState(false);
   const [aiResult, setAiResult] = useState<string | null>(null);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [aiCardData, setAiCardData] = useState<{
+    slogan: string;
+    bio: string;
+    skills: string[];
+    achievements: string[];
+  } | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const tabs = ['我的名片', '名片夹', 'AI生成'];
+  // API data state
+  const [myCardData, setMyCardData] = useState<any>(null);
+  const [cardCollectionData, setCardCollectionData] = useState<any[] | null>(null);
 
-  const filteredCards = CARD_COLLECTION.filter((c) => {
+  // Load card data from API
+  useEffect(() => {
+    h5.card.my()
+      .then((data: any) => setMyCardData(data))
+      .catch(() => setMyCardData(null));
+
+    h5.card.collection()
+      .then((data: any) => {
+        const rows = Array.isArray(data) ? data : data?.data;
+        setCardCollectionData(Array.isArray(rows) ? rows : []);
+      })
+      .catch(() => setCardCollectionData([]));
+  }, []);
+
+  // Use API data or fallback to mock data
+  const myCard = myCardData || FALLBACK_MY_CARD;
+  const cardCollection = cardCollectionData ?? [];
+
+  // i18n mapped constants
+  const tabs = useMemo(() => [
+    t('card.tabMy', '我的名片'),
+    t('card.tabCollection', '名片夹'),
+    t('card.tabAiGen', 'AI生成'),
+  ], [t]);
+
+  const industries = useMemo(() =>
+    INDUSTRIES.map(key => ({
+      key,
+      label: t(`card.industry${key.charAt(0).toUpperCase() + key.slice(1)}`, key === 'all' ? '全部' : key === 'logistics' ? '物流' : key === 'payment' ? '支付' : key === 'legal' ? '法务' : key === 'ai' ? 'AI' : key === 'tax' ? '税务' : '广告'),
+    })),
+  [t]);
+
+  const aiStyles = useMemo(() =>
+    AI_STYLES.map(style => ({
+      ...style,
+      label: t(style.labelKey, ''),
+      desc: t(style.descKey, ''),
+    })),
+  [t]);
+
+  const filteredCards = cardCollection.filter((c) => {
     const matchSearch =
       !searchQuery ||
       c.name.includes(searchQuery) ||
       c.company.includes(searchQuery) ||
       c.title.includes(searchQuery);
-    const matchIndustry = selectedIndustry === '全部' || c.industry === selectedIndustry;
+    const matchIndustry = selectedIndustry === 'all' || c.industry === industries.find(ind => ind.key === selectedIndustry)?.label;
     return matchSearch && matchIndustry;
   });
 
-  function handleAiGenerate() {
+  async function handleAiGenerate() {
     if (!aiForm.name) return;
     setAiGenerating(true);
-    setTimeout(() => {
-      const styleMap: Record<string, string> = {
-        tech: `用科技赋能商业，以创新驱动增长。专注${aiForm.industry || '跨境'}领域，为您提供智能化解决方案。`,
-        minimal: `简而不凡，精于细节。${aiForm.skills || '专业服务'}，让每一次合作都值得信赖。`,
-        fresh: `满怀热情，勇于创新。致力于打造${aiForm.industry || '行业'}新标杆，与您共同成长。`,
-        luxury: `臻选品质，尊享服务。${aiForm.skills || '顶级资源'}，成就非凡商业格局。`,
-      };
-      setAiResult(styleMap[aiStyle] || styleMap.tech);
+    setAiError(null);
+    setAiResult(null);
+    setAiCardData(null);
+
+    const prompt = `请根据以下信息为用户生成一张专业的商务电子名片文案：
+- 姓名: ${aiForm.name}
+- 职位: ${aiForm.title || '未填写'}
+- 公司: ${aiForm.company || '未填写'}
+- 行业: ${aiForm.industry || '未填写'}
+- 擅长: ${aiForm.skills || '未填写'}
+- 风格偏好: ${aiStyle} (tech/minimal/fresh/luxury)
+
+请输出JSON格式（不要包含其他文字）：
+{"slogan":"一句话定位","bio":"个人简介(50字内)","skills":["技能1","技能2","技能3"],"achievements":["成就1","成就2"]}`;
+
+    try {
+      const res: any = await h5.ai.chat('agent_001', prompt);
+      const text = typeof res === 'string' ? res : (res?.data?.content || res?.content || JSON.stringify(res));
+
+      // 尝试解析 JSON
+      const jsonMatch = text.match(/\{[\s\S]*"slogan"[\s\S]*\}/);
+      if (jsonMatch) {
+        const parsed = JSON.parse(jsonMatch[0]);
+        setAiCardData({
+          slogan: parsed.slogan || '',
+          bio: parsed.bio || '',
+          skills: Array.isArray(parsed.skills) ? parsed.skills : [],
+          achievements: Array.isArray(parsed.achievements) ? parsed.achievements : [],
+        });
+        setAiResult(parsed.bio || parsed.slogan || text);
+      } else {
+        // AI 返回的不是 JSON 格式，直接使用文本
+        setAiResult(text);
+      }
+    } catch (err: any) {
+      const errMsg = err?.response?.data?.message || err?.message || '网络请求失败，请检查网络连接';
+      setAiError(errMsg);
+    } finally {
       setAiGenerating(false);
-    }, 2000);
+    }
   }
 
   function copyToClipboard(text: string) {
@@ -188,7 +273,7 @@ export default function AiBusinessCard() {
             <ArrowLeft size={20} className="text-text-secondary" />
           </button>
           <h1 className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <span className="text-h3 font-semibold">AI智能名片</span>
+            <span className="text-h3 font-semibold">{t('card.aiSmartCard', 'AI智能名片')}</span>
           </h1>
           <button
             onClick={() => setShowShareModal(true)}
@@ -259,20 +344,20 @@ export default function AiBusinessCard() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <h2 className="text-xl font-bold">{MY_CARD.name}</h2>
+                    <h2 className="text-xl font-bold">{myCard.name}</h2>
                     <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-coral/15">
                       <Shield size={10} className="text-coral" />
-                      <span className="text-[10px] text-coral font-medium">SPV认证</span>
+                      <span className="text-[10px] text-coral font-medium">{t('card.spvVerified', 'SPV认证')}</span>
                     </div>
                   </div>
-                  <p className="text-sm text-coral mt-1">{MY_CARD.title}</p>
-                  <p className="text-xs text-text-muted mt-1">{MY_CARD.company}</p>
+                  <p className="text-sm text-coral mt-1">{myCard.title}</p>
+                  <p className="text-xs text-text-muted mt-1">{myCard.company}</p>
                   <div className="mt-3 space-y-1">
                     <div className="flex items-center gap-2 text-[11px] text-text-secondary">
-                      <Phone size={11} /> {MY_CARD.phone}
+                      <Phone size={11} /> {myCard.phone}
                     </div>
                     <div className="flex items-center gap-2 text-[11px] text-text-secondary">
-                      <Mail size={11} /> {MY_CARD.email}
+                      <Mail size={11} /> {myCard.email}
                     </div>
                   </div>
                 </div>
@@ -287,9 +372,9 @@ export default function AiBusinessCard() {
               className="grid grid-cols-3 gap-3"
             >
               {[
-                { icon: Eye2, label: '被查看', value: MY_CARD.stats.views },
-                { icon: Star, label: '被收藏', value: MY_CARD.stats.favorites },
-                { icon: Users, label: '已交换', value: MY_CARD.stats.exchanges },
+                { icon: Eye2, label: t('card.viewed', '被查看'), value: myCard.stats.views },
+                { icon: Star, label: t('card.favorited', '被收藏'), value: myCard.stats.favorites },
+                { icon: Users, label: t('card.exchanged', '已交换'), value: myCard.stats.exchanges },
               ].map((s, i) => (
                 <div
                   key={i}
@@ -310,9 +395,9 @@ export default function AiBusinessCard() {
               className="flex gap-3"
             >
               {[
-                { icon: Edit3, label: '编辑' },
-                { icon: Share2, label: '分享', action: () => setShowShareModal(true) },
-                { icon: Download, label: '保存' },
+                { icon: Edit3, label: t('common.edit') },
+                { icon: Share2, label: t('common.share'), action: () => setShowShareModal(true) },
+                { icon: Download, label: t('common.save') },
               ].map((btn, i) => (
                 <button
                   key={i}
@@ -332,20 +417,20 @@ export default function AiBusinessCard() {
               transition={{ delay: 0.4 }}
               className="bg-bg-card rounded-xl p-4 border border-white/[0.06]"
             >
-              <h3 className="text-body-sm font-semibold mb-3">快捷分享</h3>
+              <h3 className="text-body-sm font-semibold mb-3">{t('card.quickShare', '快捷分享')}</h3>
               <div className="grid grid-cols-4 gap-3">
                 {[
-                  { icon: MessageSquare, label: '微信', color: '#34D399' },
+                  { icon: MessageSquare, label: t('card.shareWechat', '微信'), color: '#34D399' },
                   {
                     icon: QrCode,
-                    label: '二维码',
+                    label: t('card.shareQrcode', '二维码'),
                     color: '#F6A623',
                     action: () => setShowQrModal(true),
                   },
-                  { icon: Smartphone, label: 'NFC', color: '#00D4AA' },
+                  { icon: Smartphone, label: t('card.shareNfc', 'NFC'), color: '#00D4AA' },
                   {
                     icon: Copy,
-                    label: '链接',
+                    label: t('card.shareLink', '链接'),
                     color: '#60A5FA',
                     action: () => copyToClipboard('https://taichu.com/card/ceo'),
                   },
@@ -379,8 +464,8 @@ export default function AiBusinessCard() {
                   <Wand2 size={18} className="text-coral" />
                 </div>
                 <div className="flex-1">
-                  <p className="text-body-sm font-medium">AI名片助手</p>
-                  <p className="text-[11px] text-text-muted">一键优化名片文案，提升专业形象</p>
+                  <p className="text-body-sm font-medium">{t('card.aiAssistant', 'AI名片助手')}</p>
+                  <p className="text-[11px] text-text-muted">{t('card.aiAssistantDesc', '一键优化名片文案，提升专业形象')}</p>
                 </div>
                 <Sparkles size={16} className="text-coral" />
               </div>
@@ -405,7 +490,7 @@ export default function AiBusinessCard() {
               />
               <input
                 type="text"
-                placeholder="搜索姓名、公司、职位..."
+                placeholder={t('card.searchPlaceholder', '搜索姓名、公司、职位...')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full h-10 pl-9 pr-4 bg-bg-card rounded-xl text-body-sm border border-white/[0.06] focus:border-coral/50 outline-none placeholder:text-text-muted"
@@ -421,18 +506,18 @@ export default function AiBusinessCard() {
             </div>
             {/* Industry Filters */}
             <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
-              {INDUSTRIES.map((ind) => (
+              {industries.map((ind) => (
                 <button
-                  key={ind}
-                  onClick={() => setSelectedIndustry(ind)}
+                  key={ind.key}
+                  onClick={() => setSelectedIndustry(ind.key)}
                   className={cn(
                     'px-3 py-1.5 rounded-full text-[11px] font-medium whitespace-nowrap transition-colors',
-                    selectedIndustry === ind
+                    selectedIndustry === ind.key
                       ? 'bg-coral text-bg-dark'
                       : 'bg-bg-card text-text-secondary border border-white/[0.06]'
                   )}
                 >
-                  {ind}
+                  {ind.label}
                 </button>
               ))}
             </div>
@@ -471,7 +556,7 @@ export default function AiBusinessCard() {
               ))}
               {filteredCards.length === 0 && (
                 <div className="text-center py-12 text-text-muted text-body-sm">
-                  未找到匹配的名片
+                  {t('card.noMatch', '未找到匹配的名片')}
                 </div>
               )}
             </div>
@@ -490,11 +575,11 @@ export default function AiBusinessCard() {
             {/* Form */}
             <div className="bg-bg-card rounded-xl p-4 border border-white/[0.06] space-y-3">
               {[
-                { key: 'name', label: '姓名', placeholder: '您的姓名' },
-                { key: 'title', label: '职位', placeholder: '如：跨境出海顾问' },
-                { key: 'company', label: '公司', placeholder: '如：太初国际有限公司' },
-                { key: 'industry', label: '行业', placeholder: '如：跨境电商' },
-                { key: 'skills', label: '擅长领域', placeholder: '如：海外市场拓展、税务规划' },
+                { key: 'name', label: t('card.formName', '姓名'), placeholder: t('card.formNamePlaceholder', '您的姓名') },
+                { key: 'title', label: t('card.formTitle', '职位'), placeholder: t('card.formTitlePlaceholder', '如：跨境出海顾问') },
+                { key: 'company', label: t('card.formCompany', '公司'), placeholder: t('card.formCompanyPlaceholder', '如：太初国际有限公司') },
+                { key: 'industry', label: t('card.formIndustry', '行业'), placeholder: t('card.formIndustryPlaceholder', '如：跨境电商') },
+                { key: 'skills', label: t('card.formSkills', '擅长领域'), placeholder: t('card.formSkillsPlaceholder', '如：海外市场拓展、税务规划') },
               ].map((field) => (
                 <div key={field.key}>
                   <label className="text-[11px] text-text-muted mb-1 block">{field.label}</label>
@@ -511,9 +596,9 @@ export default function AiBusinessCard() {
 
             {/* Style Selection */}
             <div>
-              <p className="text-body-sm font-semibold mb-3">选择风格</p>
+              <p className="text-body-sm font-semibold mb-3">{t('card.selectStyle', '选择风格')}</p>
               <div className="grid grid-cols-2 gap-3">
-                {AI_STYLES.map((style) => (
+                {aiStyles.map((style) => (
                   <button
                     key={style.id}
                     onClick={() => setAiStyle(style.id)}
@@ -555,16 +640,44 @@ export default function AiBusinessCard() {
                   >
                     <Sparkles size={18} />
                   </motion.div>
-                  AI生成中...
+                  {t('card.aiGenerating')}
                 </span>
               ) : (
-                'AI生成名片'
+                t('card.aiGenerate', 'AI生成名片')
               )}
             </button>
 
-            {/* Result */}
+            {/* Result / Error */}
             <AnimatePresence>
-              {aiResult && (
+              {aiError && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.95 }}
+                  className="bg-red-500/10 rounded-xl p-4 border border-red-500/30"
+                >
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="text-red-400 text-body-sm font-semibold">⚠️ AI 生成失败</span>
+                  </div>
+                  <p className="text-[12px] text-red-300 mb-3">{aiError}</p>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={handleAiGenerate}
+                      className="flex-1 h-10 rounded-lg bg-red-500/20 text-red-300 text-[13px] font-medium flex items-center justify-center gap-1.5"
+                    >
+                      <Sparkles size={14} />
+                      重试
+                    </button>
+                    <button
+                      onClick={() => setAiError(null)}
+                      className="flex-1 h-10 rounded-lg bg-bg-elevated text-text-secondary text-[13px] font-medium"
+                    >
+                      手动编辑
+                    </button>
+                  </div>
+                </motion.div>
+              )}
+              {(aiResult || aiCardData) && !aiError && (
                 <motion.div
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
@@ -573,7 +686,7 @@ export default function AiBusinessCard() {
                 >
                   <div className="flex items-center gap-2 mb-3">
                     <Sparkles size={16} className="text-coral" />
-                    <p className="text-body-sm font-semibold">AI生成结果</p>
+                    <p className="text-body-sm font-semibold">{t('card.aiResult', 'AI生成结果')}</p>
                   </div>
                   {/* Preview Card */}
                   <div
@@ -583,21 +696,46 @@ export default function AiBusinessCard() {
                       border: '1px solid rgba(246,166,35,0.15)',
                     }}
                   >
-                    <p className="text-lg font-bold">{aiForm.name || '您的姓名'}</p>
-                    <p className="text-sm text-coral">{aiForm.title || '职位'}</p>
-                    <p className="text-xs text-text-muted mt-1">{aiForm.company || '公司'}</p>
-                    <p className="text-[11px] text-text-secondary mt-3 leading-relaxed">
-                      {aiResult}
-                    </p>
+                    <p className="text-lg font-bold">{aiForm.name || t('card.formNamePlaceholder', '您的姓名')}</p>
+                    <p className="text-sm text-coral">{aiForm.title || t('card.formTitle', '职位')}</p>
+                    <p className="text-xs text-text-muted mt-1">{aiForm.company || t('card.formCompany', '公司')}</p>
+                    {aiCardData?.slogan && (
+                      <p className="text-[13px] text-coral font-medium mt-3 italic">"{aiCardData.slogan}"</p>
+                    )}
+                    {aiCardData?.bio && (
+                      <p className="text-[11px] text-text-secondary mt-2 leading-relaxed">{aiCardData.bio}</p>
+                    )}
+                    {!aiCardData && aiResult && (
+                      <p className="text-[11px] text-text-secondary mt-3 leading-relaxed">{aiResult}</p>
+                    )}
+                    {aiCardData?.skills && aiCardData.skills.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 mt-3">
+                        {aiCardData.skills.map((skill, i) => (
+                          <span key={i} className="px-2 py-0.5 rounded-full bg-coral/15 text-coral text-[10px]">
+                            {skill}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    {aiCardData?.achievements && aiCardData.achievements.length > 0 && (
+                      <div className="mt-2 space-y-1">
+                        {aiCardData.achievements.map((item, i) => (
+                          <div key={i} className="flex items-center gap-1.5 text-[10px] text-text-muted">
+                            <Star size={10} className="text-coral" />
+                            {item}
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                   {/* Actions */}
                   <div className="flex gap-2">
                     <button
-                      onClick={() => copyToClipboard(aiResult)}
+                      onClick={() => copyToClipboard(aiResult || (aiCardData ? JSON.stringify(aiCardData, null, 2) : ''))}
                       className="flex-1 h-10 rounded-lg bg-coral/10 text-coral text-[13px] font-medium flex items-center justify-center gap-1.5"
                     >
                       {copied ? <Check2 size={14} /> : <Copy size={14} />}
-                      {copied ? '已复制' : '复制文案'}
+                      {copied ? t('card.copied', '已复制') : t('card.copyText', '复制文案')}
                     </button>
                     <button
                       onClick={() => {
@@ -605,7 +743,7 @@ export default function AiBusinessCard() {
                       }}
                       className="flex-1 h-10 rounded-lg gradient-accent text-bg-dark text-[13px] font-semibold"
                     >
-                      设为名片
+                      {t('card.setAsCard', '设为名片')}
                     </button>
                   </div>
                 </motion.div>
@@ -618,7 +756,7 @@ export default function AiBusinessCard() {
       {/* Bottom CTA */}
       <div className="fixed bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-bg-dark via-bg-dark to-transparent z-30">
         <button className="w-full h-12 gradient-accent rounded-xl font-semibold text-body-sm text-bg-dark shadow-lg shadow-coral/20">
-          一键交换名片
+          {t('card.exchangeCard')}
         </button>
       </div>
 
@@ -642,13 +780,13 @@ export default function AiBusinessCard() {
               <div className="w-40 h-40 mx-auto bg-white rounded-xl flex items-center justify-center mb-4">
                 <QrCode size={80} className="text-bg-dark" />
               </div>
-              <p className="text-body-sm font-medium">{MY_CARD.name}的名片二维码</p>
-              <p className="text-[11px] text-text-muted mt-1">扫码即可交换名片</p>
+              <p className="text-body-sm font-medium">{t('card.qrCodeTitle', '{name}的名片二维码', { name: myCard.name })}</p>
+              <p className="text-[11px] text-text-muted mt-1">{t('card.qrCodeDesc', '扫码即可交换名片')}</p>
               <button
                 onClick={() => setShowQrModal(false)}
                 className="mt-4 px-6 py-2 bg-bg-elevated rounded-lg text-[13px] text-text-secondary"
               >
-                关闭
+                {t('common.close', '关闭')}
               </button>
             </motion.div>
           </motion.div>
@@ -673,13 +811,13 @@ export default function AiBusinessCard() {
               onClick={(e) => e.stopPropagation()}
             >
               <div className="w-10 h-1 rounded-full bg-white/10 mx-auto mb-4" />
-              <p className="text-h3 font-semibold text-center mb-4">分享名片</p>
+              <p className="text-h3 font-semibold text-center mb-4">{t('card.shareCard')}</p>
               <div className="grid grid-cols-4 gap-4">
                 {[
-                  { icon: MessageSquare, label: '微信', color: '#34D399' },
+                  { icon: MessageSquare, label: t('card.shareWechat', '微信'), color: '#34D399' },
                   {
                     icon: QrCode,
-                    label: '二维码',
+                    label: t('card.shareQrcode', '二维码'),
                     color: '#F6A623',
                     action: () => {
                       setShowShareModal(false);
@@ -688,11 +826,11 @@ export default function AiBusinessCard() {
                   },
                   {
                     icon: Copy,
-                    label: '复制链接',
+                    label: t('card.shareCopyLink', '复制链接'),
                     color: '#60A5FA',
                     action: () => copyToClipboard('https://taichu.com/card/ceo'),
                   },
-                  { icon: Mail, label: '邮件', color: '#A78BFA' },
+                  { icon: Mail, label: t('card.shareEmail', '邮件'), color: '#A78BFA' },
                 ].map((item, i) => (
                   <button
                     key={i}
@@ -713,7 +851,7 @@ export default function AiBusinessCard() {
                 onClick={() => setShowShareModal(false)}
                 className="w-full h-12 mt-4 bg-bg-elevated rounded-xl text-body-sm text-text-secondary"
               >
-                取消
+                {t('common.cancel', '取消')}
               </button>
             </motion.div>
           </motion.div>
@@ -740,8 +878,8 @@ export default function AiBusinessCard() {
                 transition={{ repeat: Infinity, duration: 1.5, ease: 'linear' }}
                 className="w-16 h-16 mx-auto mb-4 rounded-full border-2 border-coral border-t-transparent"
               />
-              <p className="text-body font-semibold">AI生成中</p>
-              <p className="text-[12px] text-text-muted mt-2">正在为您打造专属名片...</p>
+              <p className="text-body font-semibold">{t('card.aiGenerating', 'AI生成中')}</p>
+              <p className="text-[12px] text-text-muted mt-2">AI 正在为您生成专属名片...</p>
             </motion.div>
           </motion.div>
         )}

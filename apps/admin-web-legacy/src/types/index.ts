@@ -124,3 +124,166 @@ export interface AuditLog {
   userAgent?: string;
   createdAt: string;
 }
+
+// 视频管理
+export interface Video {
+  id: number;
+  title: string;
+  description?: string;
+  coverUrl?: string;
+  videoUrl?: string;
+  duration?: number; // 秒
+  size?: number; // 字节
+  status: 'uploading' | 'transcoding' | 'pending_review' | 'published' | 'rejected' | 'offline';
+  category?: string;
+  tags?: string[];
+  views: number;
+  likes: number;
+  shares: number;
+  comments: number;
+  uploaderId: number;
+  uploaderName?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface VideoCategory {
+  id: number;
+  name: string;
+  description?: string;
+  parentId?: number;
+  sort: number;
+  videoCount: number;
+  createdAt: string;
+}
+
+// 自媒体管理
+export interface MediaPost {
+  id: number;
+  platform: 'douyin' | 'xiaohongshu' | 'wechat' | 'weibo' | 'bilibili' | 'tiktok' | 'youtube' | 'twitter';
+  title: string;
+  content?: string;
+  coverUrl?: string;
+  mediaType: 'video' | 'image' | 'text' | 'article';
+  status: 'draft' | 'scheduled' | 'publishing' | 'published' | 'failed';
+  publishTime?: string;
+  scheduledTime?: string;
+  stats?: {
+    views: number;
+    likes: number;
+    comments: number;
+    shares: number;
+    followers: number;
+  };
+  authorId: number;
+  authorName?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// 文档管理
+export interface Document {
+  id: number;
+  title: string;
+  content?: string;
+  fileUrl?: string;
+  fileSize?: number;
+  fileType: 'pdf' | 'doc' | 'xls' | 'ppt' | 'txt' | 'md' | 'other';
+  version: string;
+  categoryId?: number;
+  categoryName?: string;
+  authorId: number;
+  authorName?: string;
+  permission: 'public' | 'internal' | 'private' | 'role_based';
+  status: 'draft' | 'published' | 'archived';
+  downloadCount: number;
+  viewCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DocumentVersion {
+  id: number;
+  documentId: number;
+  version: string;
+  changeLog?: string;
+  fileUrl?: string;
+  createdBy: number;
+  createdByName?: string;
+  createdAt: string;
+}
+
+export interface DocumentCategory {
+  id: number;
+  name: string;
+  description?: string;
+  parentId?: number;
+  sort: number;
+  documentCount: number;
+  children?: DocumentCategory[];
+}
+
+// 直播管理
+export interface LiveRoom {
+  id: number;
+  name: string;
+  description?: string;
+  coverUrl?: string;
+  platformId: number;
+  platformName?: string;
+  anchorId: number;
+  anchorName?: string;
+  status: 'idle' | 'live' | 'ended' | 'banned';
+  streamUrl?: string;
+  pushStreamKey?: string;
+  viewerCount: number;
+  likeCount: number;
+  category?: string;
+  tags?: string[];
+  startTime?: string;
+  endTime?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LiveAnchor {
+  id: number;
+  name: string;
+  avatarUrl?: string;
+  phone?: string;
+  email?: string;
+  platform?: string;
+  platformAccountId?: string;
+  status: 'active' | 'inactive' | 'banned';
+  followerCount: number;
+  totalLiveCount: number;
+  totalDuration: number; // 分钟
+  roomId?: number;
+  roomName?: string;
+  createdAt: string;
+}
+
+export interface LiveStats {
+  totalRooms: number;
+  liveRooms: number;
+  totalAnchors: number;
+  activeAnchors: number;
+  todayStreams: number;
+  totalViewers: number;
+  avgViewerCount: number;
+  peakViewerCount: number;
+  totalLikes: number;
+  totalComments: number;
+  platformStats: {
+    platform: string;
+    rooms: number;
+    viewers: number;
+    likes: number;
+  }[];
+  trendData: {
+    date: string;
+    viewers: number;
+    likes: number;
+    comments: number;
+  }[];
+}

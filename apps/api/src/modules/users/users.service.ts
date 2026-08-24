@@ -1,9 +1,13 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma.service';
+import { TokenBlacklistService } from '../auth/token-blacklist.service';
 
 @Injectable()
 export class UsersService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private tokenBlacklist: TokenBlacklistService
+  ) {}
 
   async list(query: any) {
     const { page = 1, pageSize = 20, search, kycStatus, dlcLevel, isActive } = query;
@@ -20,7 +24,39 @@ export class UsersService {
     if (dlcLevel) where.dlcLevel = Number(dlcLevel);
     if (isActive !== undefined) where.isActive = isActive === 'true' || isActive === true;
     const [data, total] = await Promise.all([
-      this.prisma.user.findMany({ where, skip, take, orderBy: { createdAt: 'desc' } }),
+      this.prisma.user.findMany({
+        where,
+        skip,
+        take,
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          openId: true,
+          unionId: true,
+          phone: true,
+          email: true,
+          password: true,
+          name: true,
+          avatar: true,
+          dlcLevel: true,
+          dvcBalance: true,
+          usdtBalance: true,
+          kycStatus: true,
+          kycName: true,
+          kycIdNo: true,
+          kycCountry: true,
+          kycSubmittedAt: true,
+          kycVerifiedAt: true,
+          isActive: true,
+          isBanned: true,
+          bannedReason: true,
+          inviteCode: true,
+          invitedBy: true,
+          lastActiveAt: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      }),
       this.prisma.user.count({ where }),
     ]);
     return { data, total, page: Number(page), pageSize: Number(pageSize) };
@@ -29,9 +65,35 @@ export class UsersService {
   async detail(id: number) {
     const user = await this.prisma.user.findUnique({
       where: { id },
-      include: {
-        companies: true,
-        bankAccounts: true,
+      select: {
+        id: true,
+        openId: true,
+        unionId: true,
+        phone: true,
+        email: true,
+        name: true,
+        avatar: true,
+        dlcLevel: true,
+        dvcBalance: true,
+        usdtBalance: true,
+        kycStatus: true,
+        kycName: true,
+        kycIdNo: true,
+        kycCountry: true,
+        kycSubmittedAt: true,
+        kycVerifiedAt: true,
+        isActive: true,
+        isBanned: true,
+        bannedReason: true,
+        inviteCode: true,
+        invitedBy: true,
+        lastActiveAt: true,
+        createdAt: true,
+        updatedAt: true,
+        companies: { select: { id: true, name: true, status: true, type: true } },
+        bankAccounts: {
+          select: { id: true, bankName: true, accountNumber: true, currency: true, status: true },
+        },
         _count: {
           select: { orders: true, dvcTransactions: true, mediaPosts: true, contracts: true },
         },
@@ -129,13 +191,15 @@ export class UsersService {
     return this.prisma.role.delete({ where: { id } });
   }
   async assignUserRole(userId: number, roleIds: number[]) {
-    await this.prisma.userRole.deleteMany({ where: { userId } });
-    if (roleIds.length > 0) {
-      await this.prisma.userRole.createMany({
-        data: roleIds.map((roleId) => ({ userId, roleId })),
-      });
-    }
-    return { success: true };
+    return this.prisma.$transaction(async (tx) => {
+      await tx.userRole.deleteMany({ where: { userId } });
+      if (roleIds.length > 0) {
+        await tx.userRole.createMany({
+          data: roleIds.map((roleId) => ({ userId, roleId })),
+        });
+      }
+      return { success: true };
+    });
   }
   async getUserRoles(userId: number) {
     const roles = await this.prisma.userRole.findMany({
@@ -322,18 +386,33 @@ export class UsersService {
     return { data, total, page, pageSize };
   }
   async terminateSession(sessionId: string, reason: string = 'force_logout') {
-    return this.prisma.userSession.update({
+    const session = await this.prisma.userSession.findUnique({ where: { sessionId } });
+    if (!session) throw new NotFoundException('会话不存在');
+    const result = await this.prisma.userSession.update({
       where: { sessionId },
       data: { isActive: false, terminatedAt: new Date(), terminateReason: reason },
     });
+    // 真正让该用户此前签发的 JWT 失效，不只是翻转 DB 字段——否则用户的 token
+    // 在过期前依然能继续用，"强制下线"形同虚设
+    await this.tokenBlacklist.invalidateUserAfter(
+      session.userId,
+      session.userType as 'admin' | 'user'
+    );
+    return result;
   }
-  async terminateAllUserSessions(userId: number, exceptSessionId?: string) {
-    const where: any = { userId, isActive: true };
+  async terminateAllUserSessions(
+    userId: number,
+    userType: 'admin' | 'user' = 'user',
+    exceptSessionId?: string
+  ) {
+    const where: any = { userId, userType, isActive: true };
     if (exceptSessionId) where.sessionId = { not: exceptSessionId };
-    return this.prisma.userSession.updateMany({
+    const result = await this.prisma.userSession.updateMany({
       where,
       data: { isActive: false, terminatedAt: new Date(), terminateReason: 'force_logout_all' },
     });
+    await this.tokenBlacklist.invalidateUserAfter(userId, userType);
+    return result;
   }
   async getSessionStats() {
     const [active, todayCreated, totalTerminated] = await Promise.all([

@@ -1,0 +1,295 @@
+# ============================================================
+# SMYweb3 — CI/CD 构建与测试流水线
+# 触发条件: 所有 push 和 pull_request 事件
+# 流程: 安装依赖 → Lint → 类型检查 → 单元测试 → 集成测试 → 构建
+# ============================================================
+
+name: 🔨 Build & Test
+
+on:
+  push:
+    branches: [main, develop, 'feature/**']
+  pull_request:
+    branches: [main, develop]
+
+# 并发控制: 同一分支只保留最新的运行
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # pnpm 版本
+  PNPM_VERSION: 9
+  # Node.js 版本
+  NODE_VERSION: '20'
+
+jobs:
+  # ===== Job 1: Lint 与类型检查 (快速失败) =====
+  lint:
+    name: 🔍 Lint & Type Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📥 Checkout 代码
+        uses: actions/checkout@v4
+
+      - name: 📦 配置 pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: 🟢 配置 Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: 📥 安装 pnpm 依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 🔎 ESLint 检查
+        run: pnpm run lint:all
+
+      - name: 📝 Prettier 格式检查
+        run: pnpm run format:check
+
+      - name: 🔷 TypeScript 类型检查 (API)
+        working-directory: ./apps/api
+        run: npx tsc --noEmit
+
+  # ===== Job 2: 单元测试 =====
+  unit-test:
+    name: 🧪 Unit Tests
+    runs-on: ubuntu-latest
+    needs: lint  # 依赖 lint 通过
+    services:
+      # PostgreSQL 测试数据库
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: test_user
+          POSTGRES_PASSWORD: test_password
+          POSTGRES_DB: smyweb3_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U test_user"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://test_user:test_password@localhost:5432/smyweb3_test
+      REDIS_HOST: localhost
+      REDIS_PORT: 6379
+      NODE_ENV: test
+    steps:
+      - name: 📥 Checkout 代码
+        uses: actions/checkout@v4
+
+      - name: 📦 配置 pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: 🟢 配置 Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: 📥 安装 pnpm 依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 🧪 运行单元测试 (API)
+        working-directory: ./apps/api
+        run: npx jest --config jest-unit.json --ci --coverage --reporters=default --reporters=jest-junit
+        env:
+          JEST_JUNIT_OUTPUT_DIR: ./reports/junit
+
+      - name: 📊 上传测试覆盖率报告
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: apps/api/coverage/
+          retention-days: 7
+
+      - name: 📊 上传 JUnit 测试报告
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-report
+          path: apps/api/reports/junit/
+          retention-days: 7
+
+  # ===== Job 3: 集成测试 =====
+  integration-test:
+    name: 🔗 Integration Tests
+    runs-on: ubuntu-latest
+    needs: unit-test
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: test_user
+          POSTGRES_PASSWORD: test_password
+          POSTGRES_DB: smyweb3_integration_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U test_user"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://test_user:test_password@localhost:5432/smyweb3_integration_test
+      REDIS_HOST: localhost
+      REDIS_PORT: 6379
+      JWT_SECRET: test-secret-for-ci-only
+      NODE_ENV: test
+    steps:
+      - name: 📥 Checkout 代码
+        uses: actions/checkout@v4
+
+      - name: 📦 配置 pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: 🟢 配置 Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: 📥 安装 pnpm 依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 🏗️ 生成 Prisma Client
+        working-directory: ./apps/api
+        run: npx prisma generate
+
+      - name: 📊 推送数据库 Schema
+        working-directory: ./apps/api
+        run: npx prisma db push --skip-generate
+
+      - name: 🔗 运行集成测试
+        working-directory: ./apps/api
+        run: npx jest --config jest-integration.json --ci --forceExit --detectOpenHandles
+
+  # ===== Job 4: 前端构建验证 =====
+  build-frontend:
+    name: 🏗️ Build Frontend
+    runs-on: ubuntu-latest
+    needs: lint
+    strategy:
+      matrix:
+        app: [admin-web-legacy, h5-app, client-web]
+    steps:
+      - name: 📥 Checkout 代码
+        uses: actions/checkout@v4
+
+      - name: 📦 配置 pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: 🟢 配置 Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: 📥 安装 pnpm 依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 🏗️ 构建 ${{ matrix.app }}
+        run: |
+          case "${{ matrix.app }}" in
+            admin-web-legacy) pnpm run build:admin-legacy ;;
+            h5-app)         pnpm run build:h5 ;;
+            client-web)     cd apps/client-web && npx vite build ;;
+          esac
+
+      - name: 📤 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.app }}
+          path: apps/${{ matrix.app }}/dist/
+          retention-days: 3
+
+  # ===== Job 5: API 后端构建验证 =====
+  build-api:
+    name: 🏗️ Build API
+    runs-on: ubuntu-latest
+    needs: [unit-test, integration-test]
+    steps:
+      - name: 📥 Checkout 代码
+        uses: actions/checkout@v4
+
+      - name: 📦 配置 pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: 🟢 配置 Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: 📥 安装 pnpm 依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 🏗️ 构建 API
+        run: pnpm run build:api
+
+      - name: 📤 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-api
+          path: apps/api/dist/
+          retention-days: 3
+
+  # ===== Job 6: Docker 镜像构建 (仅 main 分支) =====
+  docker-build:
+    name: 🐳 Docker Build
+    runs-on: ubuntu-latest
+    needs: [build-frontend, build-api]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    strategy:
+      matrix:
+        target: [api, admin-web, h5-app, client-web]
+    steps:
+      - name: 📥 Checkout 代码
+        uses: actions/checkout@v4
+
+      - name: 🔑 登录容器镜像仓库 (GHCR)
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 🔧 设置 Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: 🏗️ 构建 & 推送镜像 (${{ matrix.target }})
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: deployment/docker/Dockerfile.${{ matrix.target }}
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository }}/smyweb3-${{ matrix.target }}:${{ github.sha }}
+            ghcr.io/${{ github.repository }}/smyweb3-${{ matrix.target }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

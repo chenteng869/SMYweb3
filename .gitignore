@@ -47,8 +47,27 @@ backend/
 **/.env.local
 **/.env.*.local
 **/.env.production
+.env.*
+**/.env.*
 !.env.example
 !.env.production.example
+!**/.env.example
+!**/.env.production.example
+!**/.env.production.template
+
+# -------- 日志 --------
+*.log
+logs/
+
+# -------- 上传文件 --------
+uploads/
+!.gitkeep
+
+# -------- Docker 覆盖配置 --------
+docker-compose.override.yml
+
+# -------- Gitleaks 报告 --------
+gitleaks-report.json
 
 # -------- IDE --------
 .vscode/
@@ -133,3 +152,62 @@ docker-compose.override.yml
 *.seed
 *.pid.lock
 .pnp.js
+
+# -------- Playwright E2E --------
+playwright-report/
+test-results/
+/e2e/screenshots/
+/e2e/traces/
+
+# -------- Repository hygiene: one-off repair and scan artifacts --------
+/_fix*
+/_scan*
+/_debug_scan.py
+/_route_verify_results.json
+/_routes_list.js
+/_verify_all_routes.js
+/temp_edit.js
+/fix.js
+/fix_toast.js
+/tsc_log.txt
+/trash/
+/apps/api/_fix*
+/apps/api/_r*.py
+/apps/api/_rewrite*
+/apps/api/_write*
+/apps/api/_wusdt.py
+/apps/api/_usdt.b64
+/apps/api/_check_usdt.py
+/apps/api/deploy_tmp_*/
+/apps/api/Dockerfile.copy
+/apps/api/Dockerfile.npm
+/apps/api/fix-password.js
+/apps/api/update-password.sql
+/apps/h5-app/src/_i18n-fix.js
+/apps/h5-app/src/i18n-migrate.ps1
+/scripts/flatten-pnpm-deps*
+/scripts/resolve-*junctions*
+/test-apis.js
+/_api_scan_result.json
+/COMMIT_MSG.txt
+/.claude/
+/android-sdk/
+/api-image-content/
+/pptx_workspace/
+
+# npm workspaces are authoritative for this repository.
+/pnpm-lock.yaml
+/pnpm-workspace.yaml
+/apps/*/pnpm-lock.yaml
+
+# -------- Mobile signing and generated application binaries --------
+*.jks
+*.keystore
+*.apk
+*.aab
+
+# OpenAPI generated artifacts
+openapi.json
+apps/api/openapi.json
+apps/admin-web-legacy/openapi.json
+

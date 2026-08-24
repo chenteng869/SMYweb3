@@ -10,6 +10,7 @@ import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import { Request } from 'express';
 import { isMatch } from 'micromatch';
+import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 
 /** 跳过 API Key 验证的元数据 Key */
 const SKIP_API_KEY = 'skip_api_key';
@@ -45,14 +46,26 @@ export class ApiKeyGuard implements CanActivate {
   }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    // 检查是否跳过验证
+    // 检查是否跳过验证（@Public() 或 @SkipApiKey()）
     const skipApiKey = this.reflector.getAllAndOverride<boolean>(SKIP_API_KEY, [
       context.getHandler(),
       context.getClass(),
     ]);
     if (skipApiKey) return true;
 
+    // @Public() 装饰器也应跳过 API Key 验证
+    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (isPublic) return true;
+
     const request = context.switchToHttp().getRequest<Request>();
+
+    // API Key 只用于服务间调用；后台/APP 用户请求由 JwtAuthGuard 处理。
+    const authorization = request.headers.authorization;
+    if (authorization?.startsWith('Bearer ')) return true;
+
     const apiKey = this.extractApiKey(request);
 
     if (!apiKey) {

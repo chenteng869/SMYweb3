@@ -1,0 +1,76 @@
+# ============================================================
+# SMYweb3 — Prometheus 监控采集配置
+# 用途: 定义 Prometheus 从哪些目标采集监控指标
+#
+# SMYweb3 API 内置了 prom-client 指标暴露
+# 端口: 9090, 路径: /metrics
+# ============================================================
+
+global:
+  # 全局抓取间隔: 每15秒采集一次指标
+  scrape_interval: 15s
+
+  # 抓取超时时间
+  scrape_timeout: 10s
+
+  # 规则评估间隔
+  evaluation_interval: 15s
+
+# 告警规则文件 (可选)
+rule_files:
+  # - /etc/prometheus/alert-rules.yml
+
+# ===== 数据采集目标配置 =====
+scrape_configs:
+
+  # ---- Prometheus 自身监控 ----
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # ---- SMYweb3 API 核心指标 ----
+  # 采集 NestJS 应用暴露的 Prometheus 指标
+  # 包含: HTTP 请求量/延迟/错误率、内存使用、GC 统计等
+  - job_name: 'smyweb3-api'
+    metrics_path: '/metrics'
+    static_configs:
+      - targets:
+          - 'api:9090'   # Docker Compose 内部网络中的 API 服务
+        labels:
+          env: production
+          service: api
+          team: backend
+    # 抓取参数优化
+    scrape_interval: 10s
+    scrape_timeout: 5s
+
+  # ---- Node Exporter (服务器系统指标) ----
+  # 如果部署了 node-exporter sidecar，可采集 CPU/内存/磁盘/网络
+  - job_name: 'node-exporter'
+    static_configs:
+      - targets: ['node-exporter:9100']
+    scrape_interval: 30s
+
+  # ---- Nginx 指标 (需要 nginx-prometheus-exporter) ----
+  - job_name: 'nginx'
+    static_configs:
+      - targets: ['nginx-exporter:9113']
+    scrape_interval: 15s
+
+  # ---- PostgreSQL 指标 (需要 postgres_exporter) ----
+  - job_name: 'postgres'
+    static_configs:
+      - targets: ['postgres-exporter:9187']
+    scrape_interval: 30s
+
+  # ---- Redis 指标 (需要 redis_exporter) ----
+  - job_name: 'redis'
+    static_configs:
+      - targets: ['redis-exporter:9121']
+    scrape_interval: 15s
+
+  # ---- Docker 容器指标 (需要 cadvisor) ----
+  - job_name: 'cadvisor'
+    static_configs:
+      - targets: ['cadvisor:8080']
+    scrape_interval: 30s

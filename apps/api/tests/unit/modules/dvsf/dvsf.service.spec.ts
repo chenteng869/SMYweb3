@@ -77,10 +77,11 @@ describe('DvsfService', () => {
   describe('stats', () => {
     it('should return DVSF statistics', async () => {
       const mockPools = [{ id: 1 }, { id: 2 }, { id: 3 }];
-      mockPrisma.dvsfPool.findMany.mockResolvedValue(mockPools);
-      mockPrisma.dvsfPool.aggregate
-        .mockResolvedValueOnce({ _sum: { totalAmount: 300000 } })
-        .mockResolvedValueOnce({ _sum: { distributed: 150000 } });
+      mockPrisma.dvsfPool.findMany.mockResolvedValue([
+        { totalAmount: '100000', distributed: '50000' },
+        { totalAmount: '100000', distributed: '50000' },
+        { totalAmount: '100000', distributed: '50000' },
+      ]);
       mockPrisma.dvsfRecord.count.mockResolvedValue(50);
 
       const result = await service.stats();

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma.service';
 
 @Injectable()
@@ -20,7 +20,17 @@ export class CompaniesService {
         take: Number(pageSize),
         orderBy: { createdAt: 'desc' },
         include: {
-          user: true,
+          user: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              phone: true,
+              avatar: true,
+              kycStatus: true,
+              isActive: true,
+            },
+          },
           _count: {
             select: { directors: true, shareholders: true, documents: true, bankAccounts: true },
           },
@@ -31,11 +41,25 @@ export class CompaniesService {
     return { data, total, page: Number(page), pageSize: Number(pageSize) };
   }
 
+  async listMine(userId: number, query: any) {
+    return this.list({ ...query, userId });
+  }
+
   async detail(id: number) {
     const company = await this.prisma.company.findUnique({
       where: { id },
       include: {
-        user: true,
+        user: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            phone: true,
+            avatar: true,
+            kycStatus: true,
+            isActive: true,
+          },
+        },
         directors: true,
         shareholders: true,
         documents: true,
@@ -43,7 +67,7 @@ export class CompaniesService {
         orders: true,
       },
     });
-    if (!company) throw new Error('公司不存在');
+    if (!company) throw new NotFoundException('公司不存在');
     return company;
   }
 

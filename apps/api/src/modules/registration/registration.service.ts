@@ -6,6 +6,329 @@ export class RegistrationService {
   constructor(private prisma: PrismaService) {}
 
   // ============================================================
+  // 注册管理仪表盘
+  // ============================================================
+
+  async getDashboard() {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const [
+      totalUsers,
+      todayUsers,
+      pendingUsers,
+      approvedUsers,
+      rejectedUsers,
+      totalCompanies,
+      todayCompanies,
+      pendingCompanies,
+      approvedCompanies,
+      userGrowth,
+      companyGrowth,
+      recentRegistrations,
+    ] = await Promise.all([
+      this.prisma.user.count(),
+      this.prisma.user.count({ where: { createdAt: { gte: today } } }),
+      this.prisma.user.count({ where: { kycStatus: 'pending' } }),
+      this.prisma.user.count({ where: { kycStatus: 'verified' } }),
+      this.prisma.user.count({ where: { kycStatus: 'rejected' } }),
+      this.prisma.company.count(),
+      this.prisma.company.count({ where: { createdAt: { gte: today } } }),
+      this.prisma.company.count({ where: { status: 'pending' } }),
+      this.prisma.company.count({ where: { status: 'active' } }),
+      // 用户注册趋势（近30天）
+      this.getUserGrowthTrend(30),
+      // 企业注册趋势（近30天）
+      this.getCompanyGrowthTrend(30),
+      // 最近10条注册记录
+      this.getRecentRegistrations(10),
+    ]);
+
+    return {
+      totalUsers,
+      todayUsers,
+      pendingUsers,
+      approvedUsers,
+      rejectedUsers,
+      totalCompanies,
+      todayCompanies,
+      pendingCompanies,
+      approvedCompanies,
+      userGrowth,
+      companyGrowth,
+      recentRegistrations,
+      categoryDistribution: await this.getUserCategoryDistribution(),
+    };
+  }
+
+  private async getUserGrowthTrend(days: number) {
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() - days);
+
+    const users = await this.prisma.user.groupBy({
+      by: ['createdAt'],
+      where: { createdAt: { gte: startDate } },
+      _count: { id: true },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    // 按日期聚合
+    const trend = [];
+    for (let i = 0; i < days; i++) {
+      const date = new Date(startDate);
+      date.setDate(date.getDate() + i);
+      const dateStr = date.toISOString().split('T')[0];
+      const dayUsers = users.filter((u) => u.createdAt.toISOString().split('T')[0] === dateStr);
+      trend.push({
+        date: dateStr,
+        count: dayUsers.reduce((sum, u) => sum + u._count.id, 0),
+      });
+    }
+    return trend;
+  }
+
+  private async getCompanyGrowthTrend(days: number) {
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() - days);
+
+    const companies = await this.prisma.company.groupBy({
+      by: ['createdAt'],
+      where: { createdAt: { gte: startDate } },
+      _count: { id: true },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    const trend = [];
+    for (let i = 0; i < days; i++) {
+      const date = new Date(startDate);
+      date.setDate(date.getDate() + i);
+      const dateStr = date.toISOString().split('T')[0];
+      const dayCompanies = companies.filter(
+        (c) => c.createdAt.toISOString().split('T')[0] === dateStr
+      );
+      trend.push({
+        date: dateStr,
+        count: dayCompanies.reduce((sum, c) => sum + c._count.id, 0),
+      });
+    }
+    return trend;
+  }
+
+  private async getUserCategoryDistribution() {
+    return [
+      { label: '个人用户', count: await this.prisma.user.count(), color: '#1890ff' },
+      { label: '企业用户', count: await this.prisma.company.count(), color: '#722ed1' },
+      {
+        label: 'VIP用户',
+        count: await this.prisma.user.count({ where: { dlcLevel: { gte: 3 } } }),
+        color: '#fa8c16',
+      },
+      {
+        label: 'KYC已认证',
+        count: await this.prisma.user.count({ where: { kycStatus: 'verified' } }),
+        color: '#52c41a',
+      },
+    ];
+  }
+
+  private async getRecentRegistrations(limit: number) {
+    const recentUsers = await this.prisma.user.findMany({
+      take: limit,
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        kycStatus: true,
+        createdAt: true,
+      },
+    });
+
+    const recentUsersTyped = recentUsers.map((u) => ({ ...u, type: 'user' as const }));
+
+    const recentCompanies = await this.prisma.company.findMany({
+      take: Math.floor(limit / 2),
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        name: true,
+        status: true,
+        createdAt: true,
+      },
+    });
+
+    const recentCompaniesTyped = recentCompanies.map((c) => ({ ...c, type: 'company' as const }));
+
+    return [...recentUsersTyped, ...recentCompaniesTyped]
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .slice(0, limit);
+  }
+
+  // ============================================================
+  // 用户注册管理
+  // ============================================================
+
+  async getUsers(query: any) {
+    const { page = 1, pageSize = 20, status, keyword } = query;
+    const where: any = {};
+    if (status) where.kycStatus = status;
+    if (keyword) {
+      where.OR = [
+        { name: { contains: keyword } },
+        { email: { contains: keyword } },
+        { phone: { contains: keyword } },
+        { kycName: { contains: keyword } },
+      ];
+    }
+
+    const [list, total] = await Promise.all([
+      this.prisma.user.findMany({
+        where,
+        skip: (Number(page) - 1) * Number(pageSize),
+        take: Number(pageSize),
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          name: true,
+          kycName: true,
+          email: true,
+          phone: true,
+          kycStatus: true,
+          dlcLevel: true,
+          isActive: true,
+          isBanned: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      }),
+      this.prisma.user.count({ where }),
+    ]);
+
+    const pendingCount = await this.prisma.user.count({ where: { kycStatus: 'pending' } });
+
+    return {
+      list,
+      total,
+      page: Number(page),
+      pageSize: Number(pageSize),
+      pendingCount,
+    };
+  }
+
+  async getUserDetail(id: number) {
+    const user = await this.prisma.user.findUnique({ where: { id } });
+    if (!user) throw new HttpException('用户不存在', HttpStatus.NOT_FOUND);
+    return user;
+  }
+
+  async approveUser(id: number) {
+    const user = await this.getUserDetail(id);
+    if (user.kycStatus !== 'pending')
+      throw new HttpException('该用户不在待审核状态', HttpStatus.BAD_REQUEST);
+
+    return this.prisma.user.update({
+      where: { id },
+      data: {
+        kycStatus: 'verified',
+        kycVerifiedAt: new Date(),
+      },
+    });
+  }
+
+  async rejectUser(id: number, reason?: string) {
+    const user = await this.getUserDetail(id);
+    if (user.kycStatus !== 'pending')
+      throw new HttpException('该用户不在待审核状态', HttpStatus.BAD_REQUEST);
+
+    return this.prisma.user.update({
+      where: { id },
+      data: {
+        kycStatus: 'rejected',
+        isBanned: true,
+        bannedReason: reason || '不符合注册要求',
+      },
+    });
+  }
+
+  // ============================================================
+  // 企业注册管理
+  // ============================================================
+
+  async getCompanies(query: any) {
+    const { page = 1, pageSize = 20, status, keyword } = query;
+    const where: any = {};
+    if (status) where.status = status;
+    if (keyword) {
+      where.OR = [{ name: { contains: keyword } }, { registrationNumber: { contains: keyword } }];
+    }
+
+    const [list, total] = await Promise.all([
+      this.prisma.company.findMany({
+        where,
+        skip: (Number(page) - 1) * Number(pageSize),
+        take: Number(pageSize),
+        orderBy: { createdAt: 'desc' },
+        include: {
+          documents: {
+            select: { id: true, name: true, fileUrl: true, type: true, status: true },
+          },
+        },
+      }),
+      this.prisma.company.count({ where }),
+    ]);
+
+    const pendingCount = await this.prisma.company.count({ where: { status: 'pending' } });
+
+    return {
+      list,
+      total,
+      page: Number(page),
+      pageSize: Number(pageSize),
+      pendingCount,
+    };
+  }
+
+  async getCompanyDetail(id: number) {
+    const company = await this.prisma.company.findUnique({
+      where: { id },
+      include: {
+        documents: true,
+      },
+    });
+    if (!company) throw new HttpException('企业不存在', HttpStatus.NOT_FOUND);
+    return company;
+  }
+
+  async approveCompany(id: number) {
+    const company = await this.getCompanyDetail(id);
+    if (!['pending'].includes(company.status)) {
+      throw new HttpException('该企业不在待审核状态', HttpStatus.BAD_REQUEST);
+    }
+
+    return this.prisma.company.update({
+      where: { id },
+      data: {
+        status: 'active',
+      },
+    });
+  }
+
+  async rejectCompany(id: number, reason?: string) {
+    const company = await this.getCompanyDetail(id);
+    if (!['pending'].includes(company.status)) {
+      throw new HttpException('该企业不在待审核状态', HttpStatus.BAD_REQUEST);
+    }
+
+    return this.prisma.company.update({
+      where: { id },
+      data: {
+        status: 'suspended',
+      },
+    });
+  }
+
+  // ============================================================
   // 国内注册 - 方案 (DomesticRegistrationPlan)
   // ============================================================
 
@@ -125,6 +448,12 @@ export class RegistrationService {
     return j;
   }
 
+  async getJurisdictionByCode(code: string) {
+    const j = await this.prisma.overseasJurisdiction.findUnique({ where: { code } });
+    if (!j) throw new HttpException(`法域不存在: ${code}`, HttpStatus.NOT_FOUND);
+    return j;
+  }
+
   async createJurisdiction(data: any) {
     return this.prisma.overseasJurisdiction.create({ data });
   }
@@ -192,7 +521,7 @@ export class RegistrationService {
       data.directors = JSON.stringify(data.directors);
     }
     return this.prisma.overseasRegistration.create({
-      data: { ...data, status: 'pending', progress: 0 },
+      data: { ...data, status: data.status || 'DRAFT', progress: data.progress || 0 },
     });
   }
 
@@ -208,19 +537,20 @@ export class RegistrationService {
   }
 
   async getOverseasStats() {
-    const [total, byStatus, byJurisdiction, feeAgg] = await Promise.all([
+    const [total, byStatus, byJurisdiction, registrations] = await Promise.all([
       this.prisma.overseasRegistration.count(),
       this.prisma.overseasRegistration.groupBy({ by: ['status'], _count: { id: true } }),
       this.prisma.overseasRegistration.groupBy({ by: ['jurisdictionId'], _count: { id: true } }),
-      this.prisma.overseasRegistration.aggregate({ _sum: { totalFeeUsd: true } }),
+      this.prisma.overseasRegistration.findMany({ select: { totalFeeUsd: true } }),
     ]);
+    const totalFeesUsd = registrations.reduce((s, r) => s + parseFloat(r.totalFeeUsd || '0'), 0);
     return {
       total,
       byStatus: Object.fromEntries(byStatus.map((s) => [s.status, s._count.id])),
       byJurisdiction: Object.fromEntries(
         byJurisdiction.map((j) => [String(j.jurisdictionId), j._count.id])
       ),
-      totalFeesUsd: feeAgg._sum.totalFeeUsd || 0,
+      totalFeesUsd,
     };
   }
 

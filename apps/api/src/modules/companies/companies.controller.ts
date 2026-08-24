@@ -23,10 +23,17 @@ export class CompaniesController {
     private audit: AuditService
   ) {}
 
-  @Get()
+  @Get('list')
   @ApiOperation({ summary: '公司列表' })
   list(@Query() q: any) {
     return this.svc.list(q);
+  }
+
+  @Get('my')
+  @ApiOperation({ summary: '我的公司列表' })
+  listMine(@Query() q: any, @CurrentUser() user: any) {
+    const userId = typeof user?.id === 'number' ? user.id : typeof user === 'number' ? user : null;
+    return this.svc.listMine(userId, q);
   }
 
   @Get('stats')
@@ -44,8 +51,10 @@ export class CompaniesController {
   @Post()
   @ApiOperation({ summary: '创建公司' })
   async create(@Body() body: any, @Req() req: any, @CurrentUser() user: any) {
+    // fix: ensure userId is extracted as number from JWT payload
+    const userId = typeof user?.id === 'number' ? user.id : typeof user === 'number' ? user : null;
     const r = await this.svc.create(body);
-    await this.audit.log(req, user.id, 'create_company', 'companies', String(r.id), body);
+    await this.audit.log(req, userId, 'create_company', 'companies', String(r.id), body);
     return r;
   }
 
@@ -57,16 +66,20 @@ export class CompaniesController {
     @Req() req: any,
     @CurrentUser() user: any
   ) {
+    // fix: ensure userId is extracted as number from JWT payload
+    const userId = typeof user?.id === 'number' ? user.id : typeof user === 'number' ? user : null;
     const r = await this.svc.update(id, body);
-    await this.audit.log(req, user.id, 'update_company', 'companies', String(id), body);
+    await this.audit.log(req, userId, 'update_company', 'companies', String(id), body);
     return r;
   }
 
   @Delete(':id')
   @ApiOperation({ summary: '删除公司' })
   async delete(@Param('id', ParseIntPipe) id: number, @Req() req: any, @CurrentUser() user: any) {
+    // fix: ensure userId is extracted as number from JWT payload
+    const userId = typeof user?.id === 'number' ? user.id : typeof user === 'number' ? user : null;
     const r = await this.svc.delete(id);
-    await this.audit.log(req, user.id, 'delete_company', 'companies', String(id));
+    await this.audit.log(req, userId, 'delete_company', 'companies', String(id));
     return r;
   }
 }

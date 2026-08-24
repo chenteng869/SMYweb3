@@ -1,0 +1,3105 @@
+{
+  "generatedAt": "2026-07-05T08:19:18.065Z",
+  "menuCount": 174,
+  "pageTitleCount": 143,
+  "i18nZhCount": 118,
+  "i18nEnCount": 118,
+  "i18nAllKeysCount": 118,
+  "i18nMissingEnCount": 0,
+  "i18nMissingZhCount": 0,
+  "menuLikelyMissingKeyCount": 156,
+  "menuItems": [
+    {
+      "key": "dashboard",
+      "zhLabel": "仪表盘",
+      "path": "/dashboard"
+    },
+    {
+      "key": "command",
+      "zhLabel": "大屏指挥台",
+      "path": "/command"
+    },
+    {
+      "key": "cmd-overview",
+      "zhLabel": "全局概览",
+      "path": "/command/overview"
+    },
+    {
+      "key": "cmd-alerts",
+      "zhLabel": "实时告警",
+      "path": "/command/alerts"
+    },
+    {
+      "key": "cmd-riskmap",
+      "zhLabel": "风险地图",
+      "path": "/command/riskmap"
+    },
+    {
+      "key": "cmd-video",
+      "zhLabel": "视频监控",
+      "path": "/command/video"
+    },
+    {
+      "key": "cmd-emergency",
+      "zhLabel": "应急指挥",
+      "path": "/command/emergency"
+    },
+    {
+      "key": "cmd-trends",
+      "zhLabel": "趋势分析",
+      "path": "/command/trends"
+    },
+    {
+      "key": "cmd-performance",
+      "zhLabel": "绩效看板",
+      "path": "/command/trends/performance"
+    },
+    {
+      "key": "cmd-heatmap",
+      "zhLabel": "风险热力图",
+      "path": "/command/trends/heatmap"
+    },
+    {
+      "key": "cmd-viz",
+      "zhLabel": "可视化演示",
+      "path": "/command/trends/viz"
+    },
+    {
+      "key": "cmd-viz-showcase",
+      "zhLabel": "综合展示",
+      "path": "/command/trends/viz/showcase"
+    },
+    {
+      "key": "cmd-assets",
+      "zhLabel": "素材中心",
+      "path": "/command/trends/viz/assets"
+    },
+    {
+      "key": "cmd-assets-overview",
+      "zhLabel": "素材概览",
+      "path": "/command/trends/viz/assets/overview"
+    },
+    {
+      "key": "cmd-3d",
+      "zhLabel": "山海经3D",
+      "path": "/command/trends/viz/assets/3d"
+    },
+    {
+      "key": "cmd-ai-dev",
+      "zhLabel": "AI开发系统",
+      "path": "/command/trends/viz/assets/ai-dev"
+    },
+    {
+      "key": "cmd-geo-spatial",
+      "zhLabel": "地理空间大数据",
+      "path": "/command/trends/geo-spatial"
+    },
+    {
+      "key": "cmd-cyber-threat",
+      "zhLabel": "网络安全态势",
+      "path": "/command/trends/cyber-threat"
+    },
+    {
+      "key": "security",
+      "zhLabel": "安全防御中心",
+      "path": "/security"
+    },
+    {
+      "key": "sec-dashboard",
+      "zhLabel": "安全总览",
+      "path": "/security/dashboard"
+    },
+    {
+      "key": "sec-intrusion",
+      "zhLabel": "入侵检测",
+      "path": "/security/intrusion"
+    },
+    {
+      "key": "sec-firewall",
+      "zhLabel": "防火墙管理",
+      "path": "/security/firewall"
+    },
+    {
+      "key": "sec-vuln",
+      "zhLabel": "漏洞扫描",
+      "path": "/security/vulnerability"
+    },
+    {
+      "key": "sec-access",
+      "zhLabel": "访问控制",
+      "path": "/security/access"
+    },
+    {
+      "key": "sec-audit",
+      "zhLabel": "安全审计",
+      "path": "/security/audit"
+    },
+    {
+      "key": "sec-threat",
+      "zhLabel": "威胁情报",
+      "path": "/security/threat-intel"
+    },
+    {
+      "key": "sec-incident",
+      "zhLabel": "应急响应",
+      "path": "/security/incident"
+    },
+    {
+      "key": "sec-encryption",
+      "zhLabel": "数据加密",
+      "path": "/security/encryption"
+    },
+    {
+      "key": "sec-policy",
+      "zhLabel": "安全策略",
+      "path": "/security/policy"
+    },
+    {
+      "key": "users",
+      "zhLabel": "用户管理",
+      "path": "/users"
+    },
+    {
+      "key": "users-dashboard",
+      "zhLabel": "用户总览",
+      "path": "/users/dashboard"
+    },
+    {
+      "key": "users-list",
+      "zhLabel": "用户列表",
+      "path": "/users/list"
+    },
+    {
+      "key": "users-kyc",
+      "zhLabel": "KYC/AML审核",
+      "path": "/users/kyc"
+    },
+    {
+      "key": "users-roles",
+      "zhLabel": "角色权限",
+      "path": "/users/roles"
+    },
+    {
+      "key": "users-risk",
+      "zhLabel": "风控合规",
+      "path": "/users/risk"
+    },
+    {
+      "key": "users-audit",
+      "zhLabel": "操作审计",
+      "path": "/users/audit"
+    },
+    {
+      "key": "users-sessions",
+      "zhLabel": "会话安全",
+      "path": "/users/sessions"
+    },
+    {
+      "key": "users-tags",
+      "zhLabel": "标签分组",
+      "path": "/users/tags"
+    },
+    {
+      "key": "companies",
+      "zhLabel": "公司管理",
+      "path": "/companies"
+    },
+    {
+      "key": "companies-dashboard",
+      "zhLabel": "公司总览",
+      "path": "/companies/dashboard"
+    },
+    {
+      "key": "companies-list",
+      "zhLabel": "公司列表",
+      "path": "/companies/list"
+    },
+    {
+      "key": "companies-directors",
+      "zhLabel": "董事信息",
+      "path": "/companies/directors"
+    },
+    {
+      "key": "companies-banks",
+      "zhLabel": "银行关联",
+      "path": "/companies/banks"
+    },
+    {
+      "key": "companies-shareholders",
+      "zhLabel": "股权结构",
+      "path": "/companies/shareholders"
+    },
+    {
+      "key": "companies-financials",
+      "zhLabel": "财务报表",
+      "path": "/companies/financials"
+    },
+    {
+      "key": "companies-compliance",
+      "zhLabel": "合规状态",
+      "path": "/companies/compliance"
+    },
+    {
+      "key": "companies-changelog",
+      "zhLabel": "变更记录",
+      "path": "/companies/changelog"
+    },
+    {
+      "key": "ai-card",
+      "zhLabel": "AI 电子名片",
+      "path": "/ai-card"
+    },
+    {
+      "key": "aicard-dashboard",
+      "zhLabel": "名片总览",
+      "path": "/ai-card/dashboard"
+    },
+    {
+      "key": "aicard-designer",
+      "zhLabel": "名片设计",
+      "path": "/ai-card/designer"
+    },
+    {
+      "key": "aicard-library",
+      "zhLabel": "名片库",
+      "path": "/ai-card/library"
+    },
+    {
+      "key": "aicard-share",
+      "zhLabel": "分享追踪",
+      "path": "/ai-card/share"
+    },
+    {
+      "key": "aicard-analytics",
+      "zhLabel": "数据分析",
+      "path": "/ai-card/analytics"
+    },
+    {
+      "key": "aicard-settings",
+      "zhLabel": "名片设置",
+      "path": "/ai-card/settings"
+    },
+    {
+      "key": "ai",
+      "zhLabel": "AI 大脑",
+      "path": "/ai"
+    },
+    {
+      "key": "ai-agents",
+      "zhLabel": "AI 智能体",
+      "path": "/ai/agents"
+    },
+    {
+      "key": "ai-messages",
+      "zhLabel": "对话消息",
+      "path": "/ai/messages"
+    },
+    {
+      "key": "ai-todos",
+      "zhLabel": "待办任务",
+      "path": "/ai/todos"
+    },
+    {
+      "key": "ai-knowledge",
+      "zhLabel": "知识库",
+      "path": "/ai/knowledge"
+    },
+    {
+      "key": "openclaw",
+      "zhLabel": "OpenClaw 智能体",
+      "path": "/openclaw"
+    },
+    {
+      "key": "openclaw-orchestrate",
+      "zhLabel": "智能体编排",
+      "path": "/openclaw/orchestrate"
+    },
+    {
+      "key": "openclaw-marketplace",
+      "zhLabel": "智能体市场",
+      "path": "/openclaw/marketplace"
+    },
+    {
+      "key": "openclaw-finetune",
+      "zhLabel": "训练微调",
+      "path": "/openclaw/finetune"
+    },
+    {
+      "key": "openclaw-monitor",
+      "zhLabel": "监控大屏",
+      "path": "/openclaw/monitor"
+    },
+    {
+      "key": "n8n",
+      "zhLabel": "n8n 工作流",
+      "path": "/n8n"
+    },
+    {
+      "key": "n8n-editor",
+      "zhLabel": "可视化编辑器",
+      "path": "/n8n/editor"
+    },
+    {
+      "key": "n8n-triggers",
+      "zhLabel": "触发器管理",
+      "path": "/n8n/triggers"
+    },
+    {
+      "key": "n8n-history",
+      "zhLabel": "执行历史",
+      "path": "/n8n/history"
+    },
+    {
+      "key": "n8n-templates",
+      "zhLabel": "模板市场",
+      "path": "/n8n/templates"
+    },
+    {
+      "key": "ai-models",
+      "zhLabel": "AI 大模型集成",
+      "path": "/ai-models"
+    },
+    {
+      "key": "ai-models-list",
+      "zhLabel": "模型管理",
+      "path": "/ai-models/models"
+    },
+    {
+      "key": "ai-recognition",
+      "zhLabel": "智能识别",
+      "path": "/ai-models/recognition"
+    },
+    {
+      "key": "ai-recommend",
+      "zhLabel": "智能推荐",
+      "path": "/ai-models/recommendation"
+    },
+    {
+      "key": "ai-prompts",
+      "zhLabel": "Prompt 工程",
+      "path": "/ai-models/prompts"
+    },
+    {
+      "key": "ai-cost",
+      "zhLabel": "成本分析",
+      "path": "/ai-models/cost"
+    },
+    {
+      "key": "bpm",
+      "zhLabel": "BPM 工作流引擎",
+      "path": "/bpm"
+    },
+    {
+      "key": "bpm-modeling",
+      "zhLabel": "流程建模",
+      "path": "/bpm/modeling"
+    },
+    {
+      "key": "bpm-running",
+      "zhLabel": "流程运行",
+      "path": "/bpm/running"
+    },
+    {
+      "key": "bpm-monitor",
+      "zhLabel": "流程监控",
+      "path": "/bpm/monitor"
+    },
+    {
+      "key": "bpm-analysis",
+      "zhLabel": "流程分析",
+      "path": "/bpm/analysis"
+    },
+    {
+      "key": "banks",
+      "zhLabel": "银行账户",
+      "path": "/banks"
+    },
+    {
+      "key": "banks-list",
+      "zhLabel": "账户列表",
+      "path": "/banks/list"
+    },
+    {
+      "key": "banks-transactions",
+      "zhLabel": "资金流水",
+      "path": "/banks/transactions"
+    },
+    {
+      "key": "payments",
+      "zhLabel": "支付管理",
+      "path": "/payments"
+    },
+    {
+      "key": "payments-transactions",
+      "zhLabel": "交易流水",
+      "path": "/payments/transactions"
+    },
+    {
+      "key": "payments-channels",
+      "zhLabel": "支付渠道",
+      "path": "/payments/channels"
+    },
+    {
+      "key": "payments-rates",
+      "zhLabel": "汇率管理",
+      "path": "/payments/rates"
+    },
+    {
+      "key": "payments-reconciliation",
+      "zhLabel": "对账单据",
+      "path": "/payments/reconciliation"
+    },
+    {
+      "key": "tax",
+      "zhLabel": "税务管理",
+      "path": "/tax"
+    },
+    {
+      "key": "tax-rates",
+      "zhLabel": "税率配置",
+      "path": "/tax/rates"
+    },
+    {
+      "key": "tax-calculator",
+      "zhLabel": "智能计算",
+      "path": "/tax/calculator"
+    },
+    {
+      "key": "tax-filings",
+      "zhLabel": "报税记录",
+      "path": "/tax/filings"
+    },
+    {
+      "key": "dlc",
+      "zhLabel": "DLC 等级",
+      "path": "/dlc"
+    },
+    {
+      "key": "dlc-levels",
+      "zhLabel": "等级体系",
+      "path": "/dlc/levels"
+    },
+    {
+      "key": "dlc-transactions",
+      "zhLabel": "积分流水",
+      "path": "/dlc/transactions"
+    },
+    {
+      "key": "dlc-distributions",
+      "zhLabel": "发放记录",
+      "path": "/dlc/distributions"
+    },
+    {
+      "key": "dvsf",
+      "zhLabel": "DVSF 分红",
+      "path": "/dvsf"
+    },
+    {
+      "key": "dvsf-pools",
+      "zhLabel": "分红池",
+      "path": "/dvsf/pools"
+    },
+    {
+      "key": "dvsf-records",
+      "zhLabel": "分红记录",
+      "path": "/dvsf/records"
+    },
+    {
+      "key": "dvsf-reports",
+      "zhLabel": "季度报表",
+      "path": "/dvsf/reports"
+    },
+    {
+      "key": "legal",
+      "zhLabel": "法务合规",
+      "path": "/legal"
+    },
+    {
+      "key": "legal-compliance",
+      "zhLabel": "合规要求",
+      "path": "/legal/compliance"
+    },
+    {
+      "key": "legal-contracts",
+      "zhLabel": "合同管理",
+      "path": "/legal/contracts"
+    },
+    {
+      "key": "legal-alerts",
+      "zhLabel": "风险预警",
+      "path": "/legal/alerts"
+    },
+    {
+      "key": "videos",
+      "zhLabel": "视频中心",
+      "path": "/videos"
+    },
+    {
+      "key": "videos-list",
+      "zhLabel": "视频列表",
+      "path": "/videos/list"
+    },
+    {
+      "key": "videos-comments",
+      "zhLabel": "评论管理",
+      "path": "/videos/comments"
+    },
+    {
+      "key": "videos-categories",
+      "zhLabel": "分类标签",
+      "path": "/videos/categories"
+    },
+    {
+      "key": "media",
+      "zhLabel": "自媒体中心",
+      "path": "/media"
+    },
+    {
+      "key": "media-list",
+      "zhLabel": "内容列表",
+      "path": "/media/list"
+    },
+    {
+      "key": "media-schedule",
+      "zhLabel": "发布计划",
+      "path": "/media/schedule"
+    },
+    {
+      "key": "media-analytics",
+      "zhLabel": "数据统计",
+      "path": "/media/analytics"
+    },
+    {
+      "key": "docs",
+      "zhLabel": "文档中心",
+      "path": "/docs"
+    },
+    {
+      "key": "docs-list",
+      "zhLabel": "文档列表",
+      "path": "/docs/list"
+    },
+    {
+      "key": "docs-versions",
+      "zhLabel": "版本管理",
+      "path": "/docs/versions"
+    },
+    {
+      "key": "docs-categories",
+      "zhLabel": "分类管理",
+      "path": "/docs/categories"
+    },
+    {
+      "key": "ai-tv",
+      "zhLabel": "📺 AI电视新闻",
+      "path": "/ai-tv"
+    },
+    {
+      "key": "ai-tv-dashboard",
+      "zhLabel": "数据看板",
+      "path": "/ai-tv/dashboard"
+    },
+    {
+      "key": "ai-tv-humans",
+      "zhLabel": "数字人管理",
+      "path": "/ai-tv/humans"
+    },
+    {
+      "key": "ai-tv-sources",
+      "zhLabel": "资讯采编",
+      "path": "/ai-tv/sources"
+    },
+    {
+      "key": "ai-tv-articles",
+      "zhLabel": "稿件管理",
+      "path": "/ai-tv/articles"
+    },
+    {
+      "key": "ai-tv-schedule",
+      "zhLabel": "稿件排班",
+      "path": "/ai-tv/schedule"
+    },
+    {
+      "key": "ai-tv-tts",
+      "zhLabel": "TTS语音配置",
+      "path": "/ai-tv/tts-configs"
+    },
+    {
+      "key": "ai-tv-push",
+      "zhLabel": "推流管理",
+      "path": "/ai-tv/pushes"
+    },
+    {
+      "key": "ai-tv-assets",
+      "zhLabel": "媒资库",
+      "path": "/ai-tv/media-assets"
+    },
+    {
+      "key": "acquisition",
+      "zhLabel": "🎯 AI全球获客",
+      "path": "/acquisition"
+    },
+    {
+      "key": "acq-dashboard",
+      "zhLabel": "获客看板",
+      "path": "/acquisition/dashboard"
+    },
+    {
+      "key": "label-domestic",
+      "zhLabel": "国内平台",
+      "path": ""
+    },
+    {
+      "key": "acq-douyin",
+      "zhLabel": "抖音获客",
+      "path": "/acquisition/douyin"
+    },
+    {
+      "key": "acq-kuaishou",
+      "zhLabel": "快手获客",
+      "path": "/acquisition/kuaishou"
+    },
+    {
+      "key": "acq-xiaohongshu",
+      "zhLabel": "小红书获客",
+      "path": "/acquisition/xiaohongshu"
+    },
+    {
+      "key": "acq-weixin-video",
+      "zhLabel": "视频号获客",
+      "path": "/acquisition/weixin-video"
+    },
+    {
+      "key": "label-overseas",
+      "zhLabel": "海外平台",
+      "path": ""
+    },
+    {
+      "key": "acq-facebook",
+      "zhLabel": "Facebook获客",
+      "path": "/acquisition/facebook"
+    },
+    {
+      "key": "acq-linkedin",
+      "zhLabel": "LinkedIn获客",
+      "path": "/acquisition/linkedin"
+    },
+    {
+      "key": "acq-google",
+      "zhLabel": "Google获客",
+      "path": "/acquisition/google"
+    },
+    {
+      "key": "acq-whatsapp",
+      "zhLabel": "WhatsApp获客",
+      "path": "/acquisition/whatsapp"
+    },
+    {
+      "key": "acq-tiktok",
+      "zhLabel": "TikTok获客",
+      "path": "/acquisition/tiktok"
+    },
+    {
+      "key": "acq-line",
+      "zhLabel": "LINE获客(日/台/泰)",
+      "path": "/acquisition/line"
+    },
+    {
+      "key": "acq-influencers",
+      "zhLabel": "达人管理",
+      "path": "/acquisition/influencers"
+    },
+    {
+      "key": "acq-strategies",
+      "zhLabel": "获客策略",
+      "path": "/acquisition/strategies"
+    },
+    {
+      "key": "acq-vmos",
+      "zhLabel": "☁️ VMOS云手机",
+      "path": "/acquisition/vmos"
+    },
+    {
+      "key": "live",
+      "zhLabel": "直播管理",
+      "path": "/live"
+    },
+    {
+      "key": "live-rooms",
+      "zhLabel": "直播间管理",
+      "path": "/live/rooms"
+    },
+    {
+      "key": "live-wechat",
+      "zhLabel": "视频号直播",
+      "path": "/live/wechat"
+    },
+    {
+      "key": "live-douyin",
+      "zhLabel": "抖音直播",
+      "path": "/live/douyin"
+    },
+    {
+      "key": "live-kuaishou",
+      "zhLabel": "快手直播",
+      "path": "/live/kuaishou"
+    },
+    {
+      "key": "live-analytics",
+      "zhLabel": "数据看板",
+      "path": "/live/analytics"
+    },
+    {
+      "key": "orders",
+      "zhLabel": "订单工单",
+      "path": "/orders"
+    },
+    {
+      "key": "orders-list",
+      "zhLabel": "订单列表",
+      "path": "/orders/list"
+    },
+    {
+      "key": "orders-tickets",
+      "zhLabel": "工单处理",
+      "path": "/orders/tickets"
+    },
+    {
+      "key": "orders-analytics",
+      "zhLabel": "数据分析",
+      "path": "/orders/analytics"
+    },
+    {
+      "key": "notifications",
+      "zhLabel": "通知管理",
+      "path": "/notifications"
+    },
+    {
+      "key": "notifications-list",
+      "zhLabel": "通知中心",
+      "path": "/notifications/list"
+    },
+    {
+      "key": "notifications-templates",
+      "zhLabel": "消息模板",
+      "path": "/notifications/templates"
+    },
+    {
+      "key": "notifications-settings",
+      "zhLabel": "通知设置",
+      "path": "/notifications/settings"
+    },
+    {
+      "key": "blockchain",
+      "zhLabel": "区块链",
+      "path": "/blockchain"
+    },
+    {
+      "key": "bc-deposit-service",
+      "zhLabel": "存证与服务",
+      "path": "/blockchain/deposit-service"
+    },
+    {
+      "key": "bc-evidence",
+      "zhLabel": "存证服务",
+      "path": "/blockchain/evidence"
+    },
+    {
+      "key": "bc-files",
+      "zhLabel": "文件管理",
+      "path": "/blockchain/files"
+    },
+    {
+      "key": "bc-signing",
+      "zhLabel": "签收服务",
+      "path": "/blockchain/signing"
+    },
+    {
+      "key": "bc-reports",
+      "zhLabel": "报告中心",
+      "path": "/blockchain/reports"
+    },
+    {
+      "key": "bc-did",
+      "zhLabel": "DID身份",
+      "path": "/did"
+    },
+    {
+      "key": "did-list",
+      "zhLabel": "DID列表",
+      "path": "/did/list"
+    },
+    {
+      "key": "did-issue",
+      "zhLabel": "签发管理",
+      "path": "/did/issue"
+    },
+    {
+      "key": "did-cards",
+      "zhLabel": "名片管理",
+      "path": "/did/cards"
+    },
+    {
+      "key": "registration",
+      "zhLabel": "注册管理",
+      "path": "/registration"
+    },
+    {
+      "key": "reg-domestic",
+      "zhLabel": "国内注册",
+      "path": "/registration/domestic"
+    },
+    {
+      "key": "reg-overseas",
+      "zhLabel": "海外注册",
+      "path": "/registration/overseas"
+    },
+    {
+      "key": "reg-privacy",
+      "zhLabel": "隐私保护",
+      "path": "/registration/privacy"
+    },
+    {
+      "key": "reg-contracts",
+      "zhLabel": "合同模板",
+      "path": "/registration/contracts"
+    },
+    {
+      "key": "api-docs",
+      "zhLabel": "API 文档",
+      "path": "/system/api-docs"
+    },
+    {
+      "key": "app-downloads",
+      "zhLabel": "App 下载中心",
+      "path": "/app-downloads"
+    },
+    {
+      "key": "system",
+      "zhLabel": "系统设置",
+      "path": "/system"
+    }
+  ],
+  "pageTitles": [
+    {
+      "path": "/dashboard",
+      "zhTitle": "仪表盘"
+    },
+    {
+      "path": "/app-downloads",
+      "zhTitle": "App 下载中心"
+    },
+    {
+      "path": "/command/overview",
+      "zhTitle": "全局概览"
+    },
+    {
+      "path": "/command/alerts",
+      "zhTitle": "实时告警"
+    },
+    {
+      "path": "/command/riskmap",
+      "zhTitle": "风险地图"
+    },
+    {
+      "path": "/command/video",
+      "zhTitle": "视频监控"
+    },
+    {
+      "path": "/command/emergency",
+      "zhTitle": "应急指挥"
+    },
+    {
+      "path": "/command/trends/performance",
+      "zhTitle": "绩效看板"
+    },
+    {
+      "path": "/command/trends/heatmap",
+      "zhTitle": "风险热力图"
+    },
+    {
+      "path": "/command/trends/viz/showcase",
+      "zhTitle": "综合展示"
+    },
+    {
+      "path": "/command/trends/viz/assets/overview",
+      "zhTitle": "素材概览"
+    },
+    {
+      "path": "/command/trends/viz/assets/3d",
+      "zhTitle": "山海经3D"
+    },
+    {
+      "path": "/command/trends/viz/assets/ai-dev",
+      "zhTitle": "AI开发系统"
+    },
+    {
+      "path": "/command/trends/geo-spatial",
+      "zhTitle": "地理空间大数据"
+    },
+    {
+      "path": "/command/trends/cyber-threat",
+      "zhTitle": "网络安全态势"
+    },
+    {
+      "path": "/security/dashboard",
+      "zhTitle": "安全总览"
+    },
+    {
+      "path": "/security/intrusion",
+      "zhTitle": "入侵检测"
+    },
+    {
+      "path": "/security/firewall",
+      "zhTitle": "防火墙管理"
+    },
+    {
+      "path": "/security/vulnerability",
+      "zhTitle": "漏洞扫描"
+    },
+    {
+      "path": "/security/access",
+      "zhTitle": "访问控制"
+    },
+    {
+      "path": "/security/audit",
+      "zhTitle": "安全审计"
+    },
+    {
+      "path": "/security/threat-intel",
+      "zhTitle": "威胁情报"
+    },
+    {
+      "path": "/security/incident",
+      "zhTitle": "应急响应"
+    },
+    {
+      "path": "/security/encryption",
+      "zhTitle": "数据加密"
+    },
+    {
+      "path": "/security/policy",
+      "zhTitle": "安全策略"
+    },
+    {
+      "path": "/users/dashboard",
+      "zhTitle": "用户总览"
+    },
+    {
+      "path": "/users/list",
+      "zhTitle": "用户列表"
+    },
+    {
+      "path": "/users/kyc",
+      "zhTitle": "KYC/AML审核"
+    },
+    {
+      "path": "/users/roles",
+      "zhTitle": "角色权限"
+    },
+    {
+      "path": "/users/risk",
+      "zhTitle": "风控合规"
+    },
+    {
+      "path": "/users/audit",
+      "zhTitle": "操作审计"
+    },
+    {
+      "path": "/users/sessions",
+      "zhTitle": "会话安全"
+    },
+    {
+      "path": "/users/tags",
+      "zhTitle": "标签分组"
+    },
+    {
+      "path": "/companies/dashboard",
+      "zhTitle": "公司总览"
+    },
+    {
+      "path": "/companies/list",
+      "zhTitle": "公司列表"
+    },
+    {
+      "path": "/companies/directors",
+      "zhTitle": "董事信息"
+    },
+    {
+      "path": "/companies/banks",
+      "zhTitle": "银行关联"
+    },
+    {
+      "path": "/companies/shareholders",
+      "zhTitle": "股权结构"
+    },
+    {
+      "path": "/companies/financials",
+      "zhTitle": "财务报表"
+    },
+    {
+      "path": "/companies/compliance",
+      "zhTitle": "合规状态"
+    },
+    {
+      "path": "/companies/changelog",
+      "zhTitle": "变更记录"
+    },
+    {
+      "path": "/ai-card/dashboard",
+      "zhTitle": "名片总览"
+    },
+    {
+      "path": "/ai-card/designer",
+      "zhTitle": "名片设计"
+    },
+    {
+      "path": "/ai-card/library",
+      "zhTitle": "名片库"
+    },
+    {
+      "path": "/ai-card/share",
+      "zhTitle": "分享追踪"
+    },
+    {
+      "path": "/ai-card/analytics",
+      "zhTitle": "数据分析"
+    },
+    {
+      "path": "/ai-card/settings",
+      "zhTitle": "名片设置"
+    },
+    {
+      "path": "/ai/agents",
+      "zhTitle": "AI 智能体"
+    },
+    {
+      "path": "/ai/messages",
+      "zhTitle": "对话消息"
+    },
+    {
+      "path": "/ai/todos",
+      "zhTitle": "待办任务"
+    },
+    {
+      "path": "/ai/knowledge",
+      "zhTitle": "知识库"
+    },
+    {
+      "path": "/openclaw/orchestrate",
+      "zhTitle": "智能体编排"
+    },
+    {
+      "path": "/openclaw/marketplace",
+      "zhTitle": "智能体市场"
+    },
+    {
+      "path": "/openclaw/finetune",
+      "zhTitle": "训练微调"
+    },
+    {
+      "path": "/openclaw/monitor",
+      "zhTitle": "监控大屏"
+    },
+    {
+      "path": "/n8n/editor",
+      "zhTitle": "可视化编辑器"
+    },
+    {
+      "path": "/n8n/triggers",
+      "zhTitle": "触发器管理"
+    },
+    {
+      "path": "/n8n/history",
+      "zhTitle": "执行历史"
+    },
+    {
+      "path": "/n8n/templates",
+      "zhTitle": "模板市场"
+    },
+    {
+      "path": "/ai-models/models",
+      "zhTitle": "模型管理"
+    },
+    {
+      "path": "/ai-models/recognition",
+      "zhTitle": "智能识别"
+    },
+    {
+      "path": "/ai-models/recommendation",
+      "zhTitle": "智能推荐"
+    },
+    {
+      "path": "/ai-models/prompts",
+      "zhTitle": "Prompt 工程"
+    },
+    {
+      "path": "/ai-models/cost",
+      "zhTitle": "成本分析"
+    },
+    {
+      "path": "/bpm/modeling",
+      "zhTitle": "流程建模"
+    },
+    {
+      "path": "/bpm/running",
+      "zhTitle": "流程运行"
+    },
+    {
+      "path": "/bpm/monitor",
+      "zhTitle": "流程监控"
+    },
+    {
+      "path": "/bpm/analysis",
+      "zhTitle": "流程分析"
+    },
+    {
+      "path": "/banks/list",
+      "zhTitle": "账户列表"
+    },
+    {
+      "path": "/banks/transactions",
+      "zhTitle": "资金流水"
+    },
+    {
+      "path": "/payments/transactions",
+      "zhTitle": "交易流水"
+    },
+    {
+      "path": "/payments/channels",
+      "zhTitle": "支付渠道"
+    },
+    {
+      "path": "/payments/rates",
+      "zhTitle": "汇率管理"
+    },
+    {
+      "path": "/payments/reconciliation",
+      "zhTitle": "对账单据"
+    },
+    {
+      "path": "/tax/rates",
+      "zhTitle": "税率配置"
+    },
+    {
+      "path": "/tax/calculator",
+      "zhTitle": "智能计算"
+    },
+    {
+      "path": "/tax/filings",
+      "zhTitle": "报税记录"
+    },
+    {
+      "path": "/dlc/levels",
+      "zhTitle": "等级体系"
+    },
+    {
+      "path": "/dlc/transactions",
+      "zhTitle": "积分流水"
+    },
+    {
+      "path": "/dlc/distributions",
+      "zhTitle": "发放记录"
+    },
+    {
+      "path": "/dvsf/pools",
+      "zhTitle": "分红池"
+    },
+    {
+      "path": "/dvsf/records",
+      "zhTitle": "分红记录"
+    },
+    {
+      "path": "/dvsf/reports",
+      "zhTitle": "季度报表"
+    },
+    {
+      "path": "/legal/compliance",
+      "zhTitle": "合规要求"
+    },
+    {
+      "path": "/legal/contracts",
+      "zhTitle": "合同管理"
+    },
+    {
+      "path": "/legal/alerts",
+      "zhTitle": "风险预警"
+    },
+    {
+      "path": "/videos/list",
+      "zhTitle": "视频列表"
+    },
+    {
+      "path": "/videos/comments",
+      "zhTitle": "评论管理"
+    },
+    {
+      "path": "/videos/categories",
+      "zhTitle": "分类标签"
+    },
+    {
+      "path": "/media/list",
+      "zhTitle": "内容列表"
+    },
+    {
+      "path": "/media/schedule",
+      "zhTitle": "发布计划"
+    },
+    {
+      "path": "/media/analytics",
+      "zhTitle": "数据统计"
+    },
+    {
+      "path": "/docs/list",
+      "zhTitle": "文档列表"
+    },
+    {
+      "path": "/docs/versions",
+      "zhTitle": "版本管理"
+    },
+    {
+      "path": "/docs/categories",
+      "zhTitle": "分类管理"
+    },
+    {
+      "path": "/ai-tv/dashboard",
+      "zhTitle": "AI电视数据看板"
+    },
+    {
+      "path": "/ai-tv/humans",
+      "zhTitle": "数字人管理"
+    },
+    {
+      "path": "/ai-tv/sources",
+      "zhTitle": "资讯采编"
+    },
+    {
+      "path": "/ai-tv/articles",
+      "zhTitle": "稿件管理"
+    },
+    {
+      "path": "/ai-tv/schedule",
+      "zhTitle": "稿件排班"
+    },
+    {
+      "path": "/ai-tv/tts-configs",
+      "zhTitle": "TTS语音配置"
+    },
+    {
+      "path": "/ai-tv/pushes",
+      "zhTitle": "推流管理"
+    },
+    {
+      "path": "/ai-tv/media-assets",
+      "zhTitle": "媒资库"
+    },
+    {
+      "path": "/acquisition/dashboard",
+      "zhTitle": "获客看板"
+    },
+    {
+      "path": "/acquisition/douyin",
+      "zhTitle": "抖音获客"
+    },
+    {
+      "path": "/acquisition/kuaishou",
+      "zhTitle": "快手获客"
+    },
+    {
+      "path": "/acquisition/xiaohongshu",
+      "zhTitle": "小红书获客"
+    },
+    {
+      "path": "/acquisition/weixin-video",
+      "zhTitle": "视频号获客"
+    },
+    {
+      "path": "/acquisition/facebook",
+      "zhTitle": "Facebook获客"
+    },
+    {
+      "path": "/acquisition/linkedin",
+      "zhTitle": "LinkedIn获客"
+    },
+    {
+      "path": "/acquisition/google",
+      "zhTitle": "Google获客"
+    },
+    {
+      "path": "/acquisition/whatsapp",
+      "zhTitle": "WhatsApp获客"
+    },
+    {
+      "path": "/acquisition/tiktok",
+      "zhTitle": "TikTok获客"
+    },
+    {
+      "path": "/acquisition/line",
+      "zhTitle": "LINE获客"
+    },
+    {
+      "path": "/acquisition/influencers",
+      "zhTitle": "达人管理"
+    },
+    {
+      "path": "/acquisition/strategies",
+      "zhTitle": "获客策略"
+    },
+    {
+      "path": "/acquisition/vmos",
+      "zhTitle": "VMOS云手机管理"
+    },
+    {
+      "path": "/live/rooms",
+      "zhTitle": "直播间管理"
+    },
+    {
+      "path": "/live/wechat",
+      "zhTitle": "视频号直播"
+    },
+    {
+      "path": "/live/douyin",
+      "zhTitle": "抖音直播"
+    },
+    {
+      "path": "/live/kuaishou",
+      "zhTitle": "快手直播"
+    },
+    {
+      "path": "/live/analytics",
+      "zhTitle": "数据看板"
+    },
+    {
+      "path": "/orders/list",
+      "zhTitle": "订单列表"
+    },
+    {
+      "path": "/orders/tickets",
+      "zhTitle": "工单处理"
+    },
+    {
+      "path": "/orders/analytics",
+      "zhTitle": "数据分析"
+    },
+    {
+      "path": "/notifications/list",
+      "zhTitle": "通知中心"
+    },
+    {
+      "path": "/notifications/templates",
+      "zhTitle": "消息模板"
+    },
+    {
+      "path": "/notifications/settings",
+      "zhTitle": "通知设置"
+    },
+    {
+      "path": "/blockchain/deposit-service",
+      "zhTitle": "存证与服务"
+    },
+    {
+      "path": "/blockchain/evidence",
+      "zhTitle": "存证服务"
+    },
+    {
+      "path": "/blockchain/files",
+      "zhTitle": "文件管理"
+    },
+    {
+      "path": "/blockchain/signing",
+      "zhTitle": "签收服务"
+    },
+    {
+      "path": "/blockchain/reports",
+      "zhTitle": "报告中心"
+    },
+    {
+      "path": "/did/list",
+      "zhTitle": "DID列表"
+    },
+    {
+      "path": "/did/issue",
+      "zhTitle": "签发管理"
+    },
+    {
+      "path": "/did/cards",
+      "zhTitle": "名片管理"
+    },
+    {
+      "path": "/registration/domestic",
+      "zhTitle": "国内注册"
+    },
+    {
+      "path": "/registration/overseas",
+      "zhTitle": "海外注册"
+    },
+    {
+      "path": "/registration/privacy",
+      "zhTitle": "隐私保护"
+    },
+    {
+      "path": "/registration/contracts",
+      "zhTitle": "合同模板"
+    },
+    {
+      "path": "/system/api-docs",
+      "zhTitle": "API 文档 (Swagger)"
+    },
+    {
+      "path": "/system",
+      "zhTitle": "系统设置"
+    },
+    {
+      "path": "/login",
+      "zhTitle": "登录"
+    }
+  ],
+  "i18n": [
+    {
+      "key": "ai.agents",
+      "zh": "智能体",
+      "en": "Agents",
+      "status": "ok"
+    },
+    {
+      "key": "ai.knowledge",
+      "zh": "知识库",
+      "en": "Knowledge Base",
+      "status": "ok"
+    },
+    {
+      "key": "ai.messages",
+      "zh": "消息记录",
+      "en": "Messages",
+      "status": "ok"
+    },
+    {
+      "key": "ai.todos",
+      "zh": "任务管理",
+      "en": "Tasks",
+      "status": "ok"
+    },
+    {
+      "key": "common.actions",
+      "zh": "操作",
+      "en": "Actions",
+      "status": "ok"
+    },
+    {
+      "key": "common.all",
+      "zh": "全部",
+      "en": "All",
+      "status": "ok"
+    },
+    {
+      "key": "common.back",
+      "zh": "返回",
+      "en": "Back",
+      "status": "ok"
+    },
+    {
+      "key": "common.cancel",
+      "zh": "取消",
+      "en": "Cancel",
+      "status": "ok"
+    },
+    {
+      "key": "common.confirm",
+      "zh": "确认",
+      "en": "Confirm",
+      "status": "ok"
+    },
+    {
+      "key": "common.create",
+      "zh": "新建",
+      "en": "Create",
+      "status": "ok"
+    },
+    {
+      "key": "common.delete",
+      "zh": "删除",
+      "en": "Delete",
+      "status": "ok"
+    },
+    {
+      "key": "common.detail",
+      "zh": "详情",
+      "en": "Detail",
+      "status": "ok"
+    },
+    {
+      "key": "common.disabled",
+      "zh": "已禁用",
+      "en": "Disabled",
+      "status": "ok"
+    },
+    {
+      "key": "common.edit",
+      "zh": "编辑",
+      "en": "Edit",
+      "status": "ok"
+    },
+    {
+      "key": "common.enabled",
+      "zh": "已启用",
+      "en": "Enabled",
+      "status": "ok"
+    },
+    {
+      "key": "common.error",
+      "zh": "操作失败",
+      "en": "Error",
+      "status": "ok"
+    },
+    {
+      "key": "common.export",
+      "zh": "导出",
+      "en": "Export",
+      "status": "ok"
+    },
+    {
+      "key": "common.filter",
+      "zh": "筛选",
+      "en": "Filter",
+      "status": "ok"
+    },
+    {
+      "key": "common.import",
+      "zh": "导入",
+      "en": "Import",
+      "status": "ok"
+    },
+    {
+      "key": "common.loading",
+      "zh": "加载中...",
+      "en": "Loading...",
+      "status": "ok"
+    },
+    {
+      "key": "common.no",
+      "zh": "否",
+      "en": "No",
+      "status": "ok"
+    },
+    {
+      "key": "common.noData",
+      "zh": "暂无数据",
+      "en": "No data available",
+      "status": "ok"
+    },
+    {
+      "key": "common.offline",
+      "zh": "离线",
+      "en": "Offline",
+      "status": "ok"
+    },
+    {
+      "key": "common.online",
+      "zh": "在线",
+      "en": "Online",
+      "status": "ok"
+    },
+    {
+      "key": "common.refresh",
+      "zh": "刷新",
+      "en": "Refresh",
+      "status": "ok"
+    },
+    {
+      "key": "common.save",
+      "zh": "保存",
+      "en": "Save",
+      "status": "ok"
+    },
+    {
+      "key": "common.search",
+      "zh": "搜索...",
+      "en": "Search...",
+      "status": "ok"
+    },
+    {
+      "key": "common.status",
+      "zh": "状态",
+      "en": "Status",
+      "status": "ok"
+    },
+    {
+      "key": "common.success",
+      "zh": "操作成功",
+      "en": "Success",
+      "status": "ok"
+    },
+    {
+      "key": "common.thisMonth",
+      "zh": "本月",
+      "en": "This Month",
+      "status": "ok"
+    },
+    {
+      "key": "common.thisWeek",
+      "zh": "本周",
+      "en": "This Week",
+      "status": "ok"
+    },
+    {
+      "key": "common.today",
+      "zh": "今日",
+      "en": "Today",
+      "status": "ok"
+    },
+    {
+      "key": "common.total",
+      "zh": "共 {count} 条",
+      "en": "{count} items",
+      "status": "ok"
+    },
+    {
+      "key": "common.viewAll",
+      "zh": "查看全部",
+      "en": "View All",
+      "status": "ok"
+    },
+    {
+      "key": "common.yes",
+      "zh": "是",
+      "en": "Yes",
+      "status": "ok"
+    },
+    {
+      "key": "common.yesterday",
+      "zh": "昨日",
+      "en": "Yesterday",
+      "status": "ok"
+    },
+    {
+      "key": "companies.compliance",
+      "zh": "合规状态",
+      "en": "Compliance Status",
+      "status": "ok"
+    },
+    {
+      "key": "companies.directors",
+      "zh": "董事信息",
+      "en": "Directors",
+      "status": "ok"
+    },
+    {
+      "key": "companies.financials",
+      "zh": "财务报表",
+      "en": "Financial Reports",
+      "status": "ok"
+    },
+    {
+      "key": "companies.list",
+      "zh": "公司列表",
+      "en": "Company List",
+      "status": "ok"
+    },
+    {
+      "key": "companies.title",
+      "zh": "公司总览",
+      "en": "Company Overview",
+      "status": "ok"
+    },
+    {
+      "key": "dashboard.activeUsers",
+      "zh": "活跃用户",
+      "en": "Active Users",
+      "status": "ok"
+    },
+    {
+      "key": "dashboard.overview",
+      "zh": "数据概览",
+      "en": "Overview",
+      "status": "ok"
+    },
+    {
+      "key": "dashboard.pendingKyc",
+      "zh": "待审核 KYC",
+      "en": "Pending KYC",
+      "status": "ok"
+    },
+    {
+      "key": "dashboard.quickActions",
+      "zh": "快捷操作",
+      "en": "Quick Actions",
+      "status": "ok"
+    },
+    {
+      "key": "dashboard.recentActivity",
+      "zh": "最近动态",
+      "en": "Recent Activity",
+      "status": "ok"
+    },
+    {
+      "key": "dashboard.totalCompanies",
+      "zh": "企业数量",
+      "en": "Total Companies",
+      "status": "ok"
+    },
+    {
+      "key": "dashboard.totalOrders",
+      "zh": "订单总数",
+      "en": "Total Orders",
+      "status": "ok"
+    },
+    {
+      "key": "dashboard.totalRevenue",
+      "zh": "总收入",
+      "en": "Total Revenue",
+      "status": "ok"
+    },
+    {
+      "key": "dashboard.totalUsers",
+      "zh": "总用户数",
+      "en": "Total Users",
+      "status": "ok"
+    },
+    {
+      "key": "dashboard.welcome",
+      "zh": "欢迎回来",
+      "en": "Welcome back",
+      "status": "ok"
+    },
+    {
+      "key": "did.cards",
+      "zh": "数字名片",
+      "en": "Digital Cards",
+      "status": "ok"
+    },
+    {
+      "key": "did.issue",
+      "zh": "DID 签发",
+      "en": "Issue DID",
+      "status": "ok"
+    },
+    {
+      "key": "did.list",
+      "zh": "DID 列表",
+      "en": "DID List",
+      "status": "ok"
+    },
+    {
+      "key": "menu.ai",
+      "zh": "AI 大脑",
+      "en": "AI Brain",
+      "status": "ok"
+    },
+    {
+      "key": "menu.banks",
+      "zh": "银行账户",
+      "en": "Bank Accounts",
+      "status": "ok"
+    },
+    {
+      "key": "menu.bigscreen",
+      "zh": "大屏指挥台",
+      "en": "Big Screen",
+      "status": "ok"
+    },
+    {
+      "key": "menu.blockchain",
+      "zh": "区块链服务",
+      "en": "Blockchain Services",
+      "status": "ok"
+    },
+    {
+      "key": "menu.companies",
+      "zh": "公司管理",
+      "en": "Company Management",
+      "status": "ok"
+    },
+    {
+      "key": "menu.dashboard",
+      "zh": "仪表盘",
+      "en": "Dashboard",
+      "status": "ok"
+    },
+    {
+      "key": "menu.did",
+      "zh": "DID 身份",
+      "en": "DID Identity",
+      "status": "ok"
+    },
+    {
+      "key": "menu.dlc",
+      "zh": "DLC 等级",
+      "en": "DLC Levels",
+      "status": "ok"
+    },
+    {
+      "key": "menu.docs",
+      "zh": "文档中心",
+      "en": "Document Center",
+      "status": "ok"
+    },
+    {
+      "key": "menu.dvsf",
+      "zh": "DVSF 分红",
+      "en": "DVSF Dividends",
+      "status": "ok"
+    },
+    {
+      "key": "menu.legal",
+      "zh": "法务合规",
+      "en": "Legal & Compliance",
+      "status": "ok"
+    },
+    {
+      "key": "menu.media",
+      "zh": "自媒体中心",
+      "en": "Media Center",
+      "status": "ok"
+    },
+    {
+      "key": "menu.notifications",
+      "zh": "通知管理",
+      "en": "Notifications",
+      "status": "ok"
+    },
+    {
+      "key": "menu.orders",
+      "zh": "订单工单",
+      "en": "Orders & Tickets",
+      "status": "ok"
+    },
+    {
+      "key": "menu.payments",
+      "zh": "支付管理",
+      "en": "Payment Management",
+      "status": "ok"
+    },
+    {
+      "key": "menu.security",
+      "zh": "安全防御中心",
+      "en": "Security Center",
+      "status": "ok"
+    },
+    {
+      "key": "menu.system",
+      "zh": "系统设置",
+      "en": "System Settings",
+      "status": "ok"
+    },
+    {
+      "key": "menu.tax",
+      "zh": "税务管理",
+      "en": "Tax Management",
+      "status": "ok"
+    },
+    {
+      "key": "menu.users",
+      "zh": "用户管理",
+      "en": "User Management",
+      "status": "ok"
+    },
+    {
+      "key": "menu.videos",
+      "zh": "视频中心",
+      "en": "Video Center",
+      "status": "ok"
+    },
+    {
+      "key": "n8n.editor",
+      "zh": "工作流编辑器",
+      "en": "Workflow Editor",
+      "status": "ok"
+    },
+    {
+      "key": "n8n.history",
+      "zh": "执行历史",
+      "en": "Execution History",
+      "status": "ok"
+    },
+    {
+      "key": "n8n.templates",
+      "zh": "模板库",
+      "en": "Templates",
+      "status": "ok"
+    },
+    {
+      "key": "n8n.triggers",
+      "zh": "触发器配置",
+      "en": "Trigger Config",
+      "status": "ok"
+    },
+    {
+      "key": "orders.analytics",
+      "zh": "订单分析",
+      "en": "Order Analytics",
+      "status": "ok"
+    },
+    {
+      "key": "orders.list",
+      "zh": "订单列表",
+      "en": "Order List",
+      "status": "ok"
+    },
+    {
+      "key": "orders.tickets",
+      "zh": "工单管理",
+      "en": "Ticket Management",
+      "status": "ok"
+    },
+    {
+      "key": "payments.channels",
+      "zh": "支付渠道",
+      "en": "Payment Channels",
+      "status": "ok"
+    },
+    {
+      "key": "payments.rates",
+      "zh": "汇率管理",
+      "en": "Exchange Rates",
+      "status": "ok"
+    },
+    {
+      "key": "payments.reconciliation",
+      "zh": "对账管理",
+      "en": "Reconciliation",
+      "status": "ok"
+    },
+    {
+      "key": "payments.transactions",
+      "zh": "交易记录",
+      "en": "Transactions",
+      "status": "ok"
+    },
+    {
+      "key": "security.activeThreats",
+      "zh": "活跃威胁数",
+      "en": "Active Threats",
+      "status": "ok"
+    },
+    {
+      "key": "security.blockedToday",
+      "zh": "今日拦截攻击数",
+      "en": "Blocked Attacks Today",
+      "status": "ok"
+    },
+    {
+      "key": "security.compliance",
+      "zh": "合规率",
+      "en": "Compliance Rate",
+      "status": "ok"
+    },
+    {
+      "key": "security.desc",
+      "zh": "萨摩亚国家级网络安全态势感知中心 · 符合 CISA/NIST CSF/ISO 27001 标准",
+      "en": "Samoa National Cybersecurity Situation Awareness Center · Compliant with CISA/NIST CSF/ISO 27001",
+      "status": "ok"
+    },
+    {
+      "key": "security.encryption",
+      "zh": "加密覆盖率",
+      "en": "Encryption Coverage",
+      "status": "ok"
+    },
+    {
+      "key": "security.firewall",
+      "zh": "防火墙管理中心",
+      "en": "Firewall Management",
+      "status": "ok"
+    },
+    {
+      "key": "security.intrusion",
+      "zh": "入侵检测系统 (IDS)",
+      "en": "Intrusion Detection System (IDS)",
+      "status": "ok"
+    },
+    {
+      "key": "security.quickActions",
+      "zh": "快速操作面板",
+      "en": "Quick Actions Panel",
+      "status": "ok"
+    },
+    {
+      "key": "security.score",
+      "zh": "安全评分",
+      "en": "Security Score",
+      "status": "ok"
+    },
+    {
+      "key": "security.subsystemMatrix",
+      "zh": "各子系统安全状态矩阵",
+      "en": "Subsystem Security Matrix",
+      "status": "ok"
+    },
+    {
+      "key": "security.threatDist",
+      "zh": "TOP5 威胁类型分布",
+      "en": "TOP5 Threat Distribution",
+      "status": "ok"
+    },
+    {
+      "key": "security.threatLevel",
+      "zh": "当前威胁等级",
+      "en": "Current Threat Level",
+      "status": "ok"
+    },
+    {
+      "key": "security.timeline",
+      "zh": "实时攻击事件时间线",
+      "en": "Real-time Attack Timeline",
+      "status": "ok"
+    },
+    {
+      "key": "security.title",
+      "zh": "安全总览",
+      "en": "Security Overview",
+      "status": "ok"
+    },
+    {
+      "key": "security.unpatchedVulns",
+      "zh": "未修复漏洞",
+      "en": "Unpatched Vulnerabilities",
+      "status": "ok"
+    },
+    {
+      "key": "security.vulnerability",
+      "zh": "漏洞扫描与修复",
+      "en": "Vulnerability Scan & Remediation",
+      "status": "ok"
+    },
+    {
+      "key": "severity.critical",
+      "zh": "严重",
+      "en": "Critical",
+      "status": "ok"
+    },
+    {
+      "key": "severity.high",
+      "zh": "高危",
+      "en": "High",
+      "status": "ok"
+    },
+    {
+      "key": "severity.low",
+      "zh": "低危",
+      "en": "Low",
+      "status": "ok"
+    },
+    {
+      "key": "severity.medium",
+      "zh": "中危",
+      "en": "Medium",
+      "status": "ok"
+    },
+    {
+      "key": "time.daysAgo",
+      "zh": "{n} 天前",
+      "en": "{n} days ago",
+      "status": "ok"
+    },
+    {
+      "key": "time.hoursAgo",
+      "zh": "{n} 小时前",
+      "en": "{n} hr ago",
+      "status": "ok"
+    },
+    {
+      "key": "time.justNow",
+      "zh": "刚刚",
+      "en": "Just now",
+      "status": "ok"
+    },
+    {
+      "key": "time.minutesAgo",
+      "zh": "{n} 分钟前",
+      "en": "{n} min ago",
+      "status": "ok"
+    },
+    {
+      "key": "time.recently",
+      "zh": "最近",
+      "en": "Recently",
+      "status": "ok"
+    },
+    {
+      "key": "users.audit",
+      "zh": "操作审计",
+      "en": "Operation Audit",
+      "status": "ok"
+    },
+    {
+      "key": "users.kyc",
+      "zh": "KYC/AML 审核",
+      "en": "KYC/AML Review",
+      "status": "ok"
+    },
+    {
+      "key": "users.list",
+      "zh": "用户列表",
+      "en": "User List",
+      "status": "ok"
+    },
+    {
+      "key": "users.risk",
+      "zh": "风控合规",
+      "en": "Risk Control",
+      "status": "ok"
+    },
+    {
+      "key": "users.roles",
+      "zh": "角色权限",
+      "en": "Roles & Permissions",
+      "status": "ok"
+    },
+    {
+      "key": "users.sessions",
+      "zh": "会话安全",
+      "en": "Session Security",
+      "status": "ok"
+    },
+    {
+      "key": "users.tags",
+      "zh": "标签分组",
+      "en": "Tags & Groups",
+      "status": "ok"
+    },
+    {
+      "key": "users.title",
+      "zh": "用户总览",
+      "en": "User Overview",
+      "status": "ok"
+    }
+  ],
+  "menuLikelyMissing": [
+    {
+      "key": "command",
+      "zhLabel": "大屏指挥台",
+      "path": "/command",
+      "suggestedKey": "menu.command"
+    },
+    {
+      "key": "cmd-overview",
+      "zhLabel": "全局概览",
+      "path": "/command/overview",
+      "suggestedKey": "menu.cmd-overview"
+    },
+    {
+      "key": "cmd-alerts",
+      "zhLabel": "实时告警",
+      "path": "/command/alerts",
+      "suggestedKey": "menu.cmd-alerts"
+    },
+    {
+      "key": "cmd-riskmap",
+      "zhLabel": "风险地图",
+      "path": "/command/riskmap",
+      "suggestedKey": "menu.cmd-riskmap"
+    },
+    {
+      "key": "cmd-video",
+      "zhLabel": "视频监控",
+      "path": "/command/video",
+      "suggestedKey": "menu.cmd-video"
+    },
+    {
+      "key": "cmd-emergency",
+      "zhLabel": "应急指挥",
+      "path": "/command/emergency",
+      "suggestedKey": "menu.cmd-emergency"
+    },
+    {
+      "key": "cmd-trends",
+      "zhLabel": "趋势分析",
+      "path": "/command/trends",
+      "suggestedKey": "menu.cmd-trends"
+    },
+    {
+      "key": "cmd-performance",
+      "zhLabel": "绩效看板",
+      "path": "/command/trends/performance",
+      "suggestedKey": "menu.cmd-performance"
+    },
+    {
+      "key": "cmd-heatmap",
+      "zhLabel": "风险热力图",
+      "path": "/command/trends/heatmap",
+      "suggestedKey": "menu.cmd-heatmap"
+    },
+    {
+      "key": "cmd-viz",
+      "zhLabel": "可视化演示",
+      "path": "/command/trends/viz",
+      "suggestedKey": "menu.cmd-viz"
+    },
+    {
+      "key": "cmd-viz-showcase",
+      "zhLabel": "综合展示",
+      "path": "/command/trends/viz/showcase",
+      "suggestedKey": "menu.cmd-viz-showcase"
+    },
+    {
+      "key": "cmd-assets",
+      "zhLabel": "素材中心",
+      "path": "/command/trends/viz/assets",
+      "suggestedKey": "menu.cmd-assets"
+    },
+    {
+      "key": "cmd-assets-overview",
+      "zhLabel": "素材概览",
+      "path": "/command/trends/viz/assets/overview",
+      "suggestedKey": "menu.cmd-assets-overview"
+    },
+    {
+      "key": "cmd-3d",
+      "zhLabel": "山海经3D",
+      "path": "/command/trends/viz/assets/3d",
+      "suggestedKey": "menu.cmd-3d"
+    },
+    {
+      "key": "cmd-ai-dev",
+      "zhLabel": "AI开发系统",
+      "path": "/command/trends/viz/assets/ai-dev",
+      "suggestedKey": "menu.cmd-ai-dev"
+    },
+    {
+      "key": "cmd-geo-spatial",
+      "zhLabel": "地理空间大数据",
+      "path": "/command/trends/geo-spatial",
+      "suggestedKey": "menu.cmd-geo-spatial"
+    },
+    {
+      "key": "cmd-cyber-threat",
+      "zhLabel": "网络安全态势",
+      "path": "/command/trends/cyber-threat",
+      "suggestedKey": "menu.cmd-cyber-threat"
+    },
+    {
+      "key": "sec-dashboard",
+      "zhLabel": "安全总览",
+      "path": "/security/dashboard",
+      "suggestedKey": "menu.sec-dashboard"
+    },
+    {
+      "key": "sec-intrusion",
+      "zhLabel": "入侵检测",
+      "path": "/security/intrusion",
+      "suggestedKey": "menu.sec-intrusion"
+    },
+    {
+      "key": "sec-firewall",
+      "zhLabel": "防火墙管理",
+      "path": "/security/firewall",
+      "suggestedKey": "menu.sec-firewall"
+    },
+    {
+      "key": "sec-vuln",
+      "zhLabel": "漏洞扫描",
+      "path": "/security/vulnerability",
+      "suggestedKey": "menu.sec-vuln"
+    },
+    {
+      "key": "sec-access",
+      "zhLabel": "访问控制",
+      "path": "/security/access",
+      "suggestedKey": "menu.sec-access"
+    },
+    {
+      "key": "sec-audit",
+      "zhLabel": "安全审计",
+      "path": "/security/audit",
+      "suggestedKey": "menu.sec-audit"
+    },
+    {
+      "key": "sec-threat",
+      "zhLabel": "威胁情报",
+      "path": "/security/threat-intel",
+      "suggestedKey": "menu.sec-threat"
+    },
+    {
+      "key": "sec-incident",
+      "zhLabel": "应急响应",
+      "path": "/security/incident",
+      "suggestedKey": "menu.sec-incident"
+    },
+    {
+      "key": "sec-encryption",
+      "zhLabel": "数据加密",
+      "path": "/security/encryption",
+      "suggestedKey": "menu.sec-encryption"
+    },
+    {
+      "key": "sec-policy",
+      "zhLabel": "安全策略",
+      "path": "/security/policy",
+      "suggestedKey": "menu.sec-policy"
+    },
+    {
+      "key": "users-dashboard",
+      "zhLabel": "用户总览",
+      "path": "/users/dashboard",
+      "suggestedKey": "menu.users-dashboard"
+    },
+    {
+      "key": "users-list",
+      "zhLabel": "用户列表",
+      "path": "/users/list",
+      "suggestedKey": "menu.users-list"
+    },
+    {
+      "key": "users-kyc",
+      "zhLabel": "KYC/AML审核",
+      "path": "/users/kyc",
+      "suggestedKey": "menu.users-kyc"
+    },
+    {
+      "key": "users-roles",
+      "zhLabel": "角色权限",
+      "path": "/users/roles",
+      "suggestedKey": "menu.users-roles"
+    },
+    {
+      "key": "users-risk",
+      "zhLabel": "风控合规",
+      "path": "/users/risk",
+      "suggestedKey": "menu.users-risk"
+    },
+    {
+      "key": "users-audit",
+      "zhLabel": "操作审计",
+      "path": "/users/audit",
+      "suggestedKey": "menu.users-audit"
+    },
+    {
+      "key": "users-sessions",
+      "zhLabel": "会话安全",
+      "path": "/users/sessions",
+      "suggestedKey": "menu.users-sessions"
+    },
+    {
+      "key": "users-tags",
+      "zhLabel": "标签分组",
+      "path": "/users/tags",
+      "suggestedKey": "menu.users-tags"
+    },
+    {
+      "key": "companies-dashboard",
+      "zhLabel": "公司总览",
+      "path": "/companies/dashboard",
+      "suggestedKey": "menu.companies-dashboard"
+    },
+    {
+      "key": "companies-list",
+      "zhLabel": "公司列表",
+      "path": "/companies/list",
+      "suggestedKey": "menu.companies-list"
+    },
+    {
+      "key": "companies-directors",
+      "zhLabel": "董事信息",
+      "path": "/companies/directors",
+      "suggestedKey": "menu.companies-directors"
+    },
+    {
+      "key": "companies-banks",
+      "zhLabel": "银行关联",
+      "path": "/companies/banks",
+      "suggestedKey": "menu.companies-banks"
+    },
+    {
+      "key": "companies-shareholders",
+      "zhLabel": "股权结构",
+      "path": "/companies/shareholders",
+      "suggestedKey": "menu.companies-shareholders"
+    },
+    {
+      "key": "companies-financials",
+      "zhLabel": "财务报表",
+      "path": "/companies/financials",
+      "suggestedKey": "menu.companies-financials"
+    },
+    {
+      "key": "companies-compliance",
+      "zhLabel": "合规状态",
+      "path": "/companies/compliance",
+      "suggestedKey": "menu.companies-compliance"
+    },
+    {
+      "key": "companies-changelog",
+      "zhLabel": "变更记录",
+      "path": "/companies/changelog",
+      "suggestedKey": "menu.companies-changelog"
+    },
+    {
+      "key": "ai-card",
+      "zhLabel": "AI 电子名片",
+      "path": "/ai-card",
+      "suggestedKey": "menu.ai-card"
+    },
+    {
+      "key": "aicard-dashboard",
+      "zhLabel": "名片总览",
+      "path": "/ai-card/dashboard",
+      "suggestedKey": "menu.aicard-dashboard"
+    },
+    {
+      "key": "aicard-designer",
+      "zhLabel": "名片设计",
+      "path": "/ai-card/designer",
+      "suggestedKey": "menu.aicard-designer"
+    },
+    {
+      "key": "aicard-library",
+      "zhLabel": "名片库",
+      "path": "/ai-card/library",
+      "suggestedKey": "menu.aicard-library"
+    },
+    {
+      "key": "aicard-share",
+      "zhLabel": "分享追踪",
+      "path": "/ai-card/share",
+      "suggestedKey": "menu.aicard-share"
+    },
+    {
+      "key": "aicard-analytics",
+      "zhLabel": "数据分析",
+      "path": "/ai-card/analytics",
+      "suggestedKey": "menu.aicard-analytics"
+    },
+    {
+      "key": "aicard-settings",
+      "zhLabel": "名片设置",
+      "path": "/ai-card/settings",
+      "suggestedKey": "menu.aicard-settings"
+    },
+    {
+      "key": "ai-agents",
+      "zhLabel": "AI 智能体",
+      "path": "/ai/agents",
+      "suggestedKey": "menu.ai-agents"
+    },
+    {
+      "key": "ai-messages",
+      "zhLabel": "对话消息",
+      "path": "/ai/messages",
+      "suggestedKey": "menu.ai-messages"
+    },
+    {
+      "key": "ai-todos",
+      "zhLabel": "待办任务",
+      "path": "/ai/todos",
+      "suggestedKey": "menu.ai-todos"
+    },
+    {
+      "key": "ai-knowledge",
+      "zhLabel": "知识库",
+      "path": "/ai/knowledge",
+      "suggestedKey": "menu.ai-knowledge"
+    },
+    {
+      "key": "openclaw",
+      "zhLabel": "OpenClaw 智能体",
+      "path": "/openclaw",
+      "suggestedKey": "menu.openclaw"
+    },
+    {
+      "key": "openclaw-orchestrate",
+      "zhLabel": "智能体编排",
+      "path": "/openclaw/orchestrate",
+      "suggestedKey": "menu.openclaw-orchestrate"
+    },
+    {
+      "key": "openclaw-marketplace",
+      "zhLabel": "智能体市场",
+      "path": "/openclaw/marketplace",
+      "suggestedKey": "menu.openclaw-marketplace"
+    },
+    {
+      "key": "openclaw-finetune",
+      "zhLabel": "训练微调",
+      "path": "/openclaw/finetune",
+      "suggestedKey": "menu.openclaw-finetune"
+    },
+    {
+      "key": "openclaw-monitor",
+      "zhLabel": "监控大屏",
+      "path": "/openclaw/monitor",
+      "suggestedKey": "menu.openclaw-monitor"
+    },
+    {
+      "key": "n8n",
+      "zhLabel": "n8n 工作流",
+      "path": "/n8n",
+      "suggestedKey": "menu.n8n"
+    },
+    {
+      "key": "n8n-editor",
+      "zhLabel": "可视化编辑器",
+      "path": "/n8n/editor",
+      "suggestedKey": "menu.n8n-editor"
+    },
+    {
+      "key": "n8n-triggers",
+      "zhLabel": "触发器管理",
+      "path": "/n8n/triggers",
+      "suggestedKey": "menu.n8n-triggers"
+    },
+    {
+      "key": "n8n-history",
+      "zhLabel": "执行历史",
+      "path": "/n8n/history",
+      "suggestedKey": "menu.n8n-history"
+    },
+    {
+      "key": "n8n-templates",
+      "zhLabel": "模板市场",
+      "path": "/n8n/templates",
+      "suggestedKey": "menu.n8n-templates"
+    },
+    {
+      "key": "ai-models",
+      "zhLabel": "AI 大模型集成",
+      "path": "/ai-models",
+      "suggestedKey": "menu.ai-models"
+    },
+    {
+      "key": "ai-models-list",
+      "zhLabel": "模型管理",
+      "path": "/ai-models/models",
+      "suggestedKey": "menu.ai-models-list"
+    },
+    {
+      "key": "ai-recognition",
+      "zhLabel": "智能识别",
+      "path": "/ai-models/recognition",
+      "suggestedKey": "menu.ai-recognition"
+    },
+    {
+      "key": "ai-recommend",
+      "zhLabel": "智能推荐",
+      "path": "/ai-models/recommendation",
+      "suggestedKey": "menu.ai-recommend"
+    },
+    {
+      "key": "ai-prompts",
+      "zhLabel": "Prompt 工程",
+      "path": "/ai-models/prompts",
+      "suggestedKey": "menu.ai-prompts"
+    },
+    {
+      "key": "ai-cost",
+      "zhLabel": "成本分析",
+      "path": "/ai-models/cost",
+      "suggestedKey": "menu.ai-cost"
+    },
+    {
+      "key": "bpm",
+      "zhLabel": "BPM 工作流引擎",
+      "path": "/bpm",
+      "suggestedKey": "menu.bpm"
+    },
+    {
+      "key": "bpm-modeling",
+      "zhLabel": "流程建模",
+      "path": "/bpm/modeling",
+      "suggestedKey": "menu.bpm-modeling"
+    },
+    {
+      "key": "bpm-running",
+      "zhLabel": "流程运行",
+      "path": "/bpm/running",
+      "suggestedKey": "menu.bpm-running"
+    },
+    {
+      "key": "bpm-monitor",
+      "zhLabel": "流程监控",
+      "path": "/bpm/monitor",
+      "suggestedKey": "menu.bpm-monitor"
+    },
+    {
+      "key": "bpm-analysis",
+      "zhLabel": "流程分析",
+      "path": "/bpm/analysis",
+      "suggestedKey": "menu.bpm-analysis"
+    },
+    {
+      "key": "banks-list",
+      "zhLabel": "账户列表",
+      "path": "/banks/list",
+      "suggestedKey": "menu.banks-list"
+    },
+    {
+      "key": "banks-transactions",
+      "zhLabel": "资金流水",
+      "path": "/banks/transactions",
+      "suggestedKey": "menu.banks-transactions"
+    },
+    {
+      "key": "payments-transactions",
+      "zhLabel": "交易流水",
+      "path": "/payments/transactions",
+      "suggestedKey": "menu.payments-transactions"
+    },
+    {
+      "key": "payments-channels",
+      "zhLabel": "支付渠道",
+      "path": "/payments/channels",
+      "suggestedKey": "menu.payments-channels"
+    },
+    {
+      "key": "payments-rates",
+      "zhLabel": "汇率管理",
+      "path": "/payments/rates",
+      "suggestedKey": "menu.payments-rates"
+    },
+    {
+      "key": "payments-reconciliation",
+      "zhLabel": "对账单据",
+      "path": "/payments/reconciliation",
+      "suggestedKey": "menu.payments-reconciliation"
+    },
+    {
+      "key": "tax-rates",
+      "zhLabel": "税率配置",
+      "path": "/tax/rates",
+      "suggestedKey": "menu.tax-rates"
+    },
+    {
+      "key": "tax-calculator",
+      "zhLabel": "智能计算",
+      "path": "/tax/calculator",
+      "suggestedKey": "menu.tax-calculator"
+    },
+    {
+      "key": "tax-filings",
+      "zhLabel": "报税记录",
+      "path": "/tax/filings",
+      "suggestedKey": "menu.tax-filings"
+    },
+    {
+      "key": "dlc-levels",
+      "zhLabel": "等级体系",
+      "path": "/dlc/levels",
+      "suggestedKey": "menu.dlc-levels"
+    },
+    {
+      "key": "dlc-transactions",
+      "zhLabel": "积分流水",
+      "path": "/dlc/transactions",
+      "suggestedKey": "menu.dlc-transactions"
+    },
+    {
+      "key": "dlc-distributions",
+      "zhLabel": "发放记录",
+      "path": "/dlc/distributions",
+      "suggestedKey": "menu.dlc-distributions"
+    },
+    {
+      "key": "dvsf-pools",
+      "zhLabel": "分红池",
+      "path": "/dvsf/pools",
+      "suggestedKey": "menu.dvsf-pools"
+    },
+    {
+      "key": "dvsf-records",
+      "zhLabel": "分红记录",
+      "path": "/dvsf/records",
+      "suggestedKey": "menu.dvsf-records"
+    },
+    {
+      "key": "dvsf-reports",
+      "zhLabel": "季度报表",
+      "path": "/dvsf/reports",
+      "suggestedKey": "menu.dvsf-reports"
+    },
+    {
+      "key": "legal-compliance",
+      "zhLabel": "合规要求",
+      "path": "/legal/compliance",
+      "suggestedKey": "menu.legal-compliance"
+    },
+    {
+      "key": "legal-contracts",
+      "zhLabel": "合同管理",
+      "path": "/legal/contracts",
+      "suggestedKey": "menu.legal-contracts"
+    },
+    {
+      "key": "legal-alerts",
+      "zhLabel": "风险预警",
+      "path": "/legal/alerts",
+      "suggestedKey": "menu.legal-alerts"
+    },
+    {
+      "key": "videos-list",
+      "zhLabel": "视频列表",
+      "path": "/videos/list",
+      "suggestedKey": "menu.videos-list"
+    },
+    {
+      "key": "videos-comments",
+      "zhLabel": "评论管理",
+      "path": "/videos/comments",
+      "suggestedKey": "menu.videos-comments"
+    },
+    {
+      "key": "videos-categories",
+      "zhLabel": "分类标签",
+      "path": "/videos/categories",
+      "suggestedKey": "menu.videos-categories"
+    },
+    {
+      "key": "media-list",
+      "zhLabel": "内容列表",
+      "path": "/media/list",
+      "suggestedKey": "menu.media-list"
+    },
+    {
+      "key": "media-schedule",
+      "zhLabel": "发布计划",
+      "path": "/media/schedule",
+      "suggestedKey": "menu.media-schedule"
+    },
+    {
+      "key": "media-analytics",
+      "zhLabel": "数据统计",
+      "path": "/media/analytics",
+      "suggestedKey": "menu.media-analytics"
+    },
+    {
+      "key": "docs-list",
+      "zhLabel": "文档列表",
+      "path": "/docs/list",
+      "suggestedKey": "menu.docs-list"
+    },
+    {
+      "key": "docs-versions",
+      "zhLabel": "版本管理",
+      "path": "/docs/versions",
+      "suggestedKey": "menu.docs-versions"
+    },
+    {
+      "key": "docs-categories",
+      "zhLabel": "分类管理",
+      "path": "/docs/categories",
+      "suggestedKey": "menu.docs-categories"
+    },
+    {
+      "key": "ai-tv",
+      "zhLabel": "📺 AI电视新闻",
+      "path": "/ai-tv",
+      "suggestedKey": "menu.ai-tv"
+    },
+    {
+      "key": "ai-tv-dashboard",
+      "zhLabel": "数据看板",
+      "path": "/ai-tv/dashboard",
+      "suggestedKey": "menu.ai-tv-dashboard"
+    },
+    {
+      "key": "ai-tv-humans",
+      "zhLabel": "数字人管理",
+      "path": "/ai-tv/humans",
+      "suggestedKey": "menu.ai-tv-humans"
+    },
+    {
+      "key": "ai-tv-sources",
+      "zhLabel": "资讯采编",
+      "path": "/ai-tv/sources",
+      "suggestedKey": "menu.ai-tv-sources"
+    },
+    {
+      "key": "ai-tv-articles",
+      "zhLabel": "稿件管理",
+      "path": "/ai-tv/articles",
+      "suggestedKey": "menu.ai-tv-articles"
+    },
+    {
+      "key": "ai-tv-schedule",
+      "zhLabel": "稿件排班",
+      "path": "/ai-tv/schedule",
+      "suggestedKey": "menu.ai-tv-schedule"
+    },
+    {
+      "key": "ai-tv-tts",
+      "zhLabel": "TTS语音配置",
+      "path": "/ai-tv/tts-configs",
+      "suggestedKey": "menu.ai-tv-tts"
+    },
+    {
+      "key": "ai-tv-push",
+      "zhLabel": "推流管理",
+      "path": "/ai-tv/pushes",
+      "suggestedKey": "menu.ai-tv-push"
+    },
+    {
+      "key": "ai-tv-assets",
+      "zhLabel": "媒资库",
+      "path": "/ai-tv/media-assets",
+      "suggestedKey": "menu.ai-tv-assets"
+    },
+    {
+      "key": "acquisition",
+      "zhLabel": "🎯 AI全球获客",
+      "path": "/acquisition",
+      "suggestedKey": "menu.acquisition"
+    },
+    {
+      "key": "acq-dashboard",
+      "zhLabel": "获客看板",
+      "path": "/acquisition/dashboard",
+      "suggestedKey": "menu.acq-dashboard"
+    },
+    {
+      "key": "label-domestic",
+      "zhLabel": "国内平台",
+      "path": "",
+      "suggestedKey": "menu.label-domestic"
+    },
+    {
+      "key": "acq-douyin",
+      "zhLabel": "抖音获客",
+      "path": "/acquisition/douyin",
+      "suggestedKey": "menu.acq-douyin"
+    },
+    {
+      "key": "acq-kuaishou",
+      "zhLabel": "快手获客",
+      "path": "/acquisition/kuaishou",
+      "suggestedKey": "menu.acq-kuaishou"
+    },
+    {
+      "key": "acq-xiaohongshu",
+      "zhLabel": "小红书获客",
+      "path": "/acquisition/xiaohongshu",
+      "suggestedKey": "menu.acq-xiaohongshu"
+    },
+    {
+      "key": "acq-weixin-video",
+      "zhLabel": "视频号获客",
+      "path": "/acquisition/weixin-video",
+      "suggestedKey": "menu.acq-weixin-video"
+    },
+    {
+      "key": "label-overseas",
+      "zhLabel": "海外平台",
+      "path": "",
+      "suggestedKey": "menu.label-overseas"
+    },
+    {
+      "key": "acq-facebook",
+      "zhLabel": "Facebook获客",
+      "path": "/acquisition/facebook",
+      "suggestedKey": "menu.acq-facebook"
+    },
+    {
+      "key": "acq-linkedin",
+      "zhLabel": "LinkedIn获客",
+      "path": "/acquisition/linkedin",
+      "suggestedKey": "menu.acq-linkedin"
+    },
+    {
+      "key": "acq-google",
+      "zhLabel": "Google获客",
+      "path": "/acquisition/google",
+      "suggestedKey": "menu.acq-google"
+    },
+    {
+      "key": "acq-whatsapp",
+      "zhLabel": "WhatsApp获客",
+      "path": "/acquisition/whatsapp",
+      "suggestedKey": "menu.acq-whatsapp"
+    },
+    {
+      "key": "acq-tiktok",
+      "zhLabel": "TikTok获客",
+      "path": "/acquisition/tiktok",
+      "suggestedKey": "menu.acq-tiktok"
+    },
+    {
+      "key": "acq-line",
+      "zhLabel": "LINE获客(日/台/泰)",
+      "path": "/acquisition/line",
+      "suggestedKey": "menu.acq-line"
+    },
+    {
+      "key": "acq-influencers",
+      "zhLabel": "达人管理",
+      "path": "/acquisition/influencers",
+      "suggestedKey": "menu.acq-influencers"
+    },
+    {
+      "key": "acq-strategies",
+      "zhLabel": "获客策略",
+      "path": "/acquisition/strategies",
+      "suggestedKey": "menu.acq-strategies"
+    },
+    {
+      "key": "acq-vmos",
+      "zhLabel": "☁️ VMOS云手机",
+      "path": "/acquisition/vmos",
+      "suggestedKey": "menu.acq-vmos"
+    },
+    {
+      "key": "live",
+      "zhLabel": "直播管理",
+      "path": "/live",
+      "suggestedKey": "menu.live"
+    },
+    {
+      "key": "live-rooms",
+      "zhLabel": "直播间管理",
+      "path": "/live/rooms",
+      "suggestedKey": "menu.live-rooms"
+    },
+    {
+      "key": "live-wechat",
+      "zhLabel": "视频号直播",
+      "path": "/live/wechat",
+      "suggestedKey": "menu.live-wechat"
+    },
+    {
+      "key": "live-douyin",
+      "zhLabel": "抖音直播",
+      "path": "/live/douyin",
+      "suggestedKey": "menu.live-douyin"
+    },
+    {
+      "key": "live-kuaishou",
+      "zhLabel": "快手直播",
+      "path": "/live/kuaishou",
+      "suggestedKey": "menu.live-kuaishou"
+    },
+    {
+      "key": "live-analytics",
+      "zhLabel": "数据看板",
+      "path": "/live/analytics",
+      "suggestedKey": "menu.live-analytics"
+    },
+    {
+      "key": "orders-list",
+      "zhLabel": "订单列表",
+      "path": "/orders/list",
+      "suggestedKey": "menu.orders-list"
+    },
+    {
+      "key": "orders-tickets",
+      "zhLabel": "工单处理",
+      "path": "/orders/tickets",
+      "suggestedKey": "menu.orders-tickets"
+    },
+    {
+      "key": "orders-analytics",
+      "zhLabel": "数据分析",
+      "path": "/orders/analytics",
+      "suggestedKey": "menu.orders-analytics"
+    },
+    {
+      "key": "notifications-list",
+      "zhLabel": "通知中心",
+      "path": "/notifications/list",
+      "suggestedKey": "menu.notifications-list"
+    },
+    {
+      "key": "notifications-templates",
+      "zhLabel": "消息模板",
+      "path": "/notifications/templates",
+      "suggestedKey": "menu.notifications-templates"
+    },
+    {
+      "key": "notifications-settings",
+      "zhLabel": "通知设置",
+      "path": "/notifications/settings",
+      "suggestedKey": "menu.notifications-settings"
+    },
+    {
+      "key": "bc-deposit-service",
+      "zhLabel": "存证与服务",
+      "path": "/blockchain/deposit-service",
+      "suggestedKey": "menu.bc-deposit-service"
+    },
+    {
+      "key": "bc-evidence",
+      "zhLabel": "存证服务",
+      "path": "/blockchain/evidence",
+      "suggestedKey": "menu.bc-evidence"
+    },
+    {
+      "key": "bc-files",
+      "zhLabel": "文件管理",
+      "path": "/blockchain/files",
+      "suggestedKey": "menu.bc-files"
+    },
+    {
+      "key": "bc-signing",
+      "zhLabel": "签收服务",
+      "path": "/blockchain/signing",
+      "suggestedKey": "menu.bc-signing"
+    },
+    {
+      "key": "bc-reports",
+      "zhLabel": "报告中心",
+      "path": "/blockchain/reports",
+      "suggestedKey": "menu.bc-reports"
+    },
+    {
+      "key": "bc-did",
+      "zhLabel": "DID身份",
+      "path": "/did",
+      "suggestedKey": "menu.bc-did"
+    },
+    {
+      "key": "did-list",
+      "zhLabel": "DID列表",
+      "path": "/did/list",
+      "suggestedKey": "menu.did-list"
+    },
+    {
+      "key": "did-issue",
+      "zhLabel": "签发管理",
+      "path": "/did/issue",
+      "suggestedKey": "menu.did-issue"
+    },
+    {
+      "key": "did-cards",
+      "zhLabel": "名片管理",
+      "path": "/did/cards",
+      "suggestedKey": "menu.did-cards"
+    },
+    {
+      "key": "registration",
+      "zhLabel": "注册管理",
+      "path": "/registration",
+      "suggestedKey": "menu.registration"
+    },
+    {
+      "key": "reg-domestic",
+      "zhLabel": "国内注册",
+      "path": "/registration/domestic",
+      "suggestedKey": "menu.reg-domestic"
+    },
+    {
+      "key": "reg-overseas",
+      "zhLabel": "海外注册",
+      "path": "/registration/overseas",
+      "suggestedKey": "menu.reg-overseas"
+    },
+    {
+      "key": "reg-privacy",
+      "zhLabel": "隐私保护",
+      "path": "/registration/privacy",
+      "suggestedKey": "menu.reg-privacy"
+    },
+    {
+      "key": "reg-contracts",
+      "zhLabel": "合同模板",
+      "path": "/registration/contracts",
+      "suggestedKey": "menu.reg-contracts"
+    },
+    {
+      "key": "api-docs",
+      "zhLabel": "API 文档",
+      "path": "/system/api-docs",
+      "suggestedKey": "menu.api-docs"
+    },
+    {
+      "key": "app-downloads",
+      "zhLabel": "App 下载中心",
+      "path": "/app-downloads",
+      "suggestedKey": "menu.app-downloads"
+    }
+  ]
+}

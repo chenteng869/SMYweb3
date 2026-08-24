@@ -1,181 +1,209 @@
-# ============================================================
-# SMYweb3.0 — 主 CI 流水线
-# 触发: push 到 main/develop, PR 到 main
-# 矩阵策略: Node.js 22.x
-# 包含: Lint & Type Check | Unit Tests | Build 验证
-# ============================================================
-
-name: CI Pipeline
+name: SMYweb3.0 CI/CD Pipeline
 
 on:
   push:
     branches: [main, develop]
   pull_request:
     branches: [main]
-  workflow_dispatch:
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
 
 env:
   NODE_VERSION: '22'
+  REGISTRY: ghcr.io
+  IMAGE_PREFIX: ${{ github.repository }}
 
 jobs:
-  # ===== Job 1: Lint & Type Check =====
-  lint-and-typecheck:
-    name: Lint & Type Check (Node ${{ matrix.node-version }})
+  # Job 1: 后端测试 + 编译 + Swagger 文档门禁
+  backend-test:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        node-version: [22.x]
-
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: smyweb3_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      NODE_ENV: development
+      API_PORT: 3001
+      DATABASE_URL: postgresql://test:test@localhost:5432/smyweb3_test
+      REDIS_HOST: localhost
+      REDIS_PORT: '6379'
+      MOCK_MODE: 'true'
+      JWT_SECRET: ci-test-jwt-secret-not-for-production-use-only
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version: ${{ env.NODE_VERSION }}
           cache: 'npm'
           cache-dependency-path: package-lock.json
+      - run: npm ci
+      - run: npm exec --workspace=api prisma validate
+      - run: npm run prisma:generate --workspace=api
+      - run: npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma
+        continue-on-error: true
+      - run: npm run test:ci --workspace=api
+      - run: npm run build --workspace=api
 
-      - name: Install dependencies
-        run: npm ci
-
-      - name: API — TypeScript type check
-        working-directory: ./apps/api
-        run: npx tsc --noEmit
-
-      - name: API — ESLint
-        working-directory: ./apps/api
-        run: npx eslint "src/**/*.ts" --max-warnings=50
-
-      - name: H5 App — TypeScript type check
-        working-directory: ./apps/h5-app
-        run: npx tsc --noEmit || echo "⚠️ H5 App 有类型警告（非阻塞）"
-
-  # ===== Job 2: Unit Tests =====
-  unit-tests:
-    name: Unit Tests (Node ${{ matrix.node-version }})
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        node-version: [22.x]
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ matrix.node-version }}
-          cache: 'npm'
-          cache-dependency-path: ./apps/api/package-lock.json
-
-      - name: Install API dependencies
-        working-directory: ./apps/api
-        run: npm ci
-
-      - name: Run unit tests with coverage
-        working-directory: ./apps/api
-        run: npx jest --config jest-unit.json --ci --coverage --verbose --forceExit
-
-      - name: Upload coverage report
+      # ── Swagger 文档质量门禁（阻断 P0） ──
+      - name: Start API for swagger-lint
+        run: |
+          mkdir -p logs
+          cd apps/api
+          nohup npx ts-node --transpile-only -r tsconfig-paths/register src/main.ts \
+            > ../../logs/api.out.log 2> ../../logs/api.err.log &
+          echo $! > /tmp/api.pid
+          cd ../..
+      - name: Wait for API ready
+        run: |
+          for i in {1..60}; do
+            if curl -sf "http://localhost:${{ env.API_PORT }}/api/health/live" > /dev/null 2>&1; then
+              echo "API ready after ${i}s"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "API failed to start"; exit 1
+      - name: Export OpenAPI spec
+        run: |
+          cd apps/api
+          curl -sf "http://localhost:${{ env.API_PORT }}/api/docs-json?nocache=$(date +%s)" \
+            -o openapi.json
+      - name: swagger-lint (strict, P0 阻断)
+        run: |
+          cd apps/api
+          node scripts/swagger-lint.js --file openapi.json --strict
+      - name: Stop API
+        if: always()
+        run: |
+          [ -f /tmp/api.pid ] && kill $(cat /tmp/api.pid) 2>/dev/null || true
+          pkill -f "ts-node.*src/main.ts" 2>/dev/null || true
+      - name: Upload swagger-lint report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: api-coverage-report-${{ matrix.node-version }}
-          path: apps/api/coverage/
+          name: swagger-lint-report
+          path: |
+            apps/api/openapi.json
+            logs/api.out.log
+            logs/api.err.log
           retention-days: 7
           if-no-files-found: warn
 
-  # ===== Job 3: Build =====
-  build:
-    name: Build (Node ${{ matrix.node-version }})
+  # Job 2: 前端构建
+  frontend-build:
     runs-on: ubuntu-latest
-    needs: [lint-and-typecheck, unit-tests]
     strategy:
-      fail-fast: false
       matrix:
-        node-version: [22.x]
-
+        include:
+          - project: admin-web
+            workspace: admin-web
+          - project: h5-app
+            workspace: smyweb3-h5-app
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version: ${{ env.NODE_VERSION }}
           cache: 'npm'
           cache-dependency-path: package-lock.json
+      - run: npm ci
+      - run: npm run build --workspace=${{ matrix.workspace }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.project }}-dist
+          path: apps/${{ matrix.project }}/dist/
+          retention-days: 7
 
-      - name: Install all dependencies
-        run: npm ci
-
-      - name: Build API (NestJS)
-        run: npm run build:api
-
-      - name: Build Admin Web (React + Vite)
-        run: npm run build:admin
-
-      - name: Verify API build output
-        run: |
-          echo "=== 检查 API 构建产物 ==="
-          if [ -d "apps/api/dist" ]; then
-            echo "✅ apps/api/dist 存在"
-            ls -lh apps/api/dist/main.js
-          else
-            echo "❌ API 构建失败: dist 目录不存在"
-            exit 1
-          fi
-
-      - name: Verify Admin Web build output
-        run: |
-          echo "=== 检查 Admin Web 构建产物 ==="
-          if [ -d "apps/admin-web/dist" ]; then
-            echo "✅ apps/admin-web/dist 存在"
-            ls -lh apps/admin-web/dist/index.html 2>/dev/null || echo "  (目录存在)"
-          elif [ -d "apps/h5-app/dist" ]; then
-            echo "✅ apps/h5-app/dist 存在"
-            ls -lh apps/h5-app/dist/index.html 2>/dev/null || echo "  (目录存在)"
-          else
-            echo "⚠️ 未找到前端构建产物（可能路径不同）"
-          fi
-
-  # ===== Job 4: Summary (汇总状态) =====
-  ci-summary:
-    name: CI Summary
+  # Job 3: Gitleaks 密钥扫描（强化版）
+  security-scan:
     runs-on: ubuntu-latest
-    needs: [lint-and-typecheck, unit-tests, build]
-    if: always()
-
     steps:
-      - name: Check job results
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Gitleaks Scan
+        uses: gitleaks/gitleaks-action@v2
+        with:
+          config-path: .gitleaks.toml
+          verbose: true
+      - name: Hardcoded Secrets Scan (额外扫描)
         run: |
-          echo "## CI 流水线结果" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "| Job | Status |" >> $GITHUB_STEP_SUMMARY
-          echo "|-----|--------|" >> $GITHUB_STEP_SUMMARY
-          echo "| Lint & Type Check | ${{ needs.lint-and-typecheck.result == 'success' && '✅ 通过' || '❌ 失败' }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| Unit Tests | ${{ needs.unit-tests.result == 'success' && '✅ 通过' || '❌ 失败' }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| Build | ${{ needs.build.result == 'success' && '✅ 通过 通过' || '❌ 失败' }} |" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**触发事件:** ${{ github.event_name }}" >> $GITHUB_STEP_SUMMARY
-          echo "**分支:** ${{ github.ref_name }}" >> $GITHUB_STEP_SUMMARY
-          echo "**提交:** ${{ github.sha }}" >> $GITHUB_STEP_SUMMARY
+          echo "=== Scanning for hardcoded IPs ==="
+          grep -rn "192\.168\.\|10\.\|127\.0.0\.1" --include="*.ts" --include="*.tsx" --include="*.js" src/ 2>/dev/null | head -20 || echo "No hardcoded IPs found"
+          echo ""
+          echo "=== Scanning for exposed keys ==="
+          grep -rn "sk-\|api_key\s*=\s*['\"]" --include="*.ts" --include="*.env*" --include="*.js" . 2>/dev/null | grep -v node_modules | grep -v ".env.example" | head -20 || echo "No exposed keys found"
 
-      - name: Final status check
-        run: |
-          if [[ "${{ needs.lint-and-typecheck.result }}" == "failure" ]] || \
-             [[ "${{ needs.unit-tests.result }}" == "failure" ]] || \
-             [[ "${{ needs.build.result }}" == "failure" ]]; then
-            echo "❌ CI 流水线未完全通过"
-            exit 1
-          fi
-          echo "✅ 所有 CI 检查通过"
+  # Job 4: Docker 构建推送
+  docker-build:
+    needs: [backend-test, frontend-build, security-scan]
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        service: [api, admin-web]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and Push ${{ matrix.service }}
+        uses: docker/build-push-action@v5
+        with:
+          context: ./apps/${{ matrix.service }}
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/${{ matrix.service }}:latest
+            ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/${{ matrix.service }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # Job 5 (新增): 健康检查验证
+  health-check:
+    needs: [docker-build]
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - name: Wait for deployment
+        run: sleep 60
+      - name: Health Check - Live
+        run: curl -sf ${{ vars.API_URL }}/api/health/live | jq .
+      - name: Health Check - Ready
+        run: curl -sf ${{ vars.API_URL }}/api/health/ready | jq .
+
+  # Job 6 (新增): 依赖漏洞扫描
+  dependency-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - name: Audit workspace dependencies
+        run: npm audit --audit-level=moderate

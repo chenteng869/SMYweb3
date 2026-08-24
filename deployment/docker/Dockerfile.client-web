@@ -1,0 +1,42 @@
+# ============================================================
+# SMYweb3 Client Web — Vite SPA 多阶段构建 Dockerfile
+# 用户端前台应用的 Docker 化部署
+# ============================================================
+
+# ---- Stage 1: 构建前端资源 ----
+FROM node:20-alpine AS builder
+
+WORKDIR /app
+
+# 复制包管理文件并安装依赖
+COPY package.json pnpm-lock.yaml* ./
+RUN corepack enable && corepack prepare pnpm@latest --activate \
+    && pnpm install --frozen-lockfile
+
+# 复制项目源码并构建 client-web (用户端前台)
+COPY . .
+RUN corepack enable && corepack prepare pnpm@latest --activate \
+    # client-web 的构建脚本在根目录 package.json 中为 build:client-web 或手动指定
+    && cd apps/client-web && npx vite build
+
+# ---- Stage 2: Nginx 静态文件服务 ----
+# 使用轻量级 Alpine 版本的 Nginx 作为生产服务器
+FROM nginx:1.25-alpine
+
+# 移除 Nginx 默认配置
+RUN rm /etc/nginx/conf.d/default.conf
+
+# 从 builder 阶段复制构建产物到 Nginx 静态目录
+COPY --from=builder /app/apps/client-web/dist /usr/share/nginx/html
+
+# 复制客户端专用 Nginx 配置
+COPY deployment/nginx/conf.d/client.conf /etc/nginx/conf.d/default.conf
+
+# 复制主 Nginx 配置
+COPY deployment/nginx/nginx.conf /etc/nginx/nginx.conf
+
+# 暴露 HTTP 端口
+EXPOSE 80
+
+# 使用 Nginx daemon 模式运行
+CMD ["nginx", "-g", "daemon off;"]

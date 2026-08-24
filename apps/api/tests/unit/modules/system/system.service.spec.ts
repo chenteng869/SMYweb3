@@ -77,7 +77,7 @@ describe('SystemService', () => {
 
       const result = await service.listAuditLogs({ page: 1, pageSize: 20, action: 'login' });
 
-      expect(result.data).toEqual(mockLogs);
+      expect(result.data).toEqual(mockLogs.map((log) => ({ ...log, user: null })));
       expect(result.total).toBe(1);
     });
   });

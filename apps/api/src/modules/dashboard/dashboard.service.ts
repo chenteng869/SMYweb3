@@ -140,6 +140,108 @@ export class DashboardService {
     return activities.slice(0, 20);
   }
 
+  /**
+   * 个人仪表盘（h5-app 首页用）—— 与 stats() 的全局管理端 KPI 完全不同语义，
+   * 这里只统计当前登录用户自己的数据。口径见 docs/H5_APP_ADMIN_ALIGNMENT_AUDIT.md：
+   * revenue = 我已完成订单金额汇总；taxSaved = 已注册公司数 × 简化系数；
+   * complianceScore = 40% KYC + 30% 合规文件齐全度 + 30% 待处理提醒。
+   */
+  async myDashboard(userId: number) {
+    const now = new Date();
+    const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+
+    const [revenueThisMonth, revenueLastMonth, companyCount, companies, user, pendingOrderCount] =
+      await Promise.all([
+        this.prisma.order.aggregate({
+          where: { userId, status: 'completed', completedAt: { gte: thisMonthStart } },
+          _sum: { amount: true },
+        }),
+        this.prisma.order.aggregate({
+          where: {
+            userId,
+            status: 'completed',
+            completedAt: { gte: lastMonthStart, lt: thisMonthStart },
+          },
+          _sum: { amount: true },
+        }),
+        this.prisma.company.count({ where: { userId } }),
+        this.prisma.company.findMany({ where: { userId }, select: { complianceStatus: true } }),
+        this.prisma.user.findUnique({ where: { id: userId }, select: { kycStatus: true } }),
+        this.prisma.order.count({
+          where: { userId, status: { in: ['new', 'processing', 'reviewing'] } },
+        }),
+      ]);
+
+    const revenueValue = revenueThisMonth._sum.amount || 0;
+    const revenuePrev = revenueLastMonth._sum.amount || 0;
+    const revenueChange =
+      revenuePrev > 0
+        ? ((revenueValue - revenuePrev) / revenuePrev) * 100
+        : revenueValue > 0
+          ? 100
+          : 0;
+
+    const TAX_SAVED_PER_COMPANY = 2500; // 简化估算系数，v1 占位，见审计文档
+    const taxSavedValue = companyCount * TAX_SAVED_PER_COMPANY;
+
+    const kycScore = user?.kycStatus === 'verified' ? 100 : user?.kycStatus === 'pending' ? 50 : 0;
+    const complianceDocScore =
+      companies.length > 0
+        ? (companies.filter((c) => c.complianceStatus === 'good').length / companies.length) * 100
+        : 100; // 还没注册公司时不倒扣分
+    const pendingScore = Math.max(0, 100 - pendingOrderCount * 20);
+    const complianceScore = Math.round(
+      kycScore * 0.4 + complianceDocScore * 0.3 + pendingScore * 0.3
+    );
+
+    return {
+      revenue: {
+        value: revenueValue,
+        currency: 'USD',
+        change: Math.round(revenueChange * 10) / 10,
+      },
+      taxSaved: { value: taxSavedValue, currency: 'USD' },
+      complianceScore: { value: complianceScore, max: 100 },
+    };
+  }
+
+  /** 我的动态：基于自己的订单/支付/公司状态变更，替代原本打算复用的全局 recent-activities */
+  async myActivities(userId: number) {
+    const [orders, payments, companies] = await Promise.all([
+      this.prisma.order.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, take: 10 }),
+      this.prisma.paymentTransaction.findMany({
+        where: { userId },
+        orderBy: { createdAt: 'desc' },
+        take: 10,
+      }),
+      this.prisma.company.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, take: 10 }),
+    ]);
+
+    const activities = [
+      ...orders.map((o) => ({
+        type: 'order',
+        title: `工单 ${o.orderNo}: ${o.title}`,
+        time: o.createdAt,
+        meta: { id: o.id, status: o.status },
+      })),
+      ...payments.map((p) => ({
+        type: 'payment',
+        title: `${p.type === 'incoming' ? '收款' : '付款'} ${p.amount} ${p.currency}`,
+        time: p.createdAt,
+        meta: { id: p.id, status: p.status },
+      })),
+      ...companies.map((c) => ({
+        type: 'company',
+        title: `「${c.name}」注册${c.status === 'active' ? '成功' : '中'}`,
+        time: c.createdAt,
+        meta: { id: c.id, status: c.status },
+      })),
+    ];
+    activities.sort((a, b) => b.time.getTime() - a.time.getTime());
+    return activities.slice(0, 20);
+  }
+
   async chartData() {
     const days = 7;
     const userData: { date: string; value: number }[] = [];
