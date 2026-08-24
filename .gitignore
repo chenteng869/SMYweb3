@@ -205,3 +205,9 @@ test-results/
 *.keystore
 *.apk
 *.aab
+
+# OpenAPI generated artifacts
+openapi.json
+apps/api/openapi.json
+apps/admin-web-legacy/openapi.json
+

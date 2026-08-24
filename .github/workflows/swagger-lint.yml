@@ -21,6 +21,11 @@ on:
       - 'apps/api/scripts/swagger-lint.js'
   workflow_dispatch: # 允许手动触发
 
+# 最小权限原则：默认只读，PR 评论需要 write
+permissions:
+  contents: read
+  pull-requests: write
+
 # 同主 CI 一致，避免并发占用资源
 concurrency:
   group: swagger-lint-${{ github.ref }}
@@ -108,10 +113,11 @@ jobs:
           echo $! > /tmp/api.pid
 
       # ── 5. 等待服务就绪 ────────────────────────────────
+      # 注意：API globalPrefix 是 'api/v1'，所以健康端点路径是 /api/v1/health/live
       - name: Wait for API ready
         run: |
           for i in {1..60}; do
-            if curl -sf "http://localhost:${{ env.API_PORT }}/api/health/live" > /dev/null 2>&1; then
+            if curl -sf "http://localhost:${{ env.API_PORT }}/api/v1/health/live" > /dev/null 2>&1; then
               echo "✅ API ready after ${i}s"
               exit 0
             fi
