@@ -10,7 +10,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse, ApiParam } from '@nestjs/swagger';
 import { MyCardsService } from './my-cards.service';
 import { JwtAuthGuard, CurrentUser } from '../../common/guards/jwt-auth.guard';
 
@@ -56,6 +56,10 @@ export class MyCardsController {
   }
 
   @Delete('collection/:id')
+  @ApiOperation({ summary: '从名片广场移除收藏' })
+  @ApiParam({ name: 'id', type: Number, description: '名片ID' })
+  @ApiResponse({ status: 200, description: '移除成功' })
+  @ApiResponse({ status: 404, description: '名片不存在' })
   remove(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: any) {
     return this.svc.removeFromCollection(user.id, id);
   }
