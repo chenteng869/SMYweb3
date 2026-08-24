@@ -1,0 +1,245 @@
+name: Swagger 文档质量门禁
+
+# API 文档质量回归防护：
+# - 启动 API 服务
+# - 拉取 /api/docs-json
+# - 运行 swagger-lint 脚本
+# - 阻断 P0 错误（op.no-* / schema.empty）
+# - 上传报告作为构件
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'apps/api/src/**'
+      - 'apps/api/scripts/swagger-lint.js'
+      - '.github/workflows/swagger-lint.yml'
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'apps/api/src/**'
+      - 'apps/api/scripts/swagger-lint.js'
+  workflow_dispatch: # 允许手动触发
+
+# 最小权限原则：默认只读，PR 评论需要 write
+permissions:
+  contents: read
+  pull-requests: write
+
+# 同主 CI 一致，避免并发占用资源
+concurrency:
+  group: swagger-lint-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '22'
+  API_PORT: 3001
+
+jobs:
+  swagger-lint:
+    name: API 文档质量检查
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: smyweb3_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    steps:
+      # ── 1. 检出代码 ─────────────────────────────────────
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # ── 2. 设置 Node ───────────────────────────────────
+      - name: Setup Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      # ── 3. 安装依赖 ───────────────────────────────────
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      # ── 4. 启动 API 服务（后台） ──────────────────────
+      - name: Generate Prisma Client
+        run: npm run prisma:generate --workspace=api
+        env:
+          DATABASE_URL: postgresql://test:test@localhost:5432/smyweb3_test
+
+      - name: Run Prisma Migration
+        run: npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma
+        env:
+          DATABASE_URL: postgresql://test:test@localhost:5432/smyweb3_test
+        continue-on-error: true # schema 可能未就绪
+
+      - name: Start API (background)
+        env:
+          NODE_ENV: development
+          PORT: ${{ env.API_PORT }}
+          DATABASE_URL: postgresql://test:test@localhost:5432/smyweb3_test
+          REDIS_HOST: localhost
+          REDIS_PORT: '6379'
+          MOCK_MODE: 'true' # CI 强制 Mock，避开密钥未配置
+          JWT_SECRET: ci-test-jwt-secret-not-for-production-use-only
+        run: |
+          mkdir -p logs
+          cd apps/api
+          nohup npx ts-node --transpile-only -r tsconfig-paths/register src/main.ts \
+            > ../../logs/api.out.log 2> ../../logs/api.err.log &
+          echo "API PID: $!"
+          echo $! > /tmp/api.pid
+
+      # ── 5. 等待服务就绪 ────────────────────────────────
+      # 注意：API globalPrefix 是 'api/v1'，所以健康端点路径是 /api/v1/health/live
+      - name: Wait for API ready
+        run: |
+          for i in {1..60}; do
+            if curl -sf "http://localhost:${{ env.API_PORT }}/api/v1/health/live" > /dev/null 2>&1; then
+              echo "✅ API ready after ${i}s"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "❌ API failed to start in 60s"
+          echo "=== api.out.log ==="
+          tail -50 logs/api.out.log
+          echo "=== api.err.log ==="
+          tail -50 logs/api.err.log
+          exit 1
+
+      # ── 6. 拉取 OpenAPI 规范 ──────────────────────────
+      - name: Export OpenAPI spec
+        run: |
+          cd apps/api
+          curl -sf "http://localhost:${{ env.API_PORT }}/api/docs-json?nocache=$(date +%s)" \
+            -o openapi.json
+          echo "✅ OpenAPI spec exported: $(wc -c < openapi.json) bytes"
+
+      # ── 7. 运行 swagger-lint (默认模式) ───────────────
+      - name: swagger-lint (default)
+        id: lint_default
+        run: |
+          cd apps/api
+          node scripts/swagger-lint.js --file openapi.json | tee lint-report.txt
+          echo "lint_status=$?" >> $GITHUB_STEP_OUTPUT
+
+      # ── 8. 运行 swagger-lint (严格模式) ───────────────
+      - name: swagger-lint (strict - P0 阻断)
+        id: lint_strict
+        run: |
+          cd apps/api
+          set +e
+          node scripts/swagger-lint.js --file openapi.json --strict
+          EXIT_CODE=$?
+          set -e
+          echo "exit_code=$EXIT_CODE"
+          if [ $EXIT_CODE -ne 0 ]; then
+            echo "::error::swagger-lint strict 模式检测到阻断级问题 (exit=$EXIT_CODE)"
+            exit $EXIT_CODE
+          fi
+
+      # ── 9. 上传报告为构件 ─────────────────────────────
+      - name: Upload lint report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: swagger-lint-report
+          path: |
+            apps/api/lint-report.txt
+            apps/api/openapi.json
+            logs/api.out.log
+            logs/api.err.log
+          retention-days: 14
+          if-no-files-found: warn
+
+      # ── 10. PR 评论（如适用） ─────────────────────────
+      - name: Comment on PR
+        if: github.event_name == 'pull_request' && always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const report = fs.existsSync('apps/api/lint-report.txt')
+              ? fs.readFileSync('apps/api/lint-report.txt', 'utf8')
+              : '(无报告)';
+
+            const summary = report
+              .split('\n')
+              .filter(l => l.match(/^(ERRORS|WARNINGS|INFO|Paths|Schemas):/))
+              .join('  \n');
+
+            const body = [
+              '## 📋 Swagger 文档质量检查报告',
+              '',
+              '```',
+              summary,
+              '```',
+              '',
+              '<details><summary>完整报告（点击展开）</summary>',
+              '',
+              '```',
+              report.substring(0, 6000),
+              '```',
+              '</details>',
+              '',
+              '📦 详细构件请下载 Artifacts 中的 `swagger-lint-report`。'
+            ].join('\n');
+
+            // 查找已有评论
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+            const botComment = comments.find(c =>
+              c.user.type === 'Bot' && c.body.includes('Swagger 文档质量检查报告')
+            );
+
+            if (botComment) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: botComment.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }
+
+      # ── 11. 清理 ──────────────────────────────────────
+      - name: Stop API
+        if: always()
+        run: |
+          if [ -f /tmp/api.pid ]; then
+            kill $(cat /tmp/api.pid) 2>/dev/null || true
+          fi
+          pkill -f "ts-node.*src/main.ts" 2>/dev/null || true
+          echo "Cleanup done"

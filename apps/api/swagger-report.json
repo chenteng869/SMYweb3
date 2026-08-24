@@ -1,0 +1,587 @@
+﻿{
+  "summary": {
+    "title": "WOPC 创业家 平台 API",
+    "version": "1.0.0",
+    "paths": 501,
+    "schemas": 40,
+    "counts": {
+      "errors": 12,
+      "warnings": 83,
+      "info": 551
+    }
+  },
+  "errors": [
+    {
+      "severity": "error",
+      "category": "schema.empty",
+      "message": "Schema 'LoginDto' 没有任何字段",
+      "path": "#/components/schemas/LoginDto"
+    },
+    {
+      "severity": "error",
+      "category": "field.no-type",
+      "message": "字段 'CreatePaymentDto.customerInfo' 缺少 'type'",
+      "path": "#/components/schemas/CreatePaymentDto/properties/customerInfo"
+    },
+    {
+      "severity": "error",
+      "category": "schema.empty",
+      "message": "Schema 'VideoUploadDto' 没有任何字段",
+      "path": "#/components/schemas/VideoUploadDto"
+    },
+    {
+      "severity": "error",
+      "category": "schema.empty",
+      "message": "Schema 'TranscodeDto' 没有任何字段",
+      "path": "#/components/schemas/TranscodeDto"
+    },
+    {
+      "severity": "error",
+      "category": "schema.empty",
+      "message": "Schema 'VerifySignatureDto' 没有任何字段",
+      "path": "#/components/schemas/VerifySignatureDto"
+    },
+    {
+      "severity": "error",
+      "category": "schema.empty",
+      "message": "Schema 'CollectDto' 没有任何字段",
+      "path": "#/components/schemas/CollectDto"
+    },
+    {
+      "severity": "error",
+      "category": "schema.empty",
+      "message": "Schema 'BatchCollectDto' 没有任何字段",
+      "path": "#/components/schemas/BatchCollectDto"
+    },
+    {
+      "severity": "error",
+      "category": "schema.empty",
+      "message": "Schema 'ScheduleCollectionDto' 没有任何字段",
+      "path": "#/components/schemas/ScheduleCollectionDto"
+    },
+    {
+      "severity": "error",
+      "category": "schema.empty",
+      "message": "Schema 'TransitionDto' 没有任何字段",
+      "path": "#/components/schemas/TransitionDto"
+    },
+    {
+      "severity": "error",
+      "category": "schema.empty",
+      "message": "Schema 'CreateTicketDto' 没有任何字段",
+      "path": "#/components/schemas/CreateTicketDto"
+    },
+    {
+      "severity": "error",
+      "category": "schema.empty",
+      "message": "Schema 'UpdateTicketDto' 没有任何字段",
+      "path": "#/components/schemas/UpdateTicketDto"
+    },
+    {
+      "severity": "error",
+      "category": "schema.empty",
+      "message": "Schema 'CreateMessageDto' 没有任何字段",
+      "path": "#/components/schemas/CreateMessageDto"
+    }
+  ],
+  "warnings": [
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'RegisterDto.phone' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/RegisterDto/properties/phone"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'RegisterDto.password' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/RegisterDto/properties/password"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'RegisterDto.code' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/RegisterDto/properties/code"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'RegisterDto.inviteCode' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/RegisterDto/properties/inviteCode"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'RegisterDto.name' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/RegisterDto/properties/name"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'LoginByPhoneDto.phone' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/LoginByPhoneDto/properties/phone"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'LoginByPhoneDto.code' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/LoginByPhoneDto/properties/code"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'SendCodeDto.phone' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/SendCodeDto/properties/phone"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'VerifyCodeDto.phone' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/VerifyCodeDto/properties/phone"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'VerifyCodeDto.code' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/VerifyCodeDto/properties/code"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'CustomerInfoDto.ip' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/CustomerInfoDto/properties/ip"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'RefundDto.paymentId' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/RefundDto/properties/paymentId"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'RefundDto.reason' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/RefundDto/properties/reason"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-range",
+      "message": "数字字段 'RefundDto.amount' 缺少 minimum/maximum 范围约束",
+      "path": "#/components/schemas/RefundDto/properties/amount"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-example",
+      "message": "必填字段 'WebhookDto.payload' 缺少 'example'，Swagger UI Try-it-out 将不预填",
+      "path": "#/components/schemas/WebhookDto/properties/payload"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'WebhookDto.signature' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/WebhookDto/properties/signature"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'WebhookDto.eventId' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/WebhookDto/properties/eventId"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-example",
+      "message": "必填字段 'IssueSbtDto.userId' 缺少 'example'，Swagger UI Try-it-out 将不预填",
+      "path": "#/components/schemas/IssueSbtDto/properties/userId"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-range",
+      "message": "数字字段 'IssueSbtDto.userId' 缺少 minimum/maximum 范围约束",
+      "path": "#/components/schemas/IssueSbtDto/properties/userId"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-range",
+      "message": "数字字段 'IssueSbtDto.didId' 缺少 minimum/maximum 范围约束",
+      "path": "#/components/schemas/IssueSbtDto/properties/didId"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-example",
+      "message": "必填字段 'IssueSbtDto.walletAddress' 缺少 'example'，Swagger UI Try-it-out 将不预填",
+      "path": "#/components/schemas/IssueSbtDto/properties/walletAddress"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'IssueSbtDto.walletAddress' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/IssueSbtDto/properties/walletAddress"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-example",
+      "message": "必填字段 'IssueSbtDto.credentialType' 缺少 'example'，Swagger UI Try-it-out 将不预填",
+      "path": "#/components/schemas/IssueSbtDto/properties/credentialType"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'IssueSbtDto.credentialLevel' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/IssueSbtDto/properties/credentialLevel"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'IssueSbtDto.metadataUri' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/IssueSbtDto/properties/metadataUri"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-range",
+      "message": "数字字段 'IssueSbtDto.issuedBy' 缺少 minimum/maximum 范围约束",
+      "path": "#/components/schemas/IssueSbtDto/properties/issuedBy"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'IssueSbtDto.reason' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/IssueSbtDto/properties/reason"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-example",
+      "message": "必填字段 'CreateEvidenceDto.fileId' 缺少 'example'，Swagger UI Try-it-out 将不预填",
+      "path": "#/components/schemas/CreateEvidenceDto/properties/fileId"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-range",
+      "message": "数字字段 'CreateEvidenceDto.fileId' 缺少 minimum/maximum 范围约束",
+      "path": "#/components/schemas/CreateEvidenceDto/properties/fileId"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-range",
+      "message": "数字字段 'CreateEvidenceDto.didId' 缺少 minimum/maximum 范围约束",
+      "path": "#/components/schemas/CreateEvidenceDto/properties/didId"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'CreateEvidenceDto.metadata' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/CreateEvidenceDto/properties/metadata"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-example",
+      "message": "必填字段 'StartPushDto.sourceUrl' 缺少 'example'，Swagger UI Try-it-out 将不预填",
+      "path": "#/components/schemas/StartPushDto/properties/sourceUrl"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'StartPushDto.sourceUrl' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/StartPushDto/properties/sourceUrl"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-range",
+      "message": "数字字段 'StartPushDto.bitrate' 缺少 minimum/maximum 范围约束",
+      "path": "#/components/schemas/StartPushDto/properties/bitrate"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'StartPushDto.title' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/StartPushDto/properties/title"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-example",
+      "message": "必填字段 'CreateLiveRoomDto.platformId' 缺少 'example'，Swagger UI Try-it-out 将不预填",
+      "path": "#/components/schemas/CreateLiveRoomDto/properties/platformId"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'CreateLiveRoomDto.platformId' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/CreateLiveRoomDto/properties/platformId"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-example",
+      "message": "必填字段 'CreateLiveRoomDto.title' 缺少 'example'，Swagger UI Try-it-out 将不预填",
+      "path": "#/components/schemas/CreateLiveRoomDto/properties/title"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'CreateLiveRoomDto.title' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/CreateLiveRoomDto/properties/title"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'CreateLiveRoomDto.coverUrl' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/CreateLiveRoomDto/properties/coverUrl"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'CreateLiveRoomDto.description' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/CreateLiveRoomDto/properties/description"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'CreateLiveRoomDto.anchorName' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/CreateLiveRoomDto/properties/anchorName"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'CreateLiveRoomDto.category' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/CreateLiveRoomDto/properties/category"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'UpdateLiveRoomDto.title' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/UpdateLiveRoomDto/properties/title"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'UpdateLiveRoomDto.coverUrl' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/UpdateLiveRoomDto/properties/coverUrl"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'UpdateLiveRoomDto.description' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/UpdateLiveRoomDto/properties/description"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'UpdateLiveRoomDto.anchorName' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/UpdateLiveRoomDto/properties/anchorName"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'UpdateLiveRoomDto.category' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/UpdateLiveRoomDto/properties/category"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-example",
+      "message": "必填字段 'MultiPlatformPushDto.sourceUrl' 缺少 'example'，Swagger UI Try-it-out 将不预填",
+      "path": "#/components/schemas/MultiPlatformPushDto/properties/sourceUrl"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'MultiPlatformPushDto.sourceUrl' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/MultiPlatformPushDto/properties/sourceUrl"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-example",
+      "message": "必填字段 'MultiPlatformPushDto.platforms' 缺少 'example'，Swagger UI Try-it-out 将不预填",
+      "path": "#/components/schemas/MultiPlatformPushDto/properties/platforms"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-range",
+      "message": "数字字段 'MultiPlatformPushDto.bitrate' 缺少 minimum/maximum 范围约束",
+      "path": "#/components/schemas/MultiPlatformPushDto/properties/bitrate"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'MultiPlatformPushDto.title' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/MultiPlatformPushDto/properties/title"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-example",
+      "message": "必填字段 'BatchSynthesizeDto.articles' 缺少 'example'，Swagger UI Try-it-out 将不预填",
+      "path": "#/components/schemas/BatchSynthesizeDto/properties/articles"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-example",
+      "message": "必填字段 'CreateKycDto.levelName' 缺少 'example'，Swagger UI Try-it-out 将不预填",
+      "path": "#/components/schemas/CreateKycDto/properties/levelName"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'CreateKycDto.levelName' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/CreateKycDto/properties/levelName"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-range",
+      "message": "数字字段 'CreateKycDto.didId' 缺少 minimum/maximum 范围约束",
+      "path": "#/components/schemas/CreateKycDto/properties/didId"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-example",
+      "message": "必填字段 'KycWebhookDto.rawBody' 缺少 'example'，Swagger UI Try-it-out 将不预填",
+      "path": "#/components/schemas/KycWebhookDto/properties/rawBody"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'KycWebhookDto.rawBody' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/KycWebhookDto/properties/rawBody"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-example",
+      "message": "必填字段 'KycWebhookDto.signature' 缺少 'example'，Swagger UI Try-it-out 将不预填",
+      "path": "#/components/schemas/KycWebhookDto/properties/signature"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'KycWebhookDto.signature' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/KycWebhookDto/properties/signature"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-example",
+      "message": "必填字段 'KycReviewDto.action' 缺少 'example'，Swagger UI Try-it-out 将不预填",
+      "path": "#/components/schemas/KycReviewDto/properties/action"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-length",
+      "message": "字符串字段 'KycReviewDto.reason' 缺少 minLength/maxLength/pattern/enum 约束",
+      "path": "#/components/schemas/KycReviewDto/properties/reason"
+    },
+    {
+      "severity": "warning",
+      "category": "field.no-range",
+      "message": "数字字段 'KycReviewDto.reviewerId' 缺少 minimum/maximum 范围约束",
+      "path": "#/components/schemas/KycReviewDto/properties/reviewerId"
+    },
+    {
+      "severity": "warning",
+      "category": "op.no-summary",
+      "message": "操作 'POST /acquisition/collect' 缺少 summary/description（应在 controller 加 @ApiOperation）",
+      "path": "#/paths/acquisition/collect/post"
+    },
+    {
+      "severity": "warning",
+      "category": "op.no-summary",
+      "message": "操作 'POST /acquisition/batch-collect' 缺少 summary/description（应在 controller 加 @ApiOperation）",
+      "path": "#/paths/acquisition/batch-collect/post"
+    },
+    {
+      "severity": "warning",
+      "category": "op.no-summary",
+      "message": "操作 'GET /acquisition/stats' 缺少 summary/description（应在 controller 加 @ApiOperation）",
+      "path": "#/paths/acquisition/stats/get"
+    },
+    {
+      "severity": "warning",
+      "category": "op.no-summary",
+      "message": "操作 'GET /acquisition/leads' 缺少 summary/description（应在 controller 加 @ApiOperation）",
+      "path": "#/paths/acquisition/leads/get"
+    },
+    {
+      "severity": "warning",
+      "category": "op.no-summary",
+      "message": "操作 'GET /acquisition/export' 缺少 summary/description（应在 controller 加 @ApiOperation）",
+      "path": "#/paths/acquisition/export/get"
+    },
+    {
+      "severity": "warning",
+      "category": "op.no-summary",
+      "message": "操作 'POST /acquisition/schedule' 缺少 summary/description（应在 controller 加 @ApiOperation）",
+      "path": "#/paths/acquisition/schedule/post"
+    },
+    {
+      "severity": "warning",
+      "category": "op.no-summary",
+      "message": "操作 'GET /acquisition/platforms' 缺少 summary/description（应在 controller 加 @ApiOperation）",
+      "path": "#/paths/acquisition/platforms/get"
+    },
+    {
+      "severity": "warning",
+      "category": "op.no-summary",
+      "message": "操作 'GET /ai-card/dashboard/stats' 缺少 summary/description（应在 controller 加 @ApiOperation）",
+      "path": "#/paths/ai-card/dashboard/stats/get"
+    },
+    {
+      "severity": "warning",
+      "category": "op.no-summary",
+      "message": "操作 'GET /ai-card/analytics/overview' 缺少 summary/description（应在 controller 加 @ApiOperation）",
+      "path": "#/paths/ai-card/analytics/overview/get"
+    },
+    {
+      "severity": "warning",
+      "category": "op.no-summary",
+      "message": "操作 'GET /ai-card/designer/templates' 缺少 summary/description（应在 controller 加 @ApiOperation）",
+      "path": "#/paths/ai-card/designer/templates/get"
+    },
+    {
+      "severity": "warning",
+      "category": "op.no-summary",
+      "message": "操作 'GET /ai-card/library' 缺少 summary/description（应在 controller 加 @ApiOperation）",
+      "path": "#/paths/ai-card/library/get"
+    },
+    {
+      "severity": "warning",
+      "category": "op.no-summary",
+      "message": "操作 'GET /ai-card/library/stats' 缺少 summary/description（应在 controller 加 @ApiOperation）",
+      "path": "#/paths/ai-card/library/stats/get"
+    },
+    {
+      "severity": "warning",
+      "category": "op.no-summary",
+      "message": "操作 'GET /ai-card/share' 缺少 summary/description（应在 controller 加 @ApiOperation）",
+      "path": "#/paths/ai-card/share/get"
+    },
+    {
+      "severity": "warning",
+      "category": "op.no-summary",
+      "message": "操作 'GET /ai-card/share/logs' 缺少 summary/description（应在 controller 加 @ApiOperation）",
+      "path": "#/paths/ai-card/share/logs/get"
+    },
+    {
+      "severity": "warning",
+      "category": "op.no-summary",
+      "message": "操作 'GET /ai-card/settings' 缺少 summary/description（应在 controller 加 @ApiOperation）",
+      "path": "#/paths/ai-card/settings/get"
+    },
+    {
+      "severity": "warning",
+      "category": "op.no-summary",
+      "message": "操作 'PUT /ai-card/settings' 缺少 summary/description（应在 controller 加 @ApiOperation）",
+      "path": "#/paths/ai-card/settings/put"
+    },
+    {
+      "severity": "warning",
+      "category": "op.no-summary",
+      "message": "操作 'DELETE /cards/collection/{id}' 缺少 summary/description（应在 controller 加 @ApiOperation）",
+      "path": "#/paths/cards/collection/{id}/delete"
+    },
+    {
+      "severity": "warning",
+      "category": "op.no-summary",
+      "message": "操作 'GET /health/live' 缺少 summary/description（应在 controller 加 @ApiOperation）",
+      "path": "#/paths/health/live/get"
+    },
+    {
+      "severity": "warning",
+      "category": "op.no-summary",
+      "message": "操作 'GET /health/ready' 缺少 summary/description（应在 controller 加 @ApiOperation）",
+      "path": "#/paths/health/ready/get"
+    }
+  ]
+}
