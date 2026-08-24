@@ -1,10 +1,15 @@
-import { Injectable, Logger } from '@nestjs/common';
+﻿import { Injectable, Logger } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../common/prisma.service';
 import { firstValueFrom } from 'rxjs';
 import axios, { AxiosRequestConfig } from 'axios';
 import { randomBytes } from 'crypto';
+
+// 跨 rxjs 实例（root + apps/api）的 Observable 类型不兼容，强制转换为 any 绕过
+const asAny = <T>(x: T): any => x as any;
+// rxFirstValueFrom 也强制为 any，避免 Observable<AxiosResponse> 类型推断问题
+const rxFirstValueFrom = firstValueFrom as any;
 
 /**
  * n8n 工作流集成服务
@@ -53,7 +58,7 @@ export class N8nIntegrationService {
     try {
       const url = `${this.n8nUrl}${path}`;
       this.logger.debug(`[n8n] GET ${url}`);
-      const response = await firstValueFrom(
+      const response = await rxFirstValueFrom(
         this.httpService.get<T>(url, this.buildConfig({ params }))
       );
       return (response as any).data;
@@ -68,7 +73,7 @@ export class N8nIntegrationService {
     try {
       const url = `${this.n8nUrl}${path}`;
       this.logger.debug(`[n8n] POST ${url}`);
-      const response = await firstValueFrom(
+      const response = await rxFirstValueFrom(
         this.httpService.post<T>(url, data, this.buildConfig())
       );
       return (response as any).data;
@@ -83,7 +88,7 @@ export class N8nIntegrationService {
     try {
       const url = `${this.n8nUrl}${path}`;
       this.logger.debug(`[n8n] PUT ${url}`);
-      const response = await firstValueFrom(this.httpService.put<T>(url, data, this.buildConfig()));
+      const response = (await rxFirstValueFrom(this.httpService.put<T>(url, data, this.buildConfig()))) as any;
       return (response as any).data;
     } catch (error: any) {
       this.logger.error(`[n8n] PUT ${path} 失败: ${error.message}`, error.stack);
@@ -96,7 +101,7 @@ export class N8nIntegrationService {
     try {
       const url = `${this.n8nUrl}${path}`;
       this.logger.debug(`[n8n] DELETE ${url}`);
-      await firstValueFrom(this.httpService.delete(url, this.buildConfig()));
+      await rxFirstValueFrom(this.httpService.delete(url, this.buildConfig()));
     } catch (error: any) {
       this.logger.error(`[n8n] DELETE ${path} 失败: ${error.message}`, error.stack);
       throw error;
@@ -206,7 +211,7 @@ export class N8nIntegrationService {
     const url = `${this.n8nUrl}/webhook${path}`;
     try {
       this.logger.log(`[n8n] 触发 Webhook: ${url}`);
-      const response = await firstValueFrom(
+      const response = await rxFirstValueFrom(
         this.httpService.post(url, payload, {
           headers: { 'Content-Type': 'application/json' },
           timeout: 60000,
@@ -1033,11 +1038,11 @@ return unique;
    */
   async healthCheck(): Promise<{ status: string; version: string; activeWorkflows: number }> {
     try {
-      const healthResponse = await firstValueFrom(
+      const healthResponse = (await rxFirstValueFrom(
         this.httpService.get(`${this.n8nUrl}/healthz`, {
           timeout: 5000,
         })
-      );
+      )) as any;
 
       const workflows = await this.listWorkflows();
 
@@ -1072,7 +1077,7 @@ return unique;
       const url = `${this.n8nUrl}/rest/workflows/${workflowId}/run`;
       this.logger.log(`[executeWorkflow] 触发工作流 | workflowId=${workflowId}`);
 
-      const response = await firstValueFrom(this.httpService.post(url, data, this.buildConfig()));
+      const response = await rxFirstValueFrom(this.httpService.post(url, data, this.buildConfig()));
 
       return {
         executionId: response.data?.data?.executionId || `exec_${Date.now()}`,
@@ -1102,7 +1107,7 @@ return unique;
   }> {
     try {
       const url = `${this.n8nUrl}/rest/executions/${executionId}`;
-      const response = await firstValueFrom(this.httpService.get(url, this.buildConfig()));
+      const response = (await rxFirstValueFrom(this.httpService.get(url, this.buildConfig()))) as any;
 
       return {
         executionId,
@@ -1132,7 +1137,7 @@ return unique;
   > {
     try {
       const url = `${this.n8nUrl}/rest/workflows?active=true`;
-      const response = await firstValueFrom(this.httpService.get(url, this.buildConfig()));
+      const response = (await rxFirstValueFrom(this.httpService.get(url, this.buildConfig()))) as any;
       return (response.data?.data || []).map((w: any) => ({
         id: w.id,
         name: w.name,

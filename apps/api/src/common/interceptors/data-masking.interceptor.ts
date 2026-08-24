@@ -16,7 +16,7 @@ import { SKIP_TRANSFORM_KEY } from '../interceptors/transform.interceptor';
  * 使用 @SkipTransform() 可跳过特定路由
  */
 @Injectable()
-export class DataMaskingInterceptor implements NestInterceptor {
+export class DataMaskingInterceptor implements NestInterceptor<any, any> {
   constructor(private reflector?: Reflector) {}
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<any> {

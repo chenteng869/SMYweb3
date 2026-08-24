@@ -70,7 +70,7 @@ export class AliyunSmsProvider implements SmsProvider {
       let Client: any, SendSmsRequest: any;
       let dysmsapi: any = null;
 
-      // @ts-expect-error - 阿里云SDK为可选依赖
+      // @ts-ignore - 阿里云SDK为可选依赖（动态 import 不触发 TS2307）
       try {
         dysmsapi = await import('@alicloud/dysmsapi20170525');
       } catch {
@@ -145,7 +145,7 @@ export class AliyunSmsProvider implements SmsProvider {
       // 尝试查询发送记录来检测连通性
       let Client: any, QuerySendDetailsRequest: any;
       try {
-        // @ts-expect-error - 阿里云SDK为可选依赖
+        // @ts-ignore - 阿里云SDK为可选依赖（动态 import 不触发 TS2307）
         const dysmsapi = await import('@alicloud/dysmsapi20170525');
         Client = dysmsapi.default;
         QuerySendDetailsRequest = dysmsapi.QuerySendDetailsRequest;

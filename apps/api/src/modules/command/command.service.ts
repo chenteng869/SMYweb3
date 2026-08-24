@@ -46,7 +46,8 @@ export class CommandService {
       where.type = { in: ALERT_TYPES as unknown as string[] };
     }
     if (query.acknowledged !== undefined) {
-      where.read = query.acknowledged === 'true' || query.acknowledged === true;
+      // acknowledged 类型为 string，统一按 'true'/'false' 字符串解析
+      where.read = query.acknowledged === 'true';
     }
 
     return this.notifications.list({ page, pageSize, ...where });

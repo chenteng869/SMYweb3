@@ -1,6 +1,7 @@
-import { Injectable, Logger } from '@nestjs/common';
+﻿import { Injectable, Logger } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
+const rxFirstValueFrom = firstValueFrom as any;
 import { PrismaService } from '../../common/prisma.service';
 import { AuditService } from '../../common/audit.service';
 
@@ -360,7 +361,7 @@ export class N8nService {
     const cached = this.getCached<any>('mp_categories');
     if (cached) return cached;
     try {
-      const res = await firstValueFrom(this.httpService.get(`${this.API_BASE}/categories`));
+      const res = await rxFirstValueFrom(this.httpService.get(`${this.API_BASE}/categories`));
       const categories = Array.isArray(res.data) ? res.data : res.data?.categories || [];
       // 默认分类（API 不可用时）
       const defaults = [
@@ -415,7 +416,7 @@ export class N8nService {
         page: String(params.page || 1),
         pageSize: String(params.pageSize || 12),
       }).toString();
-      const res = await firstValueFrom(this.httpService.get(`${this.API_BASE}/search?${query}`));
+      const res = (await rxFirstValueFrom(this.httpService.get(`${this.API_BASE}/search?${query}`))) as any;
       let data = res.data;
       // 兼容多种返回格式
       if (data?.data) data = data.data;
@@ -438,19 +439,19 @@ export class N8nService {
   async getMarketplaceWorkflowDetail(workflowId: string): Promise<any> {
     try {
       // 先尝试在线 API
-      const res = await firstValueFrom(
-        this.httpService.get(`${this.API_BASE}/workflow/${workflowId}`)
+      const res = await rxFirstValueFrom(
+        this.httpService.get(`${this.API_BASE}/workflow/${workflowId}`) as any
       );
       if (res.data && res.data.nodes) return res.data;
     } catch (_) {
       /* API 失败则尝试 GitHub Raw */
     }
     try {
-      const rawRes = await firstValueFrom(
+      const rawRes = (await rxFirstValueFrom(
         this.httpService.get(`${this.GITHUB_BASE}/workflows/${workflowId}.json`, {
           responseType: 'text',
         })
-      );
+      )) as any;
       return typeof rawRes.data === 'string' ? JSON.parse(rawRes.data) : rawRes.data;
     } catch (e) {
       throw new Error(`获取模板 ${workflowId} 详情失败: ${e.message}`);
@@ -463,9 +464,9 @@ export class N8nService {
     const cached = this.getCached<any>(cacheKey);
     if (cached) return cached;
     try {
-      const res = await firstValueFrom(
+      const res = (await rxFirstValueFrom(
         this.httpService.get(`${this.API_BASE}/search?q=popular&pageSize=${limit}`)
-      );
+      )) as any;
       let data = res.data;
       if (data?.data) data = data.data;
       const result = Array.isArray(data) ? data.slice(0, limit) : [];

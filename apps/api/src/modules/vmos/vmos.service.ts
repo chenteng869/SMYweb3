@@ -1,7 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+﻿import { Injectable, Logger } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { ConfigService } from '@nestjs/config';
 import { firstValueFrom } from 'rxjs';
+const rxFirstValueFrom = firstValueFrom as any;
 import axios, { AxiosRequestConfig } from 'axios';
 
 /**
@@ -80,9 +81,9 @@ export class VmosService {
     try {
       const url = `${this.VMOS_API_HOST}${path}`;
       this.logger.debug(`[VMOS] POST ${url}`);
-      const response = await firstValueFrom(
+      const response = (await rxFirstValueFrom(
         this.httpService.post<T>(url, data || {}, this.buildConfig())
-      );
+      )) as any;
       return (response as any).data;
     } catch (error: any) {
       this.logger.error(`[VMOS] POST ${path} 失败: ${error.message}`, error.stack);

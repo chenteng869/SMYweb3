@@ -1,6 +1,7 @@
-import { Injectable, Logger } from '@nestjs/common';
+﻿import { Injectable, Logger } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
+const rxFirstValueFrom = firstValueFrom as any;
 
 /** GitHub n8n-workflows 仓库数据源配置 */
 const GITHUB_WORKFLOWS_BASE = 'https://raw.githubusercontent.com/Zie619/n8n-workflows/main';
@@ -44,7 +45,7 @@ export class N8nIntegrationService {
     }
 
     try {
-      const response = await firstValueFrom(this.httpService.get<T>(url, { timeout: 15000 }));
+      const response = await rxFirstValueFrom(this.httpService.get<T>(url, { timeout: 15000 }));
       const data = (response as any).data;
       this.cache.set(key, { data, timestamp: Date.now() });
       return data as T;
@@ -225,7 +226,7 @@ export class N8nIntegrationService {
     try {
       // 优先尝试在线 API
       const apiUrl = `${WORKFLOWS_API_BASE}/workflow/${encodeURIComponent(workflowId)}`;
-      const apiResult = await firstValueFrom(this.httpService.get(apiUrl, { timeout: 15000 }));
+      const apiResult = await rxFirstValueFrom(this.httpService.get(apiUrl, { timeout: 15000 }));
 
       const data = (apiResult as any)?.data;
       if (data && (data.nodes || data.name || Object.keys(data).length > 2)) {
@@ -242,7 +243,7 @@ export class N8nIntegrationService {
         ? workflowId
         : `${GITHUB_WORKFLOWS_BASE}/workflows/${workflowId}.json`;
 
-      const rawResult = await firstValueFrom(this.httpService.get(rawUrl, { timeout: 15000 }));
+      const rawResult = (await rxFirstValueFrom(this.httpService.get(rawUrl, { timeout: 15000 }))) as any;
 
       const rawData = (rawResult as any)?.data;
       if (rawData) {

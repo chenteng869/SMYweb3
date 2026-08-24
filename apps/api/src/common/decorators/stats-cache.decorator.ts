@@ -32,7 +32,7 @@ interface CacheMetrics {
  *   - Redis 故障时优雅降级：直接执行原方法并记录警告日志
  */
 @Injectable()
-export class StatsCacheInterceptor implements NestInterceptor {
+export class StatsCacheInterceptor implements NestInterceptor<any, any> {
   private readonly logger = new Logger(StatsCacheInterceptor.name);
   private readonly metrics: CacheMetrics = { hits: 0, misses: 0, errors: 0 };
 
@@ -92,7 +92,7 @@ export class StatsCacheInterceptor implements NestInterceptor {
    * 处理写操作（POST/PUT/DELETE）
    * 自动失效当前 Controller 下所有统计缓存
    */
-  private handleMutation(context: ExecutionContext, next: CallHandler): Observable<unknown> {
+  private handleMutation(context: ExecutionContext, next: CallHandler): Observable<any> {
     const className = context.getClass().name;
 
     return next.handle().pipe(
