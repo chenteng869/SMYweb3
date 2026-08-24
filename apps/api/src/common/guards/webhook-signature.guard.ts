@@ -39,7 +39,10 @@ export class WebhookSignatureGuard implements CanActivate {
 
     // 常量时间比较，防止时序攻击
     try {
-      const isValid = timingSafeEqual(Buffer.from(signature), Buffer.from(expectedSignature));
+      const isValid = timingSafeEqual(
+        Buffer.from(signature) as any,
+        Buffer.from(expectedSignature) as any
+      );
       if (!isValid) {
         this.logger.warn(`[Webhook] 签名验证失败 from IP: ${request.ip}`);
         throw new UnauthorizedException('Invalid webhook signature');

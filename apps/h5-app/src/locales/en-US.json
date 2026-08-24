@@ -1,0 +1,971 @@
+{
+  "common": {
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "save": "Save",
+    "delete": "Delete",
+    "edit": "Edit",
+    "loading": "Loading...",
+    "success": "Success",
+    "error": "Error",
+    "retry": "Retry",
+    "noData": "No Data",
+    "loadMore": "Load More",
+    "close": "Close",
+    "back": "Back",
+    "submit": "Submit",
+    "search": "Search",
+    "all": "All",
+    "copy": "Copy",
+    "share": "Share",
+    "download": "Download",
+    "upload": "Upload",
+    "viewMore": "View More",
+    "viewDetail": "View Details",
+    "refresh": "Refresh",
+    "selected": "Selected",
+    "faq": "FAQ",
+    "viewAll": "View All",
+    "completed": "Completed",
+    "processing": "Processing",
+    "enter": "Enter",
+    "logout": "Sign Out",
+    "days": "days",
+    "time": {
+      "10minAgo": "10 min ago",
+      "1hourAgo": "1 hour ago",
+      "2hoursAgo": "2 hours ago",
+      "yesterday": "Yesterday"
+    }
+  },
+  "nav": {
+    "home": "Home",
+    "discover": "Discover",
+    "services": "Services",
+    "ai": "AI Brain",
+    "profile": "Profile"
+  },
+  "auth": {
+    "login": "Sign In",
+    "register": "Register",
+    "username": "Username",
+    "password": "Password",
+    "phone": "Phone Number",
+    "smsCode": "Verification Code",
+    "sendCode": "Send Code",
+    "codeSent": "Code Sent",
+    "loginDesc": "WOPC Entrepreneur · Digital Zone",
+    "loginSubTitle": "Samoa Marine Ecosystem Management",
+    "orUse": "Or use",
+    "walletLogin": "Wallet Sign In",
+    "forgotPassword": "Forgot Password?",
+    "noAccount": "Don't have an account?",
+    "hasAccount": "Already have an account?",
+    "goRegister": "Register Now",
+    "goLogin": "Sign In",
+    "agreeTerms": "By registering you agree to our",
+    "termsOfService": "Terms of Service",
+    "and": "and",
+    "privacyPolicy": "Privacy Policy",
+    "inputUsername": "Enter username",
+    "inputPassword": "Enter password",
+    "inputPhone": "Enter phone number",
+    "accountLogin": "Account Sign In",
+    "phoneLoginTitle": "Sign In with Code",
+    "phoneLoginHint": "Unregistered numbers will be prompted to sign up first",
+    "loginFailed": "Sign in failed, please check credentials",
+    "loginFailedNoToken": "Sign in failed: no token received",
+    "demoHint": "Demo: admin / admin123",
+    "copyright": "WOPC Ecosystem &copy; 2026 · Samoa Digital Economy Zone"
+  },
+  "guide": {
+    "title": "Select Your Language",
+    "subtitle": "WOPC Samoa Entrepreneur Platform",
+    "selectLang": "Select Your Language",
+    "continue": "Get Started",
+    "welcome": "Welcome to WOPC Samoa"
+  },
+  "home": {
+    "greeting": "Hello, {name}",
+    "searchPlaceholder": "Search services...",
+    "quickActions": "Quick Actions",
+    "recentServices": "Recent Services",
+    "notifications": "Notifications",
+    "messages": "Messages",
+    "dashboard": {
+      "title": "Overview",
+      "justUpdated": "Just updated",
+      "revenue": "Total Revenue",
+      "taxSaved": "Tax Saved",
+      "complianceScore": "Compliance Score",
+      "scoreUnit": "pts"
+    },
+    "myCompanies": "My Companies",
+    "kycStatus": "KYC Status",
+    "balance": "Balance",
+    "trend": "Trend",
+    "hero": {
+      "badge": "WOPC Digital Zone",
+      "title": "Samoa Entrepreneur All-in-One Platform",
+      "subtitle": "Company Reg · Tax Planning · AI Assistant · Global Pay · Compliance",
+      "ctaRegister": "Register Now",
+      "ctaTax": "Tax Calculator",
+      "footer": "Serving 12,000+ entrepreneurs worldwide"
+    },
+    "ticker": {
+      "spvPromo": "SPV Structure 0-Tax Plan Available",
+      "paymentOpen": "Global Payment Channel Open",
+      "aiProducts": "AI Smart Product Recommendations",
+      "exchangeRate": "Live Rate: USD/WST",
+      "dvsfPool": "DVSF Pool Returns Updated",
+      "newRegs": "+128 registrations this week"
+    },
+    "shortcuts": {
+      "aiRegister": "AI Register",
+      "aiCard": "AI Card",
+      "didIdentity": "DID Identity",
+      "legalHub": "Legal Hub",
+      "globalPayment": "Global Pay",
+      "dapp": "DApp Store",
+      "aiService": "AI Services",
+      "taxCalculator": "Tax Calc",
+      "cloudPhone": "Cloud Phone"
+    },
+    "aiRecs": {
+      "title": "AI Recommendations",
+      "productBadge": "Hot",
+      "productTitle": "Samoa SPV Company Reg Package",
+      "productDesc": "Includes bank account + tax planning, all-in-one service, 3 business days",
+      "viewProduct": "View Details",
+      "addToList": "Add to List",
+      "exchangeBadge": "New",
+      "exchangeTitle": "Global Live Exchange Rates",
+      "exchangeDesc": "Supports USD/EUR/GBP/WST and 20+ currencies real-time conversion",
+      "exchangeNow": "Exchange Now",
+      "setAlert": "Set Alert",
+      "complianceBadge": "Important",
+      "complianceTitle": "Compliance Status Check Reminder",
+      "complianceDesc": "2 of your companies have compliance documents expiring soon",
+      "viewCompliance": "View Details",
+      "modifyListing": "Update Info"
+    },
+    "activities": {
+      "regCompany": "New company registered successfully",
+      "newProducts": "AI recommended 3 new products",
+      "paymentReceived": "Received Global Pay $2,500",
+      "dlcLevelUp": "DLC Level up to Lv.5",
+      "title": "Activities",
+      "viewAll": "View All",
+      "empty": "No activities yet",
+      "items": {
+        "act1": {
+          "title": "\"Pacific Trade Co., Ltd\" registration successful",
+          "time": "2 min ago"
+        },
+        "act2": {
+          "title": "Received global payment of $2,500 from Singapore",
+          "time": "15 min ago"
+        },
+        "act3": {
+          "title": "AI recommended 3 financial products for you",
+          "time": "1 hour ago"
+        },
+        "act4": {
+          "title": "DLC level upgraded to Lv.4",
+          "time": "3 hours ago"
+        },
+        "act5": {
+          "title": "\"Blue Ocean Consulting SPV\" KYC approved",
+          "time": "Yesterday 18:42"
+        }
+      }
+    },
+    "todo": {
+      "title": "To-Do ({count})",
+      "handleNow": "Handle Now",
+      "viewDetail": "View Details",
+      "items": {
+        "todo1": {
+          "title": "Complete Samoa company registration documents",
+          "description": "AI assistant has completed 80%, shareholder info is still needed"
+        },
+        "todo2": {
+          "title": "Upload Hong Kong bank account opening KYC",
+          "description": "2 supporting documents are still required, deadline in 3 days"
+        },
+        "todo3": {
+          "title": "Upgrade DLC level to Lv.5",
+          "description": "Complete one more global payment to level up"
+        },
+        "todo4": {
+          "title": "Quarterly tax filing",
+          "description": "Deadline: June 30"
+        },
+        "todo5": {
+          "title": "Invite teammates to join",
+          "description": "Invited 2/5 people"
+        }
+      }
+    },
+    "services": {
+      "title": "Featured Services",
+      "samoaReg": "Samoa Company Registration",
+      "samoaRegDesc": "SPV Structure · 0% Tax · 3 Days",
+      "samoaPrice": "$899+",
+      "globalPayment": "Global Payment Channel",
+      "globalPaymentDesc": "Multi-currency · Low Fee · T+0 Settlement",
+      "paymentRate": "Fee 0.5%",
+      "hkBank": "HK Bank Account",
+      "hkBankDesc": "Remote Video Interview · 7 Days",
+      "hkBankPrice": "$1,200+",
+      "samoaOfficialPartner": "Samoa Official Partner"
+    }
+  },
+  "discover": {
+    "searchPlaceholder": "Discover...",
+    "dailyNews": "Daily News",
+    "samoaDigitalZone": "Samoa Digital Zone",
+    "learnMore": "Learn More",
+    "samoaTourism": "Samoa Tourism",
+    "moreAttractions": "More Attractions",
+    "memberTourismDiscount": "Member Tourism Discount",
+    "wopcLive": "WOPC Live",
+    "liveNow": "LIVE",
+    "enterLiveRoom": "Enter Live Room",
+    "upcomingLive": "Upcoming Live",
+    "shortVideos": "Short Videos",
+    "daoCommunity": "DAO Community",
+    "latestProposals": "Latest Proposals",
+    "enterDaoCommunity": "Enter DAO Community",
+    "recommendations": "Recommended for You",
+    "joinTaichu": "Join Taichu OPC",
+    "startGlobalJourney": "Start Your Global Journey",
+    "registerNow": "Register Now"
+  },
+  "services": {
+    "title": "Featured Services",
+    "samoaReg": "Samoa Company Registration",
+    "samoaRegDesc": "SPV structure · 0% tax · 3 days",
+    "samoaPrice": "$899+",
+    "globalPayment": "Global Pay Channel",
+    "globalPaymentDesc": "Multi-currency · Low fee · T+0 settlement",
+    "paymentRate": "Fee 0.5%",
+    "hkBank": "HK Bank Account",
+    "hkBankDesc": "Remote video interview · 7 days",
+    "hkBankPrice": "$1,200+",
+    "samoaOfficialPartner": "Samoa Official Partner",
+    "companyRegistration": "Company Registration Services",
+    "aiFill3Min": "AI-assisted, 3 min to fill",
+    "selectPackage": "Select Package",
+    "selectPlan": "Select Plan",
+    "requiredDocuments": "Required Documents",
+    "aiAutoVerify": "AI Auto Verify",
+    "documentCompleteness": "Document Completeness",
+    "samoaSPV": "Samoa SPV Account",
+    "todayRevenue": "Today's Revenue",
+    "paymentChannelStatus": "Payment Channel Status",
+    "feeRate": "Fee Rate",
+    "successRate": "Success Rate",
+    "addNewChannel": "Add Channel",
+    "withdrawToSamoa": "Withdraw to Samoa",
+    "recentTransactions": "Recent Transactions",
+    "aiSmartMatch": "AI Smart Match",
+    "aiRecommendBestPlan": "AI Recommends Best Plan",
+    "accountOpenMethodCompare": "Account Opening Methods",
+    "applyForAccount": "Apply for Account",
+    "accountOpenDocuments": "Account Opening Documents",
+    "serviceGuarantee": "Service Guarantee",
+    "bankAccountFeeRefund": "Full Refund if Failed",
+    "partnerBanks": "Partner Banks",
+    "samoaSPVServices": "Samoa SPV All-in-One Service",
+    "oneStopGlobalCompliance": "Global Compliance, All-in-One",
+    "tab": {
+      "companyReg": "Company Reg",
+      "globalPay": "Global Payment",
+      "bankOpen": "Bank Account"
+    },
+    "step": {
+      "aiFill": "AI Form Fill",
+      "docUpload": "Document Upload",
+      "complianceReview": "Compliance Review",
+      "submitSamoa": "Submit to Samoa",
+      "regComplete": "Registration Complete"
+    },
+    "package": {
+      "standard": {
+        "name": "Standard Plan",
+        "capital": "$10,000 capital",
+        "timeline": "15 business days",
+        "badge": "",
+        "features": [
+          "Complete Samoa registration documents",
+          "Registered address (1st year)",
+          "Company secretary service (1st year)",
+          "Bank account assistance",
+          "Payment channel access"
+        ]
+      },
+      "fast": {
+        "name": "Fast Track Plan",
+        "capital": "Ready-made company",
+        "timeline": "3 business days",
+        "badge": "",
+        "features": [
+          "Ready-made company transfer (registered)",
+          "Complete company documents",
+          "Registered address (1st year)",
+          "Company secretary service (1st year)",
+          "Bank account assistance"
+        ]
+      },
+      "custom": {
+        "name": "Custom Plan",
+        "capital": "$1-100K capital",
+        "timeline": "20 business days",
+        "badge": "Contact for Quote",
+        "features": [
+          "Custom capital (flexible amount)",
+          "VIP dedicated consultant 1-on-1",
+          "Complete company documents",
+          "Bank account assistance",
+          "Payment channel access",
+          "AI compliance assistant (1 year)"
+        ]
+      },
+      "express": {
+        "name": "Fast Track Plan",
+        "capital": "Ready-made company",
+        "timeline": "3 business days",
+        "badge": "",
+        "features": [
+          "Ready-made company transfer (registered)",
+          "Complete company documents",
+          "Registered address (1st year)",
+          "Company secretary service (1st year)",
+          "Bank account assistance"
+        ]
+      }
+    },
+    "selectPlanBtn": "Select Plan",
+    "selectedBtn": "Selected",
+    "document": {
+      "ci": "Passport copy *",
+      "passport": "Passport copy",
+      "bankRef": "Bank reference letter *",
+      "address": "Proof of address (last 3 months)",
+      "bank_ref": "Bank reference letter",
+      "cv": "Personal CV (English)"
+    },
+    "faq": {
+      "1": {
+        "q": "How long does Samoa company registration take?",
+        "a": "Standard plan takes about 15 business days, fast plan only 3 business days (ready-made company transfer), and custom plan about 20 business days."
+      },
+      "2": {
+        "q": "Do I need to travel to Samoa in person?",
+        "a": "No. The entire process can be completed online through AI form filling and document upload."
+      },
+      "3": {
+        "q": "What are the tax advantages of a Samoa company?",
+        "a": "Samoa international companies are exempt from income tax, capital gains tax, stamp duty, and VAT."
+      },
+      "4": {
+        "q": "Is there a minimum registered capital requirement?",
+        "a": "There is no minimum requirement in Samoa. Standard plan includes $10,000 capital, while custom plan supports flexible amounts from $1 to $1,000,000."
+      },
+      "5": {
+        "q": "What documents will I receive after registration?",
+        "a": "You will receive full company documents including certificate of incorporation, memorandum and articles, directors register, shareholders register, company seal, and share certificates."
+      }
+    }
+  },
+  "company": {
+    "title": "Company Management",
+    "domestic": "Domestic Registration",
+    "overseas": "Overseas Registration",
+    "samoaSpv": "Samoa SPV",
+    "hongKong": "Hong Kong",
+    "bvi": "BVI Company",
+    "singapore": "Singapore Company",
+    "status": {
+      "0": "S",
+      "1": "t",
+      "2": "a",
+      "3": "t",
+      "4": "u",
+      "5": "s",
+      "active": "Active",
+      "pending": "Pending"
+    },
+    "active": "Active",
+    "pending": "Pending Review",
+    "suspended": "Suspended",
+    "draft": "Draft",
+    "registerNow": "Register Now",
+    "viewDetail": "View Details",
+    "selectPackage": "Select Registration Package",
+    "nextStep": "Next",
+    "prevStep": "Previous",
+    "aiForm": "AI Smart Form",
+    "companyName": "Company Name (Preferred)",
+    "companyNamePlaceholder": "e.g. TAICHU GLOBAL LTD",
+    "uploadTitle": "Document Upload",
+    "uploadDescription": "AI will automatically verify your uploaded files",
+    "clickUpload": "Click to Upload",
+    "confirmSubmit": "Confirm & Submit",
+    "submitting": "Submitting...",
+    "submitRegistration": "Submit Registration",
+    "myCompanies": "My Companies",
+    "samoa": "Samoa",
+    "estimatedTime": "Estimated Time",
+    "backToProfile": "Back to Profile",
+    "step": {
+      "1": "Choose Package",
+      "2": "AI Form",
+      "3": "Upload Documents",
+      "4": "Confirm Submit"
+    },
+    "chat": {
+      "initial": "Hello, I am Taichu AI Registration Officer. What is the main purpose of your Samoa company?",
+      "aiError": "AI is temporarily unavailable. Please try again later.",
+      "option": {
+        "投资控股": "Investment Holding",
+        "跨境电商": "Cross-border E-commerce",
+        "资产保护": "Asset Protection",
+        "其他": "Others"
+      }
+    },
+    "package": {
+      "recommended": "Recommended",
+      "basic": {
+        "name": "Basic Package",
+        "feature1": "Samoa SPV Registration",
+        "feature2": "Company Registration Certificate",
+        "feature3": "Articles of Association",
+        "feature4": "Standard Registered Address"
+      },
+      "pro": {
+        "name": "Professional Package",
+        "feature1": "Everything in Basic",
+        "feature2": "First-year Secretary Service",
+        "feature3": "Bank Account Opening Assistance",
+        "feature4": "1-hour Tax Consultation"
+      },
+      "elite": {
+        "name": "Flagship Package",
+        "feature1": "Everything in Professional",
+        "feature2": "Full-year Compliance Management",
+        "feature3": "AI Butler Service",
+        "feature4": "Priority Review Channel",
+        "feature5": "1 Free Annual Review"
+      }
+    },
+    "upload": {
+      "selected": "Selected",
+      "required": "Required",
+      "passport": {
+        "label": "Passport Scan",
+        "desc": "Clear color scan, PDF/JPG"
+      },
+      "address": {
+        "label": "Address Proof",
+        "desc": "Utility bill within 3 months"
+      },
+      "bank": {
+        "label": "Bank Reference Letter",
+        "desc": "Original or electronic copy"
+      }
+    },
+    "review": {
+      "selectedPackage": "Selected Package",
+      "companyName": "Company Name",
+      "jurisdiction": "Jurisdiction",
+      "uploadedDocs": "Uploaded Documents",
+      "estimatedTime": "Estimated Timeline",
+      "totalFee": "Total Fee"
+    },
+    "timeline": {
+      "docReview": "Document Review: 1-2 working days",
+      "govApproval": "Government Approval: 5-7 working days",
+      "certificate": "Certificate Issuance: 1 working day"
+    },
+    "success": {
+      "title": "Submitted Successfully",
+      "description": "Your company registration application has been submitted. We will complete the review within 7-10 working days. The AI officer will keep tracking your progress.",
+      "workDays": "7-10 working days"
+    }
+  },
+  "kyc": {
+    "title": "Identity Verification",
+    "unverified": "Not Verified",
+    "pending": "Pending Review",
+    "verified": "Verified",
+    "rejected": "Rejected",
+    "uploadDoc": "Upload Document",
+    "passport": "Passport",
+    "idCard": "ID Card",
+    "selfie": "Selfie Photo",
+    "startVerify": "Start Verification",
+    "reSubmit": "Resubmit"
+  },
+  "payment": {
+    "title": "Payment Center",
+    "balance": "Balance",
+    "recharge": "Top Up",
+    "withdraw": "Withdraw",
+    "transactions": "Transactions",
+    "channels": "Payment Methods",
+    "amount": "Amount",
+    "date": "Date",
+    "type": "Type",
+    "status": "Status"
+  },
+  "ai": {
+    "title": "AI Brain",
+    "chat": "Chat",
+    "agents": "Agents",
+    "financialAdvisor": "Financial Advisor",
+    "legalAdvisor": "Legal Advisor",
+    "registrationSpecialist": "Registration Specialist",
+    "paymentExpert": "Payment Expert",
+    "placeholder": "Type your question...",
+    "thinking": "Thinking...",
+    "error": "AI temporarily unavailable",
+    "sendMessage": "Send",
+    "history": "History",
+    "clearHistory": "Clear History",
+    "agentsOnline": "10 AI Agents Online",
+    "serviceHours": "24/7 Intelligent Service",
+    "riskGuard": "AI Risk Guard",
+    "blockedCount": "3 Fraud Blocked This Month",
+    "systemNormal": "System Normal",
+    "blockedCountVal": "Blocked: 3",
+    "scannedToday": "Scanned Today: 1,247",
+    "quickChat": "Quick Chat",
+    "tryAskAI": "Try asking AI...",
+    "aiAlwaysAvailable": "AI agents ready to help",
+    "monthlyProcessing": "Monthly Processing",
+    "costSaved": "Cost Saved",
+    "riskBlocked": "Risks Blocked",
+    "responseSpeed": "Response Speed",
+    "aiStats": "AI Stats",
+    "usageDistribution": "Service Usage Distribution",
+    "totalCalls": "Total Calls",
+    "agentTeam": "AI Agent Team",
+    "clickAgentHint": "Tap any agent to start chatting",
+    "agent": {
+      "product": {
+        "name": "AI Product Scout",
+        "stat": "3 hot items today"
+      },
+      "pricing": {
+        "name": "AI Pricing Expert",
+        "stat": "50 orders optimized"
+      },
+      "copy": {
+        "name": "AI Copywriter",
+        "stat": "12 multilingual articles"
+      },
+      "service": {
+        "name": "AI Customer Service",
+        "stat": "23 orders handled"
+      },
+      "compliance": {
+        "name": "AI Compliance Officer",
+        "stat": "1 risk blocked"
+      },
+      "logistics": {
+        "name": "AI Logistics Officer",
+        "stat": "$200 saved"
+      },
+      "forex": {
+        "name": "AI Forex Officer",
+        "stat": "FX alert sent"
+      },
+      "ads": {
+        "name": "AI Ad Manager",
+        "stat": "ROI 1:4.5"
+      },
+      "tax": {
+        "name": "AI Tax Advisor",
+        "stat": "$12k saved this month"
+      }
+    },
+    "quickQuestion": {
+      "0": "How to register a Samoa company?",
+      "1": "What licenses do I need for Thai e-commerce?",
+      "2": "Calculate my tax burden",
+      "3": "Generate a privacy policy"
+    },
+    "donut": {
+      "Product Scout": "Product Scout",
+      "Customer Service": "Customer Service",
+      "Compliance Officer": "Compliance",
+      "Other": "Other"
+    }
+  },
+  "tax": {
+    "title": "Tax Calculator",
+    "corporateTax": "Corporate Income Tax",
+    "vat": "VAT / GST",
+    "withholdingTax": "Withholding Tax",
+    "capitalGainsTax": "Capital Gains Tax",
+    "calculate": "Calculate",
+    "result": "Result",
+    "country": "Country / Region",
+    "income": "Income",
+    "taxRate": "Tax Rate",
+    "taxAmount": "Tax Amount"
+  },
+  "legal": {
+    "title": "Legal Hub",
+    "contracts": "Contracts",
+    "compliance": "Compliance",
+    "templates": "Templates",
+    "sign": "Sign",
+    "sanctionsScreen": "Sanctions Screening",
+    "countries": "Compliance Countries",
+    "generateContract": "Generate Contract",
+    "contractHistory": "Contract History"
+  },
+  "video": {
+    "title": "Video Center",
+    "play": "Play",
+    "like": "Like",
+    "share": "Share",
+    "comment": "Comment",
+    "subscribe": "Subscribe",
+    "related": "Related",
+    "categories": "Categories",
+    "latest": "Latest",
+    "popular": "Popular"
+  },
+  "media": {
+    "title": "Media Center",
+    "publish": "Publish",
+    "posts": "Content",
+    "analytics": "Analytics",
+    "platforms": "Platforms",
+    "schedule": "Schedule Post",
+    "stats": "Statistics"
+  },
+  "profile": {
+    "title": "Profile",
+    "editProfile": "Edit Profile",
+    "settings": "Settings",
+    "logout": "Sign Out",
+    "myCompanies": "My Companies",
+    "myDocuments": "My Documents",
+    "didIdentity": "DID Identity",
+    "myCards": "Digital Cards",
+    "inviteFriends": "Invite Friends",
+    "helpCenter": "Help Center",
+    "aboutUs": "About Us",
+    "defaultName": "User",
+    "identity": "DVC Identity",
+    "dlcProgress": "Progress {amount}",
+    "dlcMaster": "Master",
+    "dlcMasterVal": "L6 Master",
+    "shareCard": "Share Card",
+    "companiesCount": "3 Companies",
+    "ordersCount": "12 Orders",
+    "unreadCount": "5 Unread",
+    "taxCalculator": "Tax Calc",
+    "legalHub": "Legal Hub",
+    "paymentConsole": "Payments",
+    "dlcLevel": "DLC Level",
+    "dvcBalance": "DVC Balance",
+    "dvsfPool": "DVSF Pool",
+    "monthDvsf": "$480 this month",
+    "notifsUnread": "5 unread",
+    "csCenter": "Support Center",
+    "helpFeedback": "Help & Feedback",
+    "assetCenter": "Asset Center",
+    "serviceCenter": "Service Center",
+    "mySamoaCompanies": "My Samoa Companies",
+    "annualReview": "Annual Review",
+    "version": "WOPC v2.0.1",
+    "myOrders": "My Orders",
+    "myMessages": "My Messages"
+  },
+  "card": {
+    "title": "AI Digital Cards",
+    "myCard": "My Card",
+    "generate": "Generate Card",
+    "collection": "Collection",
+    "exchange": "Exchange Card",
+    "tabMy": "My Cards",
+    "tabCollection": "Collection",
+    "tabAiGen": "AI Generate",
+    "aiSmartCard": "AI Smart Card",
+    "spvVerified": "SPV Verified",
+    "viewsCount": "Views",
+    "favCount": "Favorites",
+    "exchCount": "Exchanged",
+    "quickShare": "Quick Share",
+    "shareWechat": "WeChat",
+    "shareQrCode": "QR Code",
+    "shareNFC": "NFC",
+    "shareLink": "Link",
+    "aiAssistantTitle": "AI Card Assistant",
+    "aiAssistantDesc": "One-click copy optimization, boost professionalism",
+    "searchPlaceholder": "Search name, company, title...",
+    "industry": {
+      "all": "All",
+      "logistics": "Logistics",
+      "payment": "Payment",
+      "legal": "Legal",
+      "ai": "AI",
+      "tax": "Tax",
+      "advertising": "Advertising"
+    },
+    "noMatch": "No matching cards found",
+    "formName": "Name",
+    "formNamePh": "Your name",
+    "formTitle": "Title",
+    "formTitlePh": "e.g., Cross-border Consultant",
+    "formCompany": "Company",
+    "formCompanyPh": "e.g., Taichu International Ltd.",
+    "formIndustry": "Industry",
+    "formIndustryPh": "e.g., Cross-border E-commerce",
+    "formSkills": "Specialties",
+    "formSkillsPh": "e.g., Market expansion, Tax planning",
+    "selectStyle": "Select Style",
+    "style": {
+      "tech": "Tech Business",
+      "techDesc": "Professional, Cutting-edge",
+      "minimal": "Minimal Elegant",
+      "minimalDesc": "Simple, Premium",
+      "fresh": "Fresh Vitality",
+      "freshDesc": "Friendly, Innovative",
+      "luxury": "Luxury Premium",
+      "luxuryDesc": "Exclusive, Unique"
+    },
+    "generateBtn": "AI Generate Card",
+    "aiResultTitle": "AI Generation Result",
+    "namePh": "Your name",
+    "titlePh": "Title",
+    "companyPh": "Company",
+    "copied": "Copied",
+    "copyText": "Copy Text",
+    "setAsCard": "Set as My Card",
+    "qrCodeTitle": "{name}'s QR Code",
+    "qrScanHint": "Scan to exchange cards",
+    "shareModalWechat": "WeChat",
+    "shareModalQrCode": "QR Code",
+    "shareModalCopyLink": "Copy Link",
+    "shareModalEmail": "Email",
+    "generatingTitle": "Generating...",
+    "generatingDesc": "Crafting your exclusive card...",
+    "exchangeCard": "Exchange Card",
+    "shareCard": "Share Card",
+    "status": {
+      "generated": "Generated",
+      "notGenerated": "Not Generated"
+    },
+    "aiGenerating": "Generating..."
+  },
+  "register": {
+    "invalidPhone": "Please enter a valid phone number",
+    "codeLengthError": "Please enter 6-digit code",
+    "codeExpired": "Code expired or incorrect",
+    "passwordMismatch": "Passwords do not match",
+    "passwordMinLength": "Password must be at least 6 characters",
+    "setPassword": "Set Password",
+    "inputPhoneTitle": "Enter Phone Number",
+    "sendCodeHint": "We will send a verification code to your phone",
+    "inputCodeTitle": "Enter Verification Code",
+    "codeSentTo": "Sent to",
+    "verify": "Verify",
+    "resendCode": "Resend Code",
+    "setPasswordTitle": "Set Password",
+    "passwordHint": "At least 6 characters",
+    "setPasswordPlaceholder": "Set password (min 6 chars)",
+    "confirmPassword": "Confirm Password",
+    "confirmPasswordPlaceholder": "Re-enter password",
+    "completeRegister": "Complete Registration",
+    "successTitle": "Registration Successful!",
+    "redirectHint": "Redirecting to home...",
+    "userPrefix": "User"
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "notification": "Notifications",
+    "security": "Security",
+    "about": "About",
+    "version": "Version",
+    "cacheClear": "Clear Cache",
+    "darkMode": "Dark Mode",
+    "currentLang": "EN/ZH",
+    "langZhCN": "简体中文",
+    "langZhTW": "繁體中文",
+    "langEnUS": "English",
+    "accountSettings": "Account Settings",
+    "securitySettings": "Security Settings",
+    "preferences": "Preferences",
+    "phone": "Phone",
+    "email": "Email",
+    "changePassword": "Change Password",
+    "biometricLogin": "Biometric Login",
+    "twoFactor": "Two-Factor Auth",
+    "currencyDisplay": "Currency Display",
+    "pushNotifications": "Push Notifications",
+    "autoPlayVideo": "Auto-play Video",
+    "userAgreement": "User Agreement",
+    "privacyPolicy": "Privacy Policy",
+    "helpCenter": "Help Center",
+    "contactUs": "Contact Us",
+    "logout": "Sign Out",
+    "editProfile": "Edit Profile",
+    "edit": "Edit",
+    "change": "Change",
+    "bind": "Bind",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "bound": "Bound",
+    "unbound": "Unbound",
+    "logoutTitle": "Confirm Sign Out",
+    "logoutDesc": "Are you sure you want to sign out?",
+    "comingSoon": "Coming Soon",
+    "defaultName": "User",
+    "footerText": "WOPC v2.0.1 · Samoa Digital Economy Zone",
+    "languageDefault": "System Default"
+  },
+  "dlc": {
+    "title": "DLC Level",
+    "level": "Level",
+    "privileges": "Privileges",
+    "tasks": "Tasks",
+    "upgrade": "Upgrade",
+    "points": "Points",
+    "currentLevel": "Current Level",
+    "nextLevel": "Next Level"
+  },
+  "documents": {
+    "title": "Document Center",
+    "upload": "Upload",
+    "category": "Categories",
+    "name": "File Name",
+    "size": "Size",
+    "date": "Date",
+    "status": "Status"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "markAllRead": "Mark All Read",
+    "empty": "No notifications",
+    "system": "System Notifications",
+    "order": "Order Notifications",
+    "kyc": "KYC Notifications",
+    "payment": "Payment Notifications",
+    "categorySystem": "System",
+    "categoryBusiness": "Business",
+    "categoryAI": "AI Recommendations",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "daysAgo": "{days} days ago",
+    "unreadCount": "5 unread",
+    "allRead": "All Read"
+  },
+  "did": {
+    "title": "DID Identity",
+    "register": "Register DID",
+    "credentials": "Credentials",
+    "wallets": "Wallets",
+    "status": {
+      "0": "S",
+      "1": "t",
+      "2": "a",
+      "3": "t",
+      "4": "u",
+      "5": "s",
+      "verified": "Verified"
+    },
+    "bindWallet": "Bind Wallet"
+  },
+  "vmos": {
+    "title": "VMOS Cloud Phone",
+    "devices": "Devices",
+    "start": "Start",
+    "stop": "Stop",
+    "reboot": "Reboot",
+    "console": "Console",
+    "status": "Status",
+    "deviceOverview": "Device Overview",
+    "acquisitionOverview": "Acquisition Overview",
+    "deviceManagement": "Device Management",
+    "acquisitionTasks": "Acquisition Tasks",
+    "platformData": "Platform Data",
+    "heroTitle": "VMOS Cloud Phone · AI Acquisition Engine",
+    "heroSubtitle": "Cloud Device Cluster, Smart Acquisition Matrix",
+    "connected": "Connected",
+    "disconnected": "Disconnected",
+    "todayViews": "Today's Views",
+    "leads": "Leads",
+    "conversions": "Conversions",
+    "clickEngagement": "Click Engagement",
+    "leadsAcquired": "Leads Acquired",
+    "conversionsMade": "Conversions Made",
+    "todayFunnel": "Today's Funnel",
+    "exposure": "Exposure",
+    "clickInteraction": "Click Interaction",
+    "leadCapture": "Lead Capture",
+    "conversionDeal": "Conversion Deal",
+    "overallConversionRate": "Overall Conversion Rate",
+    "deviceAcquisitionRanking": "Device Ranking",
+    "device": "Device",
+    "startAllAcquisition": "Start All Acquisition",
+    "viewPlatformDetails": "View Platform Details",
+    "createNewTask": "Create New Task",
+    "acquisitionStrategyConfig": "Strategy Config",
+    "totalDevices": "Total Devices",
+    "statusRunning": "Running",
+    "statusStopped": "Stopped",
+    "statusError": "Error",
+    "startAll": "Start All",
+    "stopAll": "Stop All",
+    "rebootAll": "Reboot All",
+    "runningFor": "Running for",
+    "executionProgress": "Progress",
+    "actionsExecuted": "Actions Executed",
+    "pauseTask": "Pause Task",
+    "startTask": "Start Task",
+    "stopTask": "Stop Task",
+    "config": "Config",
+    "trendUp": "Up",
+    "trendDown": "Down",
+    "clicks": "Clicks",
+    "conversionRate": "Conversion Rate",
+    "likes": "Likes",
+    "comments": "Comments",
+    "shares": "Shares",
+    "morePlatformData": "More Data",
+    "desktopDashboard": "Desktop View",
+    "toView": "View",
+    "actionLog": "Action Log",
+    "items": "items",
+    "task": "Task",
+    "success": "Success",
+    "failed": "Failed",
+    "noDevices": "No cloud phone devices",
+    "noDevicesDesc": "Tap below to add your first device",
+    "justNow": "Just now",
+    "minutesAgo": "{min} min ago",
+    "hoursAgo": "{hour} hours ago",
+    "daysAgo": "{day} days ago"
+  },
+  "errors": {
+    "networkError": "Network error, please check connection",
+    "serverError": "Server busy, please try again later",
+    "notFound": "Resource not found",
+    "unauthorized": "Session expired, please sign in again",
+    "forbidden": "You don't have permission for this action",
+    "phoneFormat": "Invalid phone number format",
+    "codeExpired": "Verification code expired",
+    "codeError": "Incorrect verification code",
+    "phoneExists": "This phone number is already registered",
+    "rateLimit": "Too many requests, please try again later",
+    "unknownError": "Unknown error, please try again"
+  }
+}

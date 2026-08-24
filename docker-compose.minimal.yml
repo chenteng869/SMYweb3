@@ -1,0 +1,143 @@
+version: '3.8'
+
+# ============================================================
+# SMYweb3 — 最小可用 Docker Compose（离线环境 + SQLite）
+# 仅使用本地已存在的镜像：node:20-alpine, redis:7-alpine
+# Prisma Schema 实际使用 SQLite（见 apps/api/prisma/schema.prisma）
+# 包含：API + 4 个前端 (Admin/H5/Member/Client) + Redis 缓存
+# 用法: docker compose -f docker-compose.minimal.yml up -d --build
+# ============================================================
+
+services:
+
+  # ===== Redis 7 缓存 (本地已有镜像) =====
+  redis:
+    image: redis:7-alpine
+    container_name: smyweb3-redis
+    restart: unless-stopped
+    command: >
+      redis-server
+      --requirepass smyweb3_redis_dev
+      --maxmemory 256mb
+      --maxmemory-policy allkeys-lru
+      --appendonly no
+    ports:
+      - "26379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "smyweb3_redis_dev", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - smyweb3-net
+
+  # ===== NestJS API (本地构建) =====
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    container_name: smyweb3-api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: development
+      # Prisma 实际用 SQLite
+      DATABASE_URL: file:/app/data/dev.db
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: smyweb3_redis_dev
+      JWT_SECRET: smyweb3_jwt_dev_secret_key_2026_change_in_production
+      JWT_EXPIRES_IN: 24h
+      JWT_REFRESH_EXPIRES_IN: 7d
+      CORS_ORIGIN: "http://localhost:5276,http://localhost:5280,http://localhost:5290,http://localhost:5291,http://192.168.8.3:5276,http://192.168.8.3:5280"
+      PORT: "3001"
+      LOG_LEVEL: info
+      ENABLE_API_DOCS: "true"
+      # 关闭非核心服务
+      ENABLE_MOCK: "false"
+      MOCK_MODE: "false"
+      # BlockChain & IPFS 全部走 mock
+      BLOCKCHAIN_MODE: mock
+      PAYMENT_MODE: mock
+      SMS_MODE: mock
+      # 跳过的服务（容器内无对应服务）
+      N8N_URL: http://localhost:5678
+      MINIO_ENDPOINT: minio
+      MINIO_PORT: "9000"
+      RABBITMQ_URL: amqp://localhost:5672
+    ports:
+      - "3001:3001"
+    volumes:
+      - api_data:/app/data
+      - api_uploads:/app/uploads
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - smyweb3-net
+
+  # ===== Admin Web (5280) =====
+  admin-web:
+    build:
+      context: ./apps/admin-web
+      dockerfile: Dockerfile
+    container_name: smyweb3-admin
+    restart: unless-stopped
+    ports:
+      - "5280:80"
+    depends_on:
+      - api
+    networks:
+      - smyweb3-net
+
+  # ===== H5 Mobile Web (5276) =====
+  h5-app:
+    build:
+      context: ./apps/h5-app
+      dockerfile: Dockerfile
+    container_name: smyweb3-h5
+    restart: unless-stopped
+    ports:
+      - "5276:80"
+    depends_on:
+      - api
+    networks:
+      - smyweb3-net
+
+  # ===== Member Web (5290) =====
+  member-web:
+    build:
+      context: ./apps/member-web
+      dockerfile: Dockerfile
+    container_name: smyweb3-member
+    restart: unless-stopped
+    ports:
+      - "5290:80"
+    depends_on:
+      - api
+    networks:
+      - smyweb3-net
+
+  # ===== Client Web (5291) =====
+  client-web:
+    build:
+      context: ./apps/client-web
+      dockerfile: Dockerfile
+    container_name: smyweb3-client
+    restart: unless-stopped
+    ports:
+      - "5291:80"
+    depends_on:
+      - api
+    networks:
+      - smyweb3-net
+
+volumes:
+  redis_data:
+  api_data:
+  api_uploads:
+
+networks:
+  smyweb3-net:
+    driver: bridge

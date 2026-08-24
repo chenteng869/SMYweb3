@@ -541,7 +541,10 @@ export class XiaohongshuRealAdapter extends BasePlatformAdapter {
    * @param options 额外选项（暂未使用）
    * @returns 统计数据
    */
-  async fetchInfluencerStats(influencerId: string, options?: Record<string, unknown>): Promise<Record<string, unknown>> {
+  async fetchInfluencerStats(
+    influencerId: string,
+    options?: Record<string, unknown>
+  ): Promise<Record<string, unknown>> {
     const info = await this.fetchOtherUserInfo(influencerId);
     return info;
   }
@@ -703,7 +706,10 @@ export class XiaohongshuRealAdapter extends BasePlatformAdapter {
     // 提取各层级的数据
     const userInfo = (raw.user_info as Record<string, unknown>) || raw;
     const basic = (raw.basic as Record<string, number>) || {};
-    const interactionData = (raw.interaction_data as Record<string, number>) || (raw.interaction_data as Record<string, number>) || {};
+    const interactionData =
+      (raw.interaction_data as Record<string, number>) ||
+      (raw.interaction_data as Record<string, number>) ||
+      {};
 
     return {
       id: `xiaohongshu:${originalId}`,
@@ -720,11 +726,16 @@ export class XiaohongshuRealAdapter extends BasePlatformAdapter {
       profileUrl: userInfo.red_id
         ? `https://www.xiaohongshu.com/user/profile/${userInfo.red_id}`
         : undefined,
-      isVerified: !!((raw.verify_info as Record<string, unknown>)?.type),
-      verificationType: String((raw.verify_info as Record<string, unknown>)?.type || '') || undefined,
+      isVerified: !!(raw.verify_info as Record<string, unknown>)?.type,
+      verificationType:
+        String((raw.verify_info as Record<string, unknown>)?.type || '') || undefined,
       location: (userInfo.ip_location as string) || undefined,
       language: 'zh-CN',
-      tags: this.extractTags((userInfo.desc as string) || '', (userInfo.nickname as string) || '', Array.isArray(raw.tags) ? raw.tags : []),
+      tags: this.extractTags(
+        (userInfo.desc as string) || '',
+        (userInfo.nickname as string) || '',
+        Array.isArray(raw.tags) ? raw.tags : []
+      ),
       avgEngagement: {
         likes: interactionData.liked
           ? Math.floor(interactionData.liked / Math.max(basic.note_count || 1, 1))
@@ -751,7 +762,10 @@ export class XiaohongshuRealAdapter extends BasePlatformAdapter {
             minCooperationFee: (raw.ad_coop as { min_price?: number })?.min_price,
           }
         : undefined,
-      contentCategories: this.inferContentCategories((userInfo.desc as string) || '', (userInfo.nickname as string) || ''),
+      contentCategories: this.inferContentCategories(
+        (userInfo.desc as string) || '',
+        (userInfo.nickname as string) || ''
+      ),
       lastActiveAt: raw.latest_note_time ? new Date(String(raw.latest_note_time)) : undefined,
       rawJson: JSON.stringify(raw),
       collectedAt: now,
@@ -789,25 +803,54 @@ export class XiaohongshuRealAdapter extends BasePlatformAdapter {
       title: String(raw.title || raw.display_title || ''),
       caption: String(raw.desc || raw.display_title || ''),
       mediaUrls: isVideo
-        ? (((raw.video as Record<string, unknown>)?.media as Record<string, unknown>)?.stream as { h264?: unknown[] })?.h264
-            ?.map((v: Record<string, unknown>) => String(v.master_url || '')).filter(Boolean) || []
+        ? (
+            ((raw.video as Record<string, unknown>)?.media as Record<string, unknown>)?.stream as {
+              h264?: unknown[];
+            }
+          )?.h264
+            ?.map((v: Record<string, unknown>) => String(v.master_url || ''))
+            .filter(Boolean) || []
         : Array.isArray(raw.image_list)
-            ? raw.image_list.map((img: Record<string, unknown>) => String(((img as { url_default?: { url?: string } })?.url_default)?.url || '')).filter(Boolean)
-            : [],
+          ? raw.image_list
+              .map((img: Record<string, unknown>) =>
+                String((img as { url_default?: { url?: string } })?.url_default?.url || '')
+              )
+              .filter(Boolean)
+          : [],
       thumbnailUrl: isVideo
         ? String(((raw.video as Record<string, unknown>)?.cover as { url?: string })?.url || '')
-        : String((Array.isArray(raw.image_list) ? ((raw.image_list[0] as { url_default?: { url?: string } })?.url_default)?.url : null) || ''),
+        : String(
+            (Array.isArray(raw.image_list)
+              ? (raw.image_list[0] as { url_default?: { url?: string } })?.url_default?.url
+              : null) || ''
+          ),
       publishedAt: new Date(Number(raw.time || 0) * 1000),
       engagement: {
         views: 0,
-        likes: parseInt(String((raw.interact_info as Record<string, unknown>)?.liked_count || '0'), 10),
-        comments: parseInt(String((raw.interact_info as Record<string, unknown>)?.comment_count || '0'), 10),
-        shares: parseInt(String((raw.interact_info as Record<string, unknown>)?.share_count || '0'), 10),
-        saves: parseInt(String((raw.interact_info as Record<string, unknown>)?.collected_count || '0'), 10),
+        likes: parseInt(
+          String((raw.interact_info as Record<string, unknown>)?.liked_count || '0'),
+          10
+        ),
+        comments: parseInt(
+          String((raw.interact_info as Record<string, unknown>)?.comment_count || '0'),
+          10
+        ),
+        shares: parseInt(
+          String((raw.interact_info as Record<string, unknown>)?.share_count || '0'),
+          10
+        ),
+        saves: parseInt(
+          String((raw.interact_info as Record<string, unknown>)?.collected_count || '0'),
+          10
+        ),
       },
       tags: [
-        ...(Array.isArray(raw.tag_list) ? raw.tag_list.map((t: Record<string, unknown>) => String(t.name)) : []),
-        ...(Array.isArray(raw.topic_list) ? raw.topic_list.map((t: Record<string, unknown>) => String(t.name)) : []),
+        ...(Array.isArray(raw.tag_list)
+          ? raw.tag_list.map((t: Record<string, unknown>) => String(t.name))
+          : []),
+        ...(Array.isArray(raw.topic_list)
+          ? raw.topic_list.map((t: Record<string, unknown>) => String(t.name))
+          : []),
       ],
       url: raw.note_id ? `https://www.xiaohongshu.com/explore/${raw.note_id}` : undefined,
       rawJson: JSON.stringify(raw),
@@ -851,9 +894,13 @@ export class XiaohongshuRealAdapter extends BasePlatformAdapter {
    * @throws 永远抛出异常
    */
   handlePlatformError(error: Error | Record<string, unknown>, context: string): never {
-    const errRecord = typeof error === 'object' && error && !('message' in error) ? error as Record<string, unknown> : null;
+    const errRecord =
+      typeof error === 'object' && error && !('message' in error)
+        ? (error as Record<string, unknown>)
+        : null;
     const errorCode = errRecord?.errorCode || errRecord?.code || errRecord?.status;
-    const errorMessage = (error as Error)?.message || errRecord?.msg || errRecord?.body || String(error);
+    const errorMessage =
+      (error as Error)?.message || errRecord?.msg || errRecord?.body || String(error);
 
     const knownMessage = errorCode ? XHS_ERROR_CODES[String(errorCode)] : null;
 
@@ -984,7 +1031,11 @@ export class XiaohongshuRealAdapter extends BasePlatformAdapter {
    *
    * @private
    */
-  private calculateXhsEngagementRate(basic: Record<string, number>, interactionData: Record<string, number>): number | undefined {   const fans = basic.fans || 0;
+  private calculateXhsEngagementRate(
+    basic: Record<string, number>,
+    interactionData: Record<string, number>
+  ): number | undefined {
+    const fans = basic.fans || 0;
     const notes = basic.note_count || 0;
     const liked = interactionData.liked || 0;
     const collected = interactionData.collected || 0;

@@ -63,6 +63,44 @@ export class LegalController {
     return r;
   }
 
+  // ==================== h5-app：国家目录 / 制裁筛查 / 合同生成 ====================
+
+  @Get('compliance/countries')
+  @ApiOperation({ summary: '国家合规目录（h5-app）' })
+  countries() {
+    return this.svc.countries();
+  }
+
+  @Get('compliance/countries/:code')
+  @ApiOperation({ summary: '国家合规详情（h5-app）' })
+  countryDetail(@Param('code') code: string) {
+    return this.svc.countryDetail(code);
+  }
+
+  @Post('sanctions/screen')
+  @ApiOperation({ summary: '制裁筛查（规则占位，h5-app）' })
+  screenSanctions(@Body('name') name: string, @CurrentUser() user: any) {
+    return this.svc.screenSanctions(user.id, name);
+  }
+
+  @Get('sanctions/history')
+  @ApiOperation({ summary: '我的筛查历史（h5-app）' })
+  screenHistory(@CurrentUser() user: any) {
+    return this.svc.screenHistory(user.id);
+  }
+
+  @Post('contracts/generate')
+  @ApiOperation({ summary: '生成合同（简化模板版，h5-app）' })
+  generateContract(@Body() body: any, @CurrentUser() user: any) {
+    return this.svc.generateContract(user.id, body);
+  }
+
+  @Get('contracts/history')
+  @ApiOperation({ summary: '我的合同历史（h5-app）' })
+  myContractHistory(@CurrentUser() user: any) {
+    return this.svc.myContractHistory(user.id);
+  }
+
   // Contracts
   @Get('contracts')
   @ApiOperation({ summary: '合同列表' })
@@ -100,6 +138,34 @@ export class LegalController {
   ) {
     const r = await this.svc.deleteContract(id);
     await this.audit.log(req, user.id, 'delete_contract', 'legal', String(id));
+    return r;
+  }
+
+  // Alerts
+  @Get('alerts')
+  @ApiOperation({ summary: '法律预警列表' })
+  listAlerts(@Query() q: any) {
+    return this.svc.listAlerts(q);
+  }
+
+  @Post('alerts')
+  @ApiOperation({ summary: '创建法律预警' })
+  async createAlert(@Body() body: any, @Req() req: any, @CurrentUser() user: any) {
+    const r = await this.svc.createAlert(body);
+    await this.audit.log(req, user.id, 'create_legal_alert', 'legal', String(r.id), body);
+    return r;
+  }
+
+  @Put('alerts/:id')
+  @ApiOperation({ summary: '更新法律预警' })
+  async updateAlert(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: any,
+    @Req() req: any,
+    @CurrentUser() user: any
+  ) {
+    const r = await this.svc.updateAlert(id, body);
+    await this.audit.log(req, user.id, 'update_legal_alert', 'legal', String(id), body);
     return r;
   }
 }

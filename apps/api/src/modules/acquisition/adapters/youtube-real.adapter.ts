@@ -317,7 +317,8 @@ export class YoutubeRealAdapter extends BasePlatformAdapter {
     pag?: PaginationParams
   ): Promise<PaginatedResponse<RawLead>> {
     const ch = await this.fetchSingleChannel(influencerId, {});
-    const playlistId = (ch.contentDetails as { relatedPlaylists?: { uploads?: string } })?.relatedPlaylists?.uploads;
+    const playlistId = (ch.contentDetails as { relatedPlaylists?: { uploads?: string } })
+      ?.relatedPlaylists?.uploads;
     if (!playlistId)
       return {
         data: [],
@@ -505,7 +506,10 @@ export class YoutubeRealAdapter extends BasePlatformAdapter {
   // ==================== 私有方法 ====================
 
   /** 查询单个频道完整信息 */
-  private async fetchSingleChannel(channelId: string, _opts?: Record<string, unknown>): Promise<Record<string, unknown>> {
+  private async fetchSingleChannel(
+    channelId: string,
+    _opts?: Record<string, unknown>
+  ): Promise<Record<string, unknown>> {
     const parts = ['snippet', 'statistics', 'brandingSettings', 'contentDetails'].join(',');
     const params = new URLSearchParams({ part: parts, id: channelId, key: this.apiKey });
     const res = await fetch(`${YoutubeRealAdapter.API_BASE}/channels?${params.toString()}`);
@@ -569,14 +573,19 @@ export class YoutubeRealAdapter extends BasePlatformAdapter {
   }
 
   /** 获取频道 Analytics 报告 */
-  private async getChannelAnalytics(channelId: string, opts?: Record<string, unknown>): Promise<Record<string, unknown>> {
+  private async getChannelAnalytics(
+    channelId: string,
+    opts?: Record<string, unknown>
+  ): Promise<Record<string, unknown>> {
     const accessToken = await this.getValidAccessToken();
     const today = new Date();
     const endDate = this.formatDate(today);
     const startDate = this.formatDate(new Date(today.getTime() - 28 * 86400000));
     const ids = `channel==${channelId}`;
     const metricsDefault = 'views,estimatedMinutesWatched,averageViewDuration,subscribersGained';
-    const metricsArr = String(opts?.metrics || metricsDefault).split(',').map((s: string) => s.trim());
+    const metricsArr = String(opts?.metrics || metricsDefault)
+      .split(',')
+      .map((s: string) => s.trim());
     const dimensionsVal = String(opts?.dimensions || 'day');
     const filtersVal = String(opts?.filters || '');
     const sortVal = String(opts?.sort || '-day');

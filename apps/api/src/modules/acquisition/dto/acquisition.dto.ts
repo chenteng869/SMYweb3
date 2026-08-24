@@ -1,26 +1,48 @@
-import { IsString, IsOptional, IsArray, IsEnum, IsObject, Min, Max } from 'class-validator';
+import { IsString, IsOptional, IsArray, IsEnum, IsObject, Min, Max, IsInt } from 'class-validator';
 import { Type } from 'class-transformer';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 /**
  * 单平台数据采集请求 DTO
  */
 export class CollectDto {
-  /** 目标平台: twitter | youtube | telegram | douyin | xiaohongshu */
+  @ApiProperty({
+    description: '目标平台',
+    enum: ['twitter', 'youtube', 'telegram', 'douyin', 'xiaohongshu'],
+    example: 'twitter',
+  })
   @IsString()
   platform: string;
 
-  /** 搜索关键词或查询条件 */
+  @ApiProperty({
+    description: '搜索关键词或查询条件',
+    example: 'AI startup',
+    minLength: 1,
+    maxLength: 500,
+  })
   @IsString()
+  @Min(1)
+  @Max(500)
   query: string;
 
-  /** 采集数量上限 */
+  @ApiPropertyOptional({
+    description: '采集数量上限（1-500）',
+    example: 50,
+    minimum: 1,
+    maximum: 500,
+    default: 50,
+  })
   @IsOptional()
   @Type(() => Number)
+  @IsInt()
   @Min(1)
   @Max(500)
   limit?: number;
 
-  /** 平台特定选项（如地区、语言等） */
+  @ApiPropertyOptional({
+    description: '平台特定选项（如地区、语言等）',
+    example: { lang: 'en', region: 'US' },
+  })
   @IsOptional()
   @IsObject()
   options?: Record<string, any>;
@@ -30,7 +52,16 @@ export class CollectDto {
  * 批量采集请求 DTO
  */
 export class BatchCollectDto {
-  /** 采集任务列表 */
+  @ApiProperty({
+    description: '采集任务列表',
+    type: 'array',
+    minItems: 1,
+    maxItems: 100,
+    example: [
+      { platform: 'twitter', query: 'AI startup', limit: 50 },
+      { platform: 'youtube', query: 'WOPC tutorial', limit: 30 },
+    ],
+  })
   @IsArray()
   tasks: any[];
 }
@@ -39,7 +70,9 @@ export class BatchCollectDto {
  * 数据导出请求 DTO
  */
 export class ExportDto {
-  /** 过滤条件 */
+  @ApiPropertyOptional({
+    description: '过滤条件',
+  })
   @IsOptional()
   @IsObject()
   filters?: {
@@ -52,11 +85,17 @@ export class ExportDto {
     hasContact?: boolean;
   };
 
-  /** 导出格式 */
+  @ApiProperty({
+    description: '导出格式',
+    enum: ['csv', 'json'],
+    example: 'csv',
+  })
   @IsEnum(['csv', 'json'])
   format: 'csv' | 'json';
 
-  /** 日期范围筛选 */
+  @ApiPropertyOptional({
+    description: '日期范围筛选',
+  })
   @IsOptional()
   @IsObject()
   dateRange?: {
@@ -69,17 +108,41 @@ export class ExportDto {
  * 定时采集配置 DTO
  */
 export class ScheduleCollectionDto {
-  /** Cron 表达式 */
+  @ApiProperty({
+    description: 'Cron 表达式（标准 5 段）',
+    example: '0 9 * * *',
+    minLength: 9,
+    maxLength: 64,
+  })
   @IsString()
+  @Min(9)
+  @Max(64)
   cronExpression: string;
 
-  /** 采集任务配置 */
+  @ApiProperty({
+    description: '采集任务配置',
+    example: {
+      name: 'AI 创业线索日报',
+      tasks: [
+        { platform: 'twitter', query: 'AI startup' },
+        { platform: 'youtube', query: 'WOPC tutorial' },
+      ],
+      enableDeduplication: true,
+      enableScoring: true,
+      autoSave: true,
+    },
+  })
   @IsObject()
   config: CollectionConfig;
 
-  /** 时区（默认 Asia/Shanghai） */
+  @ApiPropertyOptional({
+    description: '时区（IANA 名称）',
+    example: 'Asia/Shanghai',
+    maxLength: 64,
+  })
   @IsOptional()
   @IsString()
+  @Max(64)
   timezone?: string;
 }
 
@@ -109,13 +172,28 @@ export interface CollectionConfig {
  * 分页查询参数
  */
 export class PaginationDto {
+  @ApiPropertyOptional({
+    description: '页码（从 1 开始）',
+    example: 1,
+    minimum: 1,
+    default: 1,
+  })
   @IsOptional()
   @Type(() => Number)
+  @IsInt()
   @Min(1)
   page?: number = 1;
 
+  @ApiPropertyOptional({
+    description: '每页大小（1-100）',
+    example: 20,
+    minimum: 1,
+    maximum: 100,
+    default: 20,
+  })
   @IsOptional()
   @Type(() => Number)
+  @IsInt()
   @Min(1)
   @Max(100)
   pageSize?: number = 20;

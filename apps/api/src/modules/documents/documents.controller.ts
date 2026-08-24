@@ -3,13 +3,16 @@ import {
   Controller,
   Delete,
   Get,
+  NotFoundException,
   Param,
   ParseIntPipe,
   Post,
   Put,
   Query,
   Req,
+  Res,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { DocumentsService } from './documents.service';
 import { CurrentUser } from '../../common/guards/jwt-auth.guard';
@@ -23,16 +26,31 @@ export class DocumentsController {
     private audit: AuditService
   ) {}
 
-  @Get()
+  @Get('list')
   @ApiOperation({ summary: '文档列表' })
   list(@Query() q: any) {
     return this.svc.list(q);
+  }
+
+  @Get('my')
+  @ApiOperation({ summary: '我的文档列表' })
+  listMine(@Query() q: any, @CurrentUser() user: any) {
+    const userId = typeof user?.id === 'number' ? user.id : typeof user === 'number' ? user : null;
+    return this.svc.listMine(userId, q);
   }
 
   @Get('stats')
   @ApiOperation({ summary: '文档统计' })
   stats() {
     return this.svc.stats();
+  }
+
+  @Get(':id/download')
+  @ApiOperation({ summary: '下载文档（重定向到实际文件地址）' })
+  async download(@Param('id', ParseIntPipe) id: number, @Res() res: Response) {
+    const doc = await this.svc.detail(id);
+    if (!doc) throw new NotFoundException('文档不存在');
+    res.redirect(doc.fileUrl);
   }
 
   @Get(':id')

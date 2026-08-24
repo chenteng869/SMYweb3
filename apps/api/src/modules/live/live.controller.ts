@@ -1,11 +1,21 @@
 import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
 import { LiveService } from './live.service';
+import { LiveStreamService } from './live-stream.service';
+import {
+  StartPushDto,
+  CreateLiveRoomDto,
+  UpdateLiveRoomDto,
+  MultiPlatformPushDto,
+} from './dto/push.dto';
 
 @ApiTags('📺 直播管理')
 @Controller('live')
 export class LiveController {
-  constructor(private svc: LiveService) {}
+  constructor(
+    private svc: LiveService,
+    private pushSvc: LiveStreamService
+  ) {}
 
   // ==================== 平台配置 ====================
 
@@ -247,5 +257,66 @@ export class LiveController {
   @ApiQuery({ name: 'days', required: false })
   getTrendData(@Query('days') days?: string) {
     return this.svc.getTrendData(Number(days) || 7);
+  }
+
+  // ==================== 推流管理（增强） ====================
+
+  @Post('push/start')
+  @ApiOperation({ summary: '开始推流', description: '创建推流任务，支持多平台' })
+  async startPush(@Body() dto: StartPushDto) {
+    return this.pushSvc.startPush(dto);
+  }
+
+  @Post('push/stop/:streamId')
+  @ApiOperation({ summary: '停止推流', description: '停止指定推流任务' })
+  async stopPush(@Param('streamId') streamId: string) {
+    return this.pushSvc.stopPush(streamId);
+  }
+
+  @Get('push/:streamId/status')
+  @ApiOperation({ summary: '推流状态', description: '查询实时推流状态（在线人数/码率/时长）' })
+  async getPushStatus(@Param('streamId') streamId: string) {
+    return this.pushSvc.getPushStatus(streamId);
+  }
+
+  @Get('push/:streamId/stats')
+  @ApiOperation({ summary: '推流统计', description: '获取推流的观看/点赞/评论等数据' })
+  @ApiQuery({ name: 'from', required: false })
+  @ApiQuery({ name: 'to', required: false })
+  async getPushStats(
+    @Param('streamId') streamId: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string
+  ) {
+    return this.pushSvc.getStreamStats(streamId, from || to ? { from, to } : undefined);
+  }
+
+  @Post('room/create')
+  @ApiOperation({ summary: '创建直播间', description: '在指定平台创建新直播间' })
+  async createLiveRoom(@Body() dto: CreateLiveRoomDto) {
+    return this.pushSvc.createLiveRoom(dto);
+  }
+
+  @Put('room/:id')
+  @ApiOperation({ summary: '更新直播间', description: '更新直播间信息' })
+  async updateLiveRoom(@Param('id') id: string, @Body() dto: UpdateLiveRoomDto) {
+    return this.pushSvc.updateLiveRoom(Number(id), dto);
+  }
+
+  @Get('rooms/list')
+  @ApiOperation({ summary: '直播间列表（增强）', description: '获取所有直播间，支持状态过滤' })
+  @ApiQuery({ name: 'status', required: false })
+  async getLiveRoomList(@Query('status') status?: string) {
+    return this.pushSvc.getLiveRoomList(status);
+  }
+
+  @Post('push/multi-platform')
+  @ApiOperation({ summary: '一键多平台推流', description: '同时向多个平台发起推流' })
+  async multiPlatformPush(@Body() dto: MultiPlatformPushDto) {
+    return this.pushSvc.startMultiPlatformPush(dto.sourceUrl, dto.platforms, {
+      resolution: dto.resolution,
+      bitrate: dto.bitrate,
+      title: dto.title,
+    });
   }
 }

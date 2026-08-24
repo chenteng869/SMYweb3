@@ -1,0 +1,97 @@
+# ============================================================
+# SMYweb3 Docker 构建忽略规则
+# 排除不需要进入 Docker 镜像的文件，减小上下文大小
+# ============================================================
+
+# 依赖目录 (在容器内重新安装)
+node_modules
+**/node_modules
+
+# 构建输出 (在容器内重新生成)
+dist
+**/dist
+.next
+**/.next
+build
+**/build
+
+# 版本控制
+.git
+.gitignore
+.gitattributes
+
+# IDE 和编辑器配置
+.vscode
+.idea
+*.swp
+*.swo
+*.sublime-workspace
+*.sublime-project
+
+# 文档和说明文件
+*.md
+docs
+README*
+CHANGELOG*
+LICENSE
+
+# 环境变量文件 (敏感信息不进入镜像)
+.env
+.env.*
+!.env.example
+!.env.production.example
+
+# 数据库文件
+*.db
+*.sqlite
+*.sqlite3
+
+# 测试文件和覆盖率报告
+coverage
+**/coverage
+tests
+**/tests
+*.spec.ts
+*.test.ts
+__mocks__
+
+# 日志文件
+logs
+**/logs
+*.log
+npm-debug.log*
+
+# 临时文件
+.tmp
+temp
+.cache
+.parcel-cache
+.eslintcache
+.turbo
+
+# 图形化分析工具
+.codegraph
+.oh-my-posh
+
+# 操作系统文件
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Docker 相关 (避免递归)
+docker-compose*.yml
+Dockerfile*
+.dockerignore
+
+# 脚本和工具 (开发时使用)
+scripts
+pptx_workspace
+*.ps1
+*.py
+!prisma/seed.ts
+
+# 监控和部署配置 (仅用于宿主机)
+deployment/github-actions
+deployment/monitoring
+deployment/pm2
+deployment/scripts

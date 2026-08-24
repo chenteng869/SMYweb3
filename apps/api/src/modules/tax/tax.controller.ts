@@ -29,10 +29,22 @@ export class TaxController {
     return this.svc.list(q);
   }
 
+  @Get('list')
+  @ApiOperation({ summary: '税务列表(别名)' })
+  listAlias(@Query() q: any) {
+    return this.svc.list(q);
+  }
+
   @Get('rates/:id')
   @ApiOperation({ summary: '税率详情' })
   detail(@Param('id', ParseIntPipe) id: number) {
     return this.svc.detail(id);
+  }
+
+  @Get('structures')
+  @ApiOperation({ summary: '税务结构目录' })
+  structures() {
+    return this.svc.structures();
   }
 
   @Post('rates')
@@ -68,5 +80,20 @@ export class TaxController {
   @ApiOperation({ summary: '税务计算' })
   calculate(@Body() body: any) {
     return this.svc.calculate(body);
+  }
+
+  // 报税记录
+  @Get('filings')
+  @ApiOperation({ summary: '报税记录列表' })
+  listFilings(@Query() q: any) {
+    return this.svc.listFilings(q);
+  }
+
+  @Post('filings')
+  @ApiOperation({ summary: '创建报税记录' })
+  async createFiling(@Body() body: any, @Req() req: any, @CurrentUser() user: any) {
+    const r = await this.svc.createFiling(body);
+    await this.audit.log(req, user.id, 'create_tax_filing', 'tax', String(r.id), body);
+    return r;
   }
 }

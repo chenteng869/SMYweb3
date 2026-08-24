@@ -114,7 +114,7 @@ export function DataTable({
   };
 
   const renderActions = (record: any) => {
-    if (actions.length === 0) return null;
+    if (actions.length === 0) { return null; }
 
     const visibleActions = actions.filter((action) => !action.hidden || !action.hidden(record));
 

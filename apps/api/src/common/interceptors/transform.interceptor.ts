@@ -16,18 +16,15 @@ import { SetMetadata } from '@nestjs/common';
  * - 用 @SkipTransform() 跳过特定接口的包装（如 Swagger UI、健康检查）
  */
 @Injectable()
-export class TransformInterceptor<T> implements NestInterceptor<
-  T,
-  { success: boolean; data: T; message: string; timestamp: string }
-> {
-  constructor(private reflector: Reflector) {}
+export class TransformInterceptor implements NestInterceptor<any, any> {
+  constructor(private reflector?: Reflector) {}
 
   intercept(
     context: ExecutionContext,
     next: CallHandler
-  ): Observable<{ success: boolean; data: T; message: string; timestamp: string }> {
+  ): Observable<any> {
     // 检查是否跳过转换（如 /swagger, /health 等端点）
-    const skipTransform = this.reflector.getAllAndOverride<boolean>(SKIP_TRANSFORM_KEY, [
+    const skipTransform = this.reflector?.getAllAndOverride<boolean>(SKIP_TRANSFORM_KEY, [
       context.getHandler(),
       context.getClass(),
     ]);

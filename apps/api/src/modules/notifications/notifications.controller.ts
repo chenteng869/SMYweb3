@@ -23,10 +23,26 @@ export class NotificationsController {
     private audit: AuditService
   ) {}
 
-  @Get()
+  @Get('list')
   @ApiOperation({ summary: '通知列表' })
   list(@Query() q: any) {
     return this.svc.list(q);
+  }
+
+  @Get('my')
+  @ApiOperation({ summary: '我的通知列表' })
+  listMine(@Query() q: any, @CurrentUser() user: any) {
+    const userId = typeof user?.id === 'number' ? user.id : typeof user === 'number' ? user : null;
+    return this.svc.listMine(userId, q);
+  }
+
+  @Put('read-all')
+  @ApiOperation({ summary: '全部标记已读' })
+  async markAllRead(@Req() req: any, @CurrentUser() user: any) {
+    const userId = typeof user?.id === 'number' ? user.id : typeof user === 'number' ? user : null;
+    const r = await this.svc.markAllRead(userId);
+    await this.audit.log(req, userId, 'mark_all_notifications_read', 'notifications');
+    return r;
   }
 
   @Post()

@@ -26,6 +26,10 @@ export class BanksService {
     return { data, total, page: Number(page), pageSize: Number(pageSize) };
   }
 
+  async listMine(userId: number, query: any) {
+    return this.list({ ...query, userId });
+  }
+
   async detail(id: number) {
     const bank = await this.prisma.bankAccount.findUnique({
       where: { id },

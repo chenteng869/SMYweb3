@@ -1,0 +1,21 @@
+# ============================================================
+# SMYweb3 — Grafana 数据源自动配置
+# 在 Grafana 容器启动时自动注册 Prometheus 数据源
+# 放置路径: deployment/monitoring/grafana-datasources/
+# ============================================================
+
+apiVersion: 1
+
+datasources:
+  # Prometheus 数据源 (SMYweb3 API 指标)
+  - name: Prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false
+    jsonData:
+      httpMethod: POST
+      manageAlerts: true
+      prometheusType: Prometheus
+    version: 1

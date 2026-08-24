@@ -92,10 +92,14 @@ class XiaohongshuAdapter implements PlatformAdapter {
           (rawAny.desc_text as string | undefined) ||
           (rawAny.introduction as string | undefined),
         followerCount: this.parseNumber(
-          (rawAny.fans as number | undefined) ?? xhsRaw.follower_count ?? ((rawAny.basic as Record<string, unknown>)?.fans as number | undefined)
+          (rawAny.fans as number | undefined) ??
+            xhsRaw.follower_count ??
+            ((rawAny.basic as Record<string, unknown>)?.fans as number | undefined)
         ),
         followingCount: this.parseNumber(
-          ((rawAny.interaction as Record<string, unknown>)?.follows as number | undefined) ?? rawAny.follows ?? rawAny.following_count
+          ((rawAny.interaction as Record<string, unknown>)?.follows as number | undefined) ??
+            rawAny.follows ??
+            rawAny.following_count
         ),
         postCount: this.parseNumber(
           rawAny.note_count ?? xhsRaw.notes_count ?? rawAny.impression_note_count
@@ -112,8 +116,8 @@ class XiaohongshuAdapter implements PlatformAdapter {
         lastPostAt: rawAny.latest_note_time ? new Date(String(rawAny.latest_note_time)) : undefined,
         tags: this.extractXhsTags(raw),
         contactInfo: {
-          email: ((rawAny.rcmd_contact as Record<string, unknown>)?.email as string | undefined),
-          phone: ((rawAny.rcmd_contact as Record<string, unknown>)?.phone as string | undefined),
+          email: (rawAny.rcmd_contact as Record<string, unknown>)?.email as string | undefined,
+          phone: (rawAny.rcmd_contact as Record<string, unknown>)?.phone as string | undefined,
           website: (rawAny.link as string | undefined) || (rawAny.home_link as string | undefined),
         },
         rawJson: JSON.stringify(raw),
@@ -290,10 +294,17 @@ class XiaohongshuAdapter implements PlatformAdapter {
   private calculateXhsEngagement(raw: XiaohongshuRawData): number {
     const rawAny = raw as Record<string, unknown>;
     const fans = Number(
-      (rawAny.fans as number | undefined) ?? (raw as Record<string, unknown>).follower_count ?? ((rawAny.basic as Record<string, unknown>)?.fans as number | undefined) ?? 0
+      (rawAny.fans as number | undefined) ??
+        (raw as Record<string, unknown>).follower_count ??
+        ((rawAny.basic as Record<string, unknown>)?.fans as number | undefined) ??
+        0
     );
     const notes = Number(rawAny.note_count ?? (raw as Record<string, unknown>).notes_count ?? 0);
-    const liked = Number((rawAny.liked as number | undefined) ?? ((rawAny.interaction as Record<string, unknown>)?.liked as number | undefined) ?? 0);
+    const liked = Number(
+      (rawAny.liked as number | undefined) ??
+        ((rawAny.interaction as Record<string, unknown>)?.liked as number | undefined) ??
+        0
+    );
     const collected = Number((rawAny.collected as number | undefined) ?? 0);
 
     if (fans === 0 || notes === 0) return undefined;
@@ -313,7 +324,8 @@ class XiaohongshuAdapter implements PlatformAdapter {
    */
   private extractXhsTags(raw: XiaohongshuRawData): string[] {
     const rawAny = raw as Record<string, unknown>;
-    const text = `${(rawAny.desc as string) || ''} ${(rawAny.nickname as string) || ''} ${(rawAny.category as string) || ''}`.toLowerCase();
+    const text =
+      `${(rawAny.desc as string) || ''} ${(rawAny.nickname as string) || ''} ${(rawAny.category as string) || ''}`.toLowerCase();
     const keywords = [
       '穿搭',
       'OOTD',

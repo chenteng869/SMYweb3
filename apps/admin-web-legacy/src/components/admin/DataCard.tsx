@@ -53,8 +53,8 @@ export function DataCard({
   };
 
   const getTrendColor = () => {
-    if (trend === 'up') return '#52c41a';
-    if (trend === 'down') return '#ff4d4f';
+    if (trend === 'up') { return '#52c41a'; }
+    if (trend === 'down') { return '#ff4d4f'; }
     return '#999';
   };
 

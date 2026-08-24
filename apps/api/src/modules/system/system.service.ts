@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma.service';
-import * as bcrypt from 'bcrypt';
+// import * as bcrypt from 'bcrypt';
+import * as bcrypt from 'bcryptjs';
 
 @Injectable()
 export class SystemService {
@@ -47,11 +48,46 @@ export class SystemService {
         skip: (Number(page) - 1) * Number(pageSize),
         take: Number(pageSize),
         orderBy: { createdAt: 'desc' },
-        include: { user: { select: { id: true, username: true, name: true } } },
       }),
       this.prisma.auditLog.count({ where }),
     ]);
-    return { data, total, page: Number(page), pageSize: Number(pageSize) };
+
+    // AuditLog intentionally has no FK because admin and H5 users live in
+    // separate tables and may share the same numeric id. Resolve the actor by
+    // the explicit discriminator instead of relying on a Prisma relation.
+    const adminIds = data
+      .filter((entry) => entry.userId && entry.userType !== 'user')
+      .map((entry) => entry.userId as number);
+    const userIds = data
+      .filter((entry) => entry.userId && entry.userType === 'user')
+      .map((entry) => entry.userId as number);
+    const [admins, users] = await Promise.all([
+      adminIds.length
+        ? this.prisma.adminUser.findMany({
+            where: { id: { in: [...new Set(adminIds)] } },
+            select: { id: true, username: true, name: true },
+          })
+        : [],
+      userIds.length
+        ? this.prisma.user.findMany({
+            where: { id: { in: [...new Set(userIds)] } },
+            select: { id: true, phone: true, email: true, name: true },
+          })
+        : [],
+    ]);
+    const adminById = new Map<number, any>(admins.map((actor) => [actor.id, actor] as const));
+    const userById = new Map<number, any>(users.map((actor) => [actor.id, actor] as const));
+    const enriched = data.map((entry) => ({
+      ...entry,
+      user:
+        entry.userId == null
+          ? null
+          : entry.userType === 'user'
+            ? userById.get(entry.userId) || null
+            : adminById.get(entry.userId) || null,
+    }));
+
+    return { data: enriched, total, page: Number(page), pageSize: Number(pageSize) };
   }
 
   // ===== Admin Users =====

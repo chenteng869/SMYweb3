@@ -1,6 +1,7 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Home, Compass, Briefcase, Brain, User } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { NAV_TABS } from '@/lib/constants';
 
 const iconMap: Record<string, React.ComponentType<{ size?: number; strokeWidth?: number }>> = {
@@ -11,9 +12,18 @@ const iconMap: Record<string, React.ComponentType<{ size?: number; strokeWidth?:
   User,
 };
 
+const navLabelKeys: Record<string, string> = {
+  home: 'nav.home',
+  discover: 'nav.discover',
+  services: 'nav.services',
+  ai: 'nav.ai',
+  profile: 'nav.profile',
+};
+
 export default function BottomNav() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 bg-[#111827]/95 backdrop-blur-xl border-t border-white/[0.06]">
@@ -36,7 +46,7 @@ export default function BottomNav() {
               <motion.div animate={isActive ? { scale: 1.05 } : { scale: 1 }}>
                 {Icon ? <Icon size={24} strokeWidth={1.5} /> : <span>?</span>}
               </motion.div>
-              <span style={{ fontSize: 10, fontWeight: isActive ? 500 : 400 }}>{tab.label}</span>
+              <span style={{ fontSize: 10, fontWeight: isActive ? 500 : 400 }}>{t(navLabelKeys[tab.id] || tab.label)}</span>
               {isActive && (
                 <motion.div
                   layoutId="nav-indicator"

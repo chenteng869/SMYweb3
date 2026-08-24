@@ -13,12 +13,14 @@ export class AuditService {
     module: string,
     resource?: string,
     detail?: any,
-    status = 'success'
+    status = 'success',
+    userType: 'admin' | 'user' = 'admin'
   ) {
     try {
       await this.prisma.auditLog.create({
         data: {
           userId: userId || undefined,
+          userType,
           action,
           module,
           resource,

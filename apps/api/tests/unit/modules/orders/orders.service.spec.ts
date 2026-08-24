@@ -61,6 +61,7 @@ describe('OrdersService', () => {
 
   describe('updateStatus', () => {
     it('should update order status and set completedAt when completed', async () => {
+      mockPrisma.order.findUnique.mockResolvedValue({ id: 1, status: 'processing' });
       mockPrisma.order.update.mockResolvedValue({ id: 1, status: 'completed', completedAt: new Date() });
 
       const result = await service.updateStatus(1, 'completed');

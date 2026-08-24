@@ -1,5 +1,6 @@
-import { useState, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import {
   Play,
   Clock,
@@ -15,6 +16,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import TopBar from '@/components/layout/TopBar';
+import { h5 } from '@/lib/api';
 
 /* ── mock data ────────────────────────────────────── */
 
@@ -170,12 +172,46 @@ function getGradientForIndex(i: number): string {
 /* ── component ────────────────────────────────────── */
 
 export default function VideoCenter() {
-  usePageTitle('太初视频');
+  const { t } = useTranslation();
+  usePageTitle(t('video.title'));
   const navigate = useNavigate();
   const [activeCategory, setActiveCategory] = useState('全部');
   const [searchMode, setSearchMode] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  // API data state
+  const [videoList, setVideoList] = useState<VideoItem[] | null>(null);
+  const [featuredVideoData, setFeaturedVideoData] = useState<VideoItem | null>(null);
+  const [categoryList, setCategoryList] = useState<string[] | null>(null);
+
+  // Load videos from API
+  useEffect(() => {
+    h5.video.list()
+      .then((data: any) => {
+        if (Array.isArray(data)) {
+          setVideoList(data);
+          // Set first video as featured if available
+          if (data.length > 0) {
+            setFeaturedVideoData(data[0]);
+          }
+        }
+      })
+      .catch(() => setVideoList(null));
+
+    h5.video.categories()
+      .then((data: any) => {
+        if (Array.isArray(data)) {
+          setCategoryList(['全部', ...data]);
+        }
+      })
+      .catch(() => setCategoryList(null));
+  }, []);
+
+  // Use API data or fallback to mock data
+  const videosList = videoList || videos;
+  const featuredVideoItem = featuredVideoData || featuredVideo;
+  const categoriesList = categoryList || categories;
 
   const filteredVideos =
     activeCategory === '全部' ? videos : videos.filter((v) => v.category === activeCategory);
@@ -188,7 +224,7 @@ export default function VideoCenter() {
     <div className="min-h-screen bg-bg-dark">
       {/* Header */}
       <TopBar
-        title="太初视频"
+        title={t('video.title')}
         showBack
         rightAction={
           <div className="flex items-center justify-end gap-1 w-20">
@@ -224,7 +260,7 @@ export default function VideoCenter() {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="搜索视频..."
+                  placeholder={t('video.searchPlaceholder')}
                   className="w-full h-10 pl-9 pr-4 rounded-full bg-bg-input border border-white/[0.08] text-body-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-coral/40"
                 />
               </div>
@@ -275,7 +311,7 @@ export default function VideoCenter() {
               <motion.div
                 className="relative h-[220px] rounded-lg overflow-hidden cursor-pointer"
                 whileTap={{ scale: 0.98 }}
-                onClick={() => navigate(`/video/${featuredVideo.id}`)}
+                onClick={() => navigate(`/video/${featuredVideoItem.id}`)}
               >
                 {/* Thumbnail Background */}
                 <div className={`absolute inset-0 bg-gradient-to-br ${getGradientForIndex(0)}`} />
@@ -297,33 +333,33 @@ export default function VideoCenter() {
                 {/* Duration Badge */}
                 <div className="absolute top-3 right-3 bg-black/70 text-white text-[11px] px-2 py-0.5 rounded flex items-center gap-1">
                   <Clock size={10} />
-                  {featuredVideo.duration}
+                  {featuredVideoItem.duration}
                 </div>
 
                 {/* HOT Badge */}
                 <div className="absolute top-3 left-3 bg-danger text-white text-[10px] font-bold px-2 py-0.5 rounded flex items-center gap-1">
                   <TrendingUp size={10} />
-                  热门
+                  {t('video.popular')}
                 </div>
 
                 {/* Info */}
                 <div className="absolute bottom-0 left-0 right-0 p-4">
                   <h3 className="text-h4 font-semibold text-white line-clamp-1">
-                    {featuredVideo.title}
+                    {featuredVideoItem.title}
                   </h3>
                   <p className="text-[11px] text-white/60 mt-1">
-                    {featuredVideo.author} · {formatViews(featuredVideo.views)}次观看 ·{' '}
-                    {featuredVideo.timeAgo}
+                    {featuredVideoItem.author} · {formatViews(featuredVideoItem.views)}次观看 ·{' '}
+                    {featuredVideoItem.timeAgo}
                   </p>
                   <div className="flex items-center gap-4 mt-2">
                     <span className="flex items-center gap-1 text-[11px] text-white/60">
-                      <Heart size={12} /> {featuredVideo.likes}
+                      <Heart size={12} /> {featuredVideoItem.likes}
                     </span>
                     <span className="flex items-center gap-1 text-[11px] text-white/60">
-                      <MessageCircle size={12} /> {featuredVideo.comments}
+                      <MessageCircle size={12} /> {featuredVideoItem.comments}
                     </span>
                     <span className="flex items-center gap-1 text-[11px] text-white/60">
-                      <Bookmark size={12} /> 收藏
+                      <Bookmark size={12} /> {t('video.bookmark')}
                     </span>
                   </div>
                 </div>
@@ -336,7 +372,7 @@ export default function VideoCenter() {
         <div className="px-4 pt-4">
           <div className="grid grid-cols-2 gap-3">
             <AnimatePresence mode="wait">
-              {searchedVideos.map((video, i) => (
+              {searchedVideos.map((video: any, i: any) => (
                 <motion.div
                   key={video.id}
                   initial={{ opacity: 0, scale: 0.92 }}
@@ -394,7 +430,7 @@ export default function VideoCenter() {
               className="flex flex-col items-center justify-center py-16 text-text-muted"
             >
               <Search size={40} className="mb-3 opacity-30" />
-              <p className="text-body-sm">暂无相关视频</p>
+              <p className="text-body-sm">{t('video.noResults')}</p>
             </motion.div>
           )}
         </div>

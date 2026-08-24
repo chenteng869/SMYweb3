@@ -1,0 +1,487 @@
+{
+  "timestamp": "2026-06-23T20:16:14.290Z",
+  "summary": {
+    "features": 33,
+    "boundMenuKeys": 171,
+    "orphans": 0,
+    "featuresWithH5Link": 11
+  },
+  "bindings": {
+    "platform": {
+      "feature": "platform",
+      "featureLabel": "平台公共",
+      "menuKeys": [
+        "dashboard"
+      ],
+      "h5Paths": [],
+      "showH5Link": false
+    },
+    "user": {
+      "feature": "user",
+      "featureLabel": "用户管理",
+      "menuKeys": [
+        "users",
+        "users-dashboard",
+        "users-list",
+        "users-kyc",
+        "users-roles",
+        "users-risk",
+        "users-audit",
+        "users-sessions",
+        "users-tags"
+      ],
+      "h5Paths": [],
+      "showH5Link": false
+    },
+    "company": {
+      "feature": "company",
+      "featureLabel": "公司注册",
+      "menuKeys": [
+        "companies",
+        "companies-dashboard",
+        "companies-list",
+        "companies-directors",
+        "companies-banks",
+        "companies-shareholders",
+        "companies-financials",
+        "companies-compliance",
+        "companies-changelog",
+        "registration",
+        "reg-domestic",
+        "reg-overseas",
+        "reg-privacy",
+        "reg-contracts"
+      ],
+      "h5Paths": [
+        "/company-register"
+      ],
+      "showH5Link": true
+    },
+    "bank": {
+      "feature": "bank",
+      "featureLabel": "银行账户",
+      "menuKeys": [
+        "banks",
+        "banks-list",
+        "banks-transactions"
+      ],
+      "h5Paths": [
+        "/bank-account"
+      ],
+      "showH5Link": true
+    },
+    "payment": {
+      "feature": "payment",
+      "featureLabel": "支付管理",
+      "menuKeys": [
+        "payments",
+        "payments-transactions",
+        "payments-channels",
+        "payments-rates",
+        "payments-reconciliation"
+      ],
+      "h5Paths": [
+        "/payments/console",
+        "/payments/channels",
+        "/payments/transactions"
+      ],
+      "showH5Link": true
+    },
+    "paymentLegacy": {
+      "feature": "paymentLegacy",
+      "featureLabel": "支付管理（旧版单页）",
+      "menuKeys": [],
+      "h5Paths": [
+        "/payment-console"
+      ],
+      "showH5Link": false
+    },
+    "ai": {
+      "feature": "ai",
+      "featureLabel": "AI 大脑",
+      "menuKeys": [
+        "ai",
+        "ai-agents",
+        "ai-messages",
+        "ai-todos",
+        "ai-knowledge",
+        "ai-models",
+        "ai-models-list",
+        "ai-recognition",
+        "ai-recommend",
+        "ai-prompts",
+        "ai-cost"
+      ],
+      "h5Paths": [
+        "/ai",
+        "/ai-chat/:agentId",
+        "/ai-business-card"
+      ],
+      "showH5Link": false
+    },
+    "tax": {
+      "feature": "tax",
+      "featureLabel": "税务管理",
+      "menuKeys": [
+        "tax",
+        "tax-rates",
+        "tax-calculator",
+        "tax-filings"
+      ],
+      "h5Paths": [
+        "/tax/calculator",
+        "/tax/rates",
+        "/tax/filings"
+      ],
+      "showH5Link": true
+    },
+    "taxLegacy": {
+      "feature": "taxLegacy",
+      "featureLabel": "税务管理（旧版单页）",
+      "menuKeys": [],
+      "h5Paths": [
+        "/tax-calculator"
+      ],
+      "showH5Link": false
+    },
+    "dlc": {
+      "feature": "dlc",
+      "featureLabel": "DLC 等级",
+      "menuKeys": [
+        "dlc",
+        "dlc-levels",
+        "dlc-transactions",
+        "dlc-distributions"
+      ],
+      "h5Paths": [
+        "/dlc/levels",
+        "/dlc/transactions"
+      ],
+      "showH5Link": true
+    },
+    "dlcLegacy": {
+      "feature": "dlcLegacy",
+      "featureLabel": "DLC 等级（旧版单页）",
+      "menuKeys": [],
+      "h5Paths": [
+        "/dlc-level"
+      ],
+      "showH5Link": false
+    },
+    "dvsf": {
+      "feature": "dvsf",
+      "featureLabel": "DVSF 分红",
+      "menuKeys": [
+        "dvsf",
+        "dvsf-pools",
+        "dvsf-records",
+        "dvsf-reports"
+      ],
+      "h5Paths": [],
+      "showH5Link": false
+    },
+    "legal": {
+      "feature": "legal",
+      "featureLabel": "法务合规",
+      "menuKeys": [
+        "legal",
+        "legal-compliance",
+        "legal-contracts",
+        "legal-alerts"
+      ],
+      "h5Paths": [
+        "/legal-hub"
+      ],
+      "showH5Link": true
+    },
+    "video": {
+      "feature": "video",
+      "featureLabel": "视频中心",
+      "menuKeys": [
+        "videos",
+        "videos-list",
+        "videos-comments",
+        "videos-categories"
+      ],
+      "h5Paths": [
+        "/video-center",
+        "/video/:id"
+      ],
+      "showH5Link": true
+    },
+    "media": {
+      "feature": "media",
+      "featureLabel": "媒体中心",
+      "menuKeys": [
+        "media",
+        "media-list",
+        "media-schedule",
+        "media-analytics"
+      ],
+      "h5Paths": [
+        "/media-center"
+      ],
+      "showH5Link": true
+    },
+    "document": {
+      "feature": "document",
+      "featureLabel": "文档中心",
+      "menuKeys": [
+        "docs",
+        "docs-list",
+        "docs-versions",
+        "docs-categories"
+      ],
+      "h5Paths": [
+        "/documents"
+      ],
+      "showH5Link": true
+    },
+    "order": {
+      "feature": "order",
+      "featureLabel": "订单工单",
+      "menuKeys": [
+        "orders",
+        "orders-list",
+        "orders-tickets",
+        "orders-analytics"
+      ],
+      "h5Paths": [],
+      "showH5Link": false
+    },
+    "notification": {
+      "feature": "notification",
+      "featureLabel": "通知管理",
+      "menuKeys": [
+        "notifications",
+        "notifications-list",
+        "notifications-templates",
+        "notifications-settings"
+      ],
+      "h5Paths": [
+        "/notifications"
+      ],
+      "showH5Link": false
+    },
+    "blockchain": {
+      "feature": "blockchain",
+      "featureLabel": "区块链服务",
+      "menuKeys": [
+        "blockchain",
+        "bc-deposit-service",
+        "bc-evidence",
+        "bc-files",
+        "bc-signing",
+        "bc-reports"
+      ],
+      "h5Paths": [],
+      "showH5Link": false
+    },
+    "did": {
+      "feature": "did",
+      "featureLabel": "DID 身份",
+      "menuKeys": [
+        "bc-did",
+        "did-list",
+        "did-issue",
+        "did-cards"
+      ],
+      "h5Paths": [
+        "/did-identity"
+      ],
+      "showH5Link": true
+    },
+    "aiCard": {
+      "feature": "aiCard",
+      "featureLabel": "AI 电子名片",
+      "menuKeys": [
+        "ai-card",
+        "aicard-dashboard",
+        "aicard-designer",
+        "aicard-library",
+        "aicard-share",
+        "aicard-analytics",
+        "aicard-settings"
+      ],
+      "h5Paths": [
+        "/ai-business-card"
+      ],
+      "showH5Link": false
+    },
+    "openclaw": {
+      "feature": "openclaw",
+      "featureLabel": "OpenClaw 智能体",
+      "menuKeys": [
+        "openclaw",
+        "openclaw-orchestrate",
+        "openclaw-marketplace",
+        "openclaw-finetune",
+        "openclaw-monitor"
+      ],
+      "h5Paths": [],
+      "showH5Link": false
+    },
+    "n8n": {
+      "feature": "n8n",
+      "featureLabel": "n8n 工作流",
+      "menuKeys": [
+        "n8n",
+        "n8n-editor",
+        "n8n-triggers",
+        "n8n-history",
+        "n8n-templates"
+      ],
+      "h5Paths": [],
+      "showH5Link": false
+    },
+    "bpm": {
+      "feature": "bpm",
+      "featureLabel": "BPM 工作流引擎",
+      "menuKeys": [
+        "bpm",
+        "bpm-modeling",
+        "bpm-running",
+        "bpm-monitor",
+        "bpm-analysis"
+      ],
+      "h5Paths": [],
+      "showH5Link": false
+    },
+    "live": {
+      "feature": "live",
+      "featureLabel": "直播管理",
+      "menuKeys": [
+        "live",
+        "live-rooms",
+        "live-wechat",
+        "live-douyin",
+        "live-kuaishou",
+        "live-analytics"
+      ],
+      "h5Paths": [],
+      "showH5Link": false
+    },
+    "acquisition": {
+      "feature": "acquisition",
+      "featureLabel": "AI 全球获客",
+      "menuKeys": [
+        "acquisition",
+        "acq-dashboard",
+        "acq-douyin",
+        "acq-kuaishou",
+        "acq-xiaohongshu",
+        "acq-weixin-video",
+        "acq-facebook",
+        "acq-linkedin",
+        "acq-google",
+        "acq-whatsapp",
+        "acq-tiktok",
+        "acq-line",
+        "acq-influencers",
+        "acq-strategies",
+        "acq-vmos"
+      ],
+      "h5Paths": [
+        "/vmos-cloud"
+      ],
+      "showH5Link": true
+    },
+    "vmos": {
+      "feature": "vmos",
+      "featureLabel": "VMOS 云手机",
+      "menuKeys": [],
+      "h5Paths": [
+        "/vmos-cloud"
+      ],
+      "showH5Link": false
+    },
+    "aiTv": {
+      "feature": "aiTv",
+      "featureLabel": "AI 电视新闻",
+      "menuKeys": [
+        "ai-tv",
+        "ai-tv-dashboard",
+        "ai-tv-humans",
+        "ai-tv-sources",
+        "ai-tv-articles",
+        "ai-tv-schedule",
+        "ai-tv-tts",
+        "ai-tv-push",
+        "ai-tv-assets"
+      ],
+      "h5Paths": [],
+      "showH5Link": false
+    },
+    "command": {
+      "feature": "command",
+      "featureLabel": "大屏指挥台",
+      "menuKeys": [
+        "command",
+        "cmd-trends",
+        "cmd-viz",
+        "cmd-assets",
+        "cmd-overview",
+        "cmd-alerts",
+        "cmd-riskmap",
+        "cmd-video",
+        "cmd-emergency",
+        "cmd-performance",
+        "cmd-heatmap",
+        "cmd-viz-showcase",
+        "cmd-assets-overview",
+        "cmd-3d",
+        "cmd-ai-dev",
+        "cmd-geo-spatial",
+        "cmd-cyber-threat"
+      ],
+      "h5Paths": [],
+      "showH5Link": false
+    },
+    "security": {
+      "feature": "security",
+      "featureLabel": "安全防御",
+      "menuKeys": [
+        "security",
+        "sec-dashboard",
+        "sec-intrusion",
+        "sec-firewall",
+        "sec-vuln",
+        "sec-access",
+        "sec-audit",
+        "sec-threat",
+        "sec-incident",
+        "sec-encryption",
+        "sec-policy"
+      ],
+      "h5Paths": [],
+      "showH5Link": false
+    },
+    "system": {
+      "feature": "system",
+      "featureLabel": "系统管理",
+      "menuKeys": [
+        "api-docs",
+        "system"
+      ],
+      "h5Paths": [
+        "/settings"
+      ],
+      "showH5Link": false
+    },
+    "mobileOnly": {
+      "feature": "mobileOnly",
+      "featureLabel": "移动端专属",
+      "menuKeys": [],
+      "h5Paths": [
+        "/",
+        "/discover",
+        "/services",
+        "/profile",
+        "/login",
+        "/register"
+      ],
+      "showH5Link": false
+    }
+  },
+  "orphanList": []
+}

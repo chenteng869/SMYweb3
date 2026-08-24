@@ -1,3 +1,19 @@
 node_modules
 dist
 .DS_Store
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Cache
+.vite
+.eslintcache
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+Thumbs.db

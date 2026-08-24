@@ -1,6 +1,8 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { PanInfo } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import {
   Bell,
   CheckCircle,
@@ -16,6 +18,7 @@ import {
   Award,
   X,
   RefreshCw,
+  Loader2,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import TopBar from '@/components/layout/TopBar';
@@ -25,6 +28,7 @@ import { usePageTitle } from '@/hooks/usePageTitle';
 import { useAppStore } from '@/store';
 import { cn } from '@/lib/utils';
 import type { Notification } from '@/types';
+import { h5 } from '@/lib/api';
 
 // ============================
 // Enhanced Notification Type
@@ -39,10 +43,10 @@ interface EnhancedNotification extends Notification {
 // ============================
 // Category Config
 // ============================
-const categoryConfig: Record<NotifCategory, { label: string; color: string; bg: string }> = {
-  system: { label: '系统', color: 'text-teal', bg: 'bg-teal/10' },
-  business: { label: '业务', color: 'text-warning', bg: 'bg-warning/10' },
-  ai: { label: 'AI推荐', color: 'text-coral', bg: 'bg-coral/10' },
+const categoryConfigBase: Record<NotifCategory, { color: string; bg: string }> = {
+  system: { color: 'text-teal', bg: 'bg-teal/10' },
+  business: { color: 'text-warning', bg: 'bg-warning/10' },
+  ai: { color: 'text-coral', bg: 'bg-coral/10' },
 };
 
 const typeIconConfig: Record<string, { icon: typeof Info; color: string; bg: string }> = {
@@ -55,115 +59,31 @@ const typeIconConfig: Record<string, { icon: typeof Info; color: string; bg: str
 // ============================
 // Filter Tabs
 // ============================
-const filterTabs = [
-  { id: 'all', label: '全部' },
-  { id: 'system', label: '系统' },
-  { id: 'business', label: '业务' },
-  { id: 'ai', label: 'AI推荐' },
+const filterTabsBase = [
+  { id: 'all' },
+  { id: 'system' },
+  { id: 'business' },
+  { id: 'ai' },
 ] as const;
-
-// ============================
-// Mock Enhanced Notifications
-// ============================
-const mockEnhancedNotifications: EnhancedNotification[] = [
-  {
-    id: 'notif_001',
-    title: '萨摩亚公司年审提醒',
-    message: '太初国际（萨摩亚）有限公司年度申报将于7天后到期，请及时处理。',
-    type: 'warning',
-    read: false,
-    timestamp: '2024-12-19T10:30:00',
-    actionUrl: '/documents',
-    category: 'system',
-    time: '10:30',
-  },
-  {
-    id: 'notif_002',
-    title: '巴西买家发起退换货申请',
-    message: '订单 #RMA-2026-001 买家要求退换货，请尽快处理。',
-    type: 'warning',
-    read: false,
-    timestamp: '2024-12-19T09:15:00',
-    category: 'business',
-    time: '09:15',
-  },
-  {
-    id: 'notif_003',
-    title: 'AI汇率官：USD/CNY触及7.20',
-    message: '当前汇率7.1956，接近您的设定阈值7.20，建议关注换汇时机。',
-    type: 'info',
-    read: false,
-    timestamp: '2024-12-19T08:00:00',
-    category: 'ai',
-    time: '08:00',
-  },
-  {
-    id: 'notif_004',
-    title: '香港银行账户开户申请已提交',
-    message: '您的香港汇丰银行账户开户申请已提交审核，预计3-5个工作日完成。',
-    type: 'success',
-    read: true,
-    timestamp: '2024-12-18T16:45:00',
-    category: 'system',
-    time: '16:45',
-  },
-  {
-    id: 'notif_005',
-    title: 'AI选品官发现3个潜力爆品',
-    message: '泰国市场智能家居品类发现3个高增长潜力产品，预估利润率35-50%。',
-    type: 'info',
-    read: true,
-    timestamp: '2024-12-18T14:20:00',
-    actionUrl: '/ai-chat/agent_003',
-    category: 'ai',
-    time: '14:20',
-  },
-  {
-    id: 'notif_006',
-    title: 'DLC等级已提升至L6大师',
-    message: '恭喜！您的DLC等级已提升至「L6大师」，解锁全部专属权益。',
-    type: 'success',
-    read: true,
-    timestamp: '2024-12-15T09:00:00',
-    actionUrl: '/dlc-level',
-    category: 'system',
-    time: '3天前',
-  },
-  {
-    id: 'notif_007',
-    title: 'Stripe费率调整通知',
-    message: 'Stripe欧洲卡组织费率将于明年1月上调0.3%，建议提前评估。',
-    type: 'warning',
-    read: true,
-    timestamp: '2024-12-12T11:00:00',
-    category: 'business',
-    time: '7天前',
-  },
-  {
-    id: 'notif_008',
-    title: 'AI法务精灵完成合同审查',
-    message: '您的供应商合同已审查完毕，发现1个中风险条款建议修改。',
-    type: 'info',
-    read: false,
-    timestamp: '2024-12-19T07:30:00',
-    actionUrl: '/ai-chat/agent_002',
-    category: 'ai',
-    time: '07:30',
-  },
-];
 
 // ============================
 // Date Grouping Helper
 // ============================
-function getDateGroup(timestamp: string): string {
+function formatTime(timestamp?: string): string {
+  if (!timestamp) return '';
+  const date = new Date(timestamp);
+  return new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit' }).format(date);
+}
+
+function getDateGroup(timestamp: string, t: TFunction): string {
   const date = new Date(timestamp);
   const now = new Date();
   const diffMs = now.getTime() - date.getTime();
   const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
 
-  if (diffDays === 0) return '今天';
-  if (diffDays === 1) return '昨天';
-  if (diffDays < 7) return `${diffDays}天前`;
+  if (diffDays === 0) return t('notifications.today', 'Today');
+  if (diffDays === 1) return t('notifications.yesterday', 'Yesterday');
+  if (diffDays < 7) return t('notifications.daysAgo', '{{days}} days ago', { days: diffDays });
   return date.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' });
 }
 
@@ -175,12 +95,13 @@ interface SwipeableItemProps {
   index: number;
   onDismiss: (id: string) => void;
   onRead: (id: string) => void;
+  categoryLabels: Record<NotifCategory, string>;
 }
 
-function SwipeableNotificationItem({ notification, index, onDismiss, onRead }: SwipeableItemProps) {
+function SwipeableNotificationItem({ notification, index, onDismiss, onRead, categoryLabels }: SwipeableItemProps) {
   const x = useRef(0);
   const typeConf = typeIconConfig[notification.type];
-  const catConf = categoryConfig[notification.category];
+  const catConf = categoryConfigBase[notification.category];
   const Icon = typeConf.icon;
 
   const handleDragEnd = (_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
@@ -242,7 +163,7 @@ function SwipeableNotificationItem({ notification, index, onDismiss, onRead }: S
                     catConf.color
                   )}
                 >
-                  {catConf.label}
+                  {categoryLabels[notification.category]}
                 </span>
                 <h3
                   className={cn(
@@ -275,7 +196,10 @@ function SwipeableNotificationItem({ notification, index, onDismiss, onRead }: S
 // ============================
 // Empty State
 // ============================
-function EmptyState() {
+interface EmptyStateProps {
+  t: TFunction;
+}
+function EmptyState({ t }: EmptyStateProps) {
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}
@@ -290,8 +214,8 @@ function EmptyState() {
       >
         <Bell size={32} className="text-text-muted" />
       </motion.div>
-      <h3 className="text-h4 text-text-primary mb-1">暂无消息</h3>
-      <p className="text-body-sm text-text-muted">当您有新通知时，会显示在这里</p>
+      <h3 className="text-h4 text-text-primary mb-1">{t('notifications.empty')}</h3>
+      <p className="text-body-sm text-text-muted">{t('notifications.emptyHint')}</p>
     </motion.div>
   );
 }
@@ -300,24 +224,76 @@ function EmptyState() {
 // Main Component
 // ============================
 export default function Notifications() {
-  usePageTitle('消息通知');
+  const { t } = useTranslation();
+  usePageTitle(t('notifications.title'));
   const navigate = useNavigate();
   const [activeFilter, setActiveFilter] = useState<string>('all');
   const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set());
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [notifications, setNotifications] = useState<EnhancedNotification[]>([]);
 
-  const notifications = useAppStore((s) => s.notifications);
+  // Translated constants via useMemo
+  const categoryLabels = useMemo<Record<NotifCategory, string>>(() => ({
+    system: t('notifications.categorySystem', 'System'),
+    business: t('notifications.categoryBusiness', 'Business'),
+    ai: t('notifications.categoryAI', 'AI Recommendations'),
+  }), [t]);
+
+  const filterTabs = useMemo(() =>
+    filterTabsBase.map((tab) => ({
+      ...tab,
+      label: tab.id === 'all'
+        ? t('notifications.filterAll', 'All')
+        : tab.id === 'system'
+          ? t('notifications.categorySystem', 'System')
+          : tab.id === 'business'
+            ? t('notifications.categoryBusiness', 'Business')
+            : t('notifications.categoryAI', 'AI Recommendations'),
+    }))
+  , [t]);
+
+  // Fetch notifications from backend
+  const fetchNotifications = useCallback(async () => {
+    try {
+      const res: any = await h5.notification.list({ limit: 50 });
+      if (res && Array.isArray(res.data || res)) {
+        const list = res.data || res;
+        // Map backend data to EnhancedNotification format
+        const mapped: EnhancedNotification[] = list.map((item: any) => ({
+          id: item.id,
+          title: item.title || '',
+          message: item.message || item.content || '',
+          type: item.type || 'info',
+          read: !!item.read,
+          timestamp: item.timestamp || item.created_at || new Date().toISOString(),
+          actionUrl: item.actionUrl || item.action_url || undefined,
+          category: (item.category || 'system') as NotifCategory,
+          time: item.time || formatTime(item.timestamp || item.created_at),
+        }));
+        setNotifications(mapped);
+      } else {
+        setNotifications([]);
+      }
+    } catch (err) {
+      console.error('Failed to fetch notifications:', err);
+      setNotifications([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    let mounted = true;
+    setLoading(true);
+    fetchNotifications().finally(() => {
+      if (mounted) setLoading(false);
+    });
+    return () => { mounted = false; };
+  }, [fetchNotifications]);
+
   const markNotificationRead = useAppStore((s) => s.markNotificationRead);
-  const setNotifications = useAppStore((s) => s.setNotifications);
-
-  // Merge store notifications with enhanced mock data
-  const allNotifications: EnhancedNotification[] = mockEnhancedNotifications.map((n) => ({
-    ...n,
-    read: notifications.find((sn) => sn.id === n.id)?.read ?? n.read,
-  }));
 
   // Filter
-  const filteredNotifications = allNotifications.filter((n) => {
+  const filteredNotifications = notifications.filter((n) => {
     if (dismissedIds.has(n.id)) return false;
     if (activeFilter === 'all') return true;
     return n.category === activeFilter;
@@ -327,7 +303,7 @@ export default function Notifications() {
 
   // Group by date
   const grouped = filteredNotifications.reduce<Record<string, EnhancedNotification[]>>((acc, n) => {
-    const group = getDateGroup(n.timestamp);
+    const group = getDateGroup(n.timestamp, t);
     if (!acc[group]) acc[group] = [];
     acc[group].push(n);
     return acc;
@@ -342,20 +318,29 @@ export default function Notifications() {
   const handleMarkRead = useCallback(
     (id: string) => {
       markNotificationRead(id);
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === id ? { ...n, read: true } : n))
+      );
     },
     [markNotificationRead]
   );
 
-  const handleMarkAllRead = useCallback(() => {
-    filteredNotifications.forEach((n) => {
-      if (!n.read) markNotificationRead(n.id);
-    });
-  }, [filteredNotifications, markNotificationRead]);
-
-  const handleRefresh = useCallback(() => {
-    setIsRefreshing(true);
-    setTimeout(() => setIsRefreshing(false), 1000);
+  const handleMarkAllRead = useCallback(async () => {
+    try {
+      await h5.notification.markAllRead();
+      setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    } catch (err) {
+      console.error('Failed to mark all as read:', err);
+      // Fallback: update locally
+      setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    }
   }, []);
+
+  const handleRefresh = useCallback(async () => {
+    setIsRefreshing(true);
+    await fetchNotifications();
+    setIsRefreshing(false);
+  }, [fetchNotifications]);
 
   return (
     <motion.div
@@ -367,7 +352,7 @@ export default function Notifications() {
     >
       {/* Header */}
       <TopBar
-        title="消息通知"
+        title={t('notifications.title')}
         showBack
         rightAction={
           <div className="flex items-center gap-1">
@@ -389,7 +374,7 @@ export default function Notifications() {
         {/* Unread count + Mark all read */}
         <div className="flex items-center justify-between">
           <span className="text-body-sm text-text-secondary">
-            {unreadCount > 0 ? `${unreadCount} 条未读` : '全部已读'}
+            {unreadCount > 0 ? t('notifications.unreadCount', '{count} unread', { count: unreadCount }) : t('notifications.allRead', 'All Read')}
           </span>
           {unreadCount > 0 && (
             <motion.button
@@ -400,7 +385,7 @@ export default function Notifications() {
               className="text-caption text-coral flex items-center gap-1 px-2 py-1 rounded-md hover:bg-coral/10 transition-colors"
             >
               <CheckCheck size={14} />
-              全部已读
+              {t('notifications.markAllRead', 'Mark All Read')}
             </motion.button>
           )}
         </div>
@@ -411,8 +396,8 @@ export default function Notifications() {
             const isActive = activeFilter === tab.id;
             const count =
               tab.id === 'all'
-                ? allNotifications.filter((n) => !n.read).length
-                : allNotifications.filter((n) => n.category === tab.id && !n.read).length;
+                ? notifications.filter((n) => !n.read).length
+                : notifications.filter((n) => n.category === tab.id && !n.read).length;
 
             return (
               <motion.button
@@ -450,8 +435,23 @@ export default function Notifications() {
 
         {/* Notification List */}
         <AnimatePresence mode="popLayout">
-          {filteredNotifications.length === 0 ? (
-            <EmptyState />
+          {loading ? (
+            <div className="space-y-3">
+              {[1, 2, 3].map((i) => (
+                <Card key={i} padding="md">
+                  <div className="flex items-start gap-3">
+                    <Skeleton className="w-9 h-9 rounded-lg" />
+                    <div className="flex-1 space-y-2">
+                      <Skeleton className="h-4 w-3/4" />
+                      <Skeleton className="h-3 w-full" />
+                      <Skeleton className="h-3 w-1/2" />
+                    </div>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          ) : filteredNotifications.length === 0 ? (
+            <EmptyState t={t} />
           ) : (
             <div className="space-y-4">
               {dateGroups.map(([group, items]) => (
@@ -474,6 +474,7 @@ export default function Notifications() {
                           index={i}
                           onDismiss={handleDismiss}
                           onRead={handleMarkRead}
+                          categoryLabels={categoryLabels}
                         />
                       ))}
                     </AnimatePresence>

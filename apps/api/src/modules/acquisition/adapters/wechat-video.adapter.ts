@@ -467,7 +467,7 @@ export class WechatVideoAdapter extends BasePlatformAdapter {
     // 补充直播数据统计
     let broadcastStats: any = null;
     try {
-      broadcastStats = await this.fetchBroadcastStatistics(influencerId);
+      broadcastStats = await this.fetchBroadcastStatistics();
     } catch {
       // 直播数据可能不可用
     }

@@ -1,0 +1,31 @@
+title = "SMYweb3 secret scanning rules"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "smy-stripe-live-key"
+description = "Stripe live secret key"
+regex = '''sk_live_[0-9A-Za-z]{24,}'''
+tags = ["key", "stripe", "production"]
+
+[[rules]]
+id = "smy-aliyun-access-key"
+description = "Aliyun access key"
+regex = '''LTAI[0-9A-Za-z]{20}'''
+tags = ["key", "aliyun"]
+
+[[rules]]
+id = "smy-private-key"
+description = "Private key material"
+regex = '''-----BEGIN (RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----'''
+tags = ["key", "private"]
+
+[allowlist]
+description = "Documented placeholders in templates and generated dependency metadata"
+paths = [
+  '''(^|/)\.env(\.production)?\.example$''',
+  '''(^|/)\.env\.production\.template$''',
+  '''(^|/)docs/''',
+  '''(^|/)package-lock\.json$'''
+]

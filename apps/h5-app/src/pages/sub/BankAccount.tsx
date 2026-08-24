@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Landmark,
@@ -24,6 +24,7 @@ import GradientButton from '@/components/shared/GradientButton';
 import StatusBadge from '@/components/shared/StatusBadge';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useAppStore } from '@/store';
+import { h5 } from '@/lib/api';
 
 /* ─── Bank Partners with detailed data ─── */
 const BANK_PARTNERS = [
@@ -107,6 +108,36 @@ export default function BankAccount() {
   usePageTitle('银行开户协同');
   const companies = useAppStore((s) => s.companies);
 
+  const [banksData, setBanksData] = useState<any[] | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const fetchBanks = useCallback(async (isRefresh = false) => {
+    if (isRefresh) setRefreshing(true);
+    else setLoading(true);
+    setLoadError(null);
+    try {
+      const res: any = await h5.bank.list();
+      const raw = Array.isArray(res) ? res : (res?.data || res?.items || []);
+      if (Array.isArray(raw) && raw.length > 0) {
+        setBanksData(raw);
+      }
+    } catch (err: any) {
+      setLoadError(err?.message || '加载银行数据失败');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchBanks();
+  }, [fetchBanks]);
+
+  // Use API data or fallback to mock
+  const bankPartners = Array.isArray(banksData) && banksData.length > 0 ? banksData : BANK_PARTNERS;
+
   const [showApply, setShowApply] = useState(false);
   const [applyStep, setApplyStep] = useState(1);
   const [selectedBank, setSelectedBank] = useState('');
@@ -128,9 +159,27 @@ export default function BankAccount() {
 
   return (
     <div className="min-h-screen pb-8">
-      <TopBar title="银行开户协同" showBack />
+      <TopBar
+        title="银行开户协同"
+        showBack
+        rightAction={
+          <button
+            onClick={() => fetchBanks(true)}
+            disabled={refreshing}
+            className="w-9 h-9 flex items-center justify-center rounded-lg active:bg-white/5"
+          >
+            {refreshing ? <Loader2 size={16} className="animate-spin text-text-secondary" /> : <RefreshCw size={16} className="text-text-secondary" />}
+          </button>
+        }
+      />
 
       <div className="px-4 pt-4 pb-6 space-y-5">
+        {loadError && (
+          <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 flex items-center gap-2 text-xs text-amber-300">
+            <AlertCircle size={14} className="shrink-0" />
+            <span>银行数据加载异常,已使用降级数据: {loadError}</span>
+          </div>
+        )}
         {/* ═══════════ AI RECOMMENDATION CARD ═══════════ */}
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
           <Card variant="featured" padding="lg" className="relative overflow-hidden">

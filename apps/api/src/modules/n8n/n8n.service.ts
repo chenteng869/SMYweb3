@@ -1,9 +1,19 @@
-import { Injectable } from '@nestjs/common';
+﻿import { Injectable, Logger } from '@nestjs/common';
+import { HttpService } from '@nestjs/axios';
+import { firstValueFrom } from 'rxjs';
+const rxFirstValueFrom = firstValueFrom as any;
 import { PrismaService } from '../../common/prisma.service';
+import { AuditService } from '../../common/audit.service';
 
 @Injectable()
 export class N8nService {
-  constructor(private prisma: PrismaService) {}
+  private readonly logger = new Logger(N8nService.name);
+
+  constructor(
+    private prisma: PrismaService,
+    private httpService: HttpService,
+    private audit: AuditService
+  ) {}
 
   // ========== 工作流编辑器 CRUD ==========
 
@@ -323,5 +333,231 @@ export class N8nService {
       ),
       mostPopular: popular,
     };
+  }
+
+  // ==================== GitHub 模板市场集成 ====================
+
+  /** 内存缓存 */
+  private cache = new Map<string, { data: any; timestamp: number }>();
+  private readonly CACHE_TTL = 5 * 60 * 1000; // 5分钟
+
+  /** GitHub n8n-workflows 数据源 */
+  private readonly GITHUB_BASE = 'https://raw.githubusercontent.com/Zie619/n8n-workflows/main';
+  private readonly API_BASE = 'https://zie619.github.io/n8n-workflows/api';
+
+  /** 获取/设置缓存 */
+  private getCached<T>(key: string): T | null {
+    const entry = this.cache.get(key);
+    if (!entry) return null;
+    if (Date.now() - entry.timestamp > this.CACHE_TTL) return null; // 过期但保留降级
+    return entry.data as T;
+  }
+  private setCache(key: string, data: any): void {
+    this.cache.set(key, { data, timestamp: Date.now() });
+  }
+
+  /** 获取模板分类列表 */
+  async getMarketplaceCategories(): Promise<any> {
+    const cached = this.getCached<any>('mp_categories');
+    if (cached) return cached;
+    try {
+      const res = await rxFirstValueFrom(this.httpService.get(`${this.API_BASE}/categories`));
+      const categories = Array.isArray(res.data) ? res.data : res.data?.categories || [];
+      // 默认分类（API 不可用时）
+      const defaults = [
+        { name: 'Marketing', count: 520, icon: '📢' },
+        { name: 'Sales', count: 380, icon: '💰' },
+        { name: 'AI & Automation', count: 650, icon: '🤖' },
+        { name: 'Development', count: 490, icon: '💻' },
+        { name: 'Data Processing', count: 420, icon: '📊' },
+        { name: 'Communication', count: 310, icon: '💬' },
+        { name: 'Finance', count: 280, icon: '🏦' },
+        { name: 'HR', count: 195, icon: '👥' },
+        { name: 'E-commerce', count: 245, icon: '🛒' },
+        { name: 'Social Media', count: 370, icon: '📱' },
+        { name: 'Productivity', count: 290, icon: '⚡' },
+        { name: 'Security', count: 120, icon: '🔒' },
+        { name: 'Customer Service', count: 175, icon: '🎧' },
+        { name: 'Analytics', count: 148, icon: '📈' },
+        { name: 'Other', count: 98, icon: '📁' },
+      ];
+      const result = categories.length > 0 ? categories : defaults;
+      this.setCache('mp_categories', result);
+      return result;
+    } catch (e) {
+      this.logger.warn(`[模板市场] 获取分类失败: ${e.message}，使用默认分类`);
+      return (
+        this.getCached('mp_categories') || [
+          { name: 'Marketing', count: 520, icon: '📢' },
+          { name: 'AI & Automation', count: 650, icon: '🤖' },
+          { name: 'Development', count: 490, icon: '💻' },
+          { name: 'Data Processing', count: 420, icon: '📊' },
+          { name: 'Finance', count: 280, icon: '🏦' },
+          { name: 'Communication', count: 310, icon: '💬' },
+        ]
+      );
+    }
+  }
+
+  /** 搜索模板 */
+  async searchMarketplaceWorkflows(params: {
+    q?: string;
+    category?: string;
+    page?: number;
+    pageSize?: number;
+  }): Promise<any> {
+    const cacheKey = `mp_search_${params.q}_${params.category}_${params.page}`;
+    const cached = this.getCached<any>(cacheKey);
+    if (cached) return cached;
+    try {
+      const query = new URLSearchParams({
+        q: params.q || '',
+        ...(params.category && { category: params.category }),
+        page: String(params.page || 1),
+        pageSize: String(params.pageSize || 12),
+      }).toString();
+      const res = (await rxFirstValueFrom(this.httpService.get(`${this.API_BASE}/search?${query}`))) as any;
+      let data = res.data;
+      // 兼容多种返回格式
+      if (data?.data) data = data.data;
+      if (!Array.isArray(data)) data = [];
+      const result = {
+        data: data.slice(0, params.pageSize || 12),
+        total: data.length,
+        page: params.page || 1,
+        pageSize: params.pageSize || 12,
+      };
+      this.setCache(cacheKey, result);
+      return result;
+    } catch (e) {
+      this.logger.warn(`[模板市场] 搜索失败: ${e.message}`);
+      return { data: [], total: 0, page: 1, pageSize: 12 };
+    }
+  }
+
+  /** 获取模板详情 JSON */
+  async getMarketplaceWorkflowDetail(workflowId: string): Promise<any> {
+    try {
+      // 先尝试在线 API
+      const res = await rxFirstValueFrom(
+        this.httpService.get(`${this.API_BASE}/workflow/${workflowId}`) as any
+      );
+      if (res.data && res.data.nodes) return res.data;
+    } catch (_) {
+      /* API 失败则尝试 GitHub Raw */
+    }
+    try {
+      const rawRes = (await rxFirstValueFrom(
+        this.httpService.get(`${this.GITHUB_BASE}/workflows/${workflowId}.json`, {
+          responseType: 'text',
+        })
+      )) as any;
+      return typeof rawRes.data === 'string' ? JSON.parse(rawRes.data) : rawRes.data;
+    } catch (e) {
+      throw new Error(`获取模板 ${workflowId} 详情失败: ${e.message}`);
+    }
+  }
+
+  /** 热门推荐模板 */
+  async getFeaturedWorkflows(limit: number = 12): Promise<any> {
+    const cacheKey = `mp_featured_${limit}`;
+    const cached = this.getCached<any>(cacheKey);
+    if (cached) return cached;
+    try {
+      const res = (await rxFirstValueFrom(
+        this.httpService.get(`${this.API_BASE}/search?q=popular&pageSize=${limit}`)
+      )) as any;
+      let data = res.data;
+      if (data?.data) data = data.data;
+      const result = Array.isArray(data) ? data.slice(0, limit) : [];
+      this.setCache(cacheKey, result);
+      return result;
+    } catch (_) {
+      return this.getWopcRecommendedWorkflows().then((r) =>
+        r.flatMap((g: any) => g.workflows).slice(0, limit)
+      );
+    }
+  }
+
+  /** WOPC 平台专属推荐 — 按 5 大业务场景分组 */
+  async getWopcRecommendedWorkflows(): Promise<any[]> {
+    const cacheKey = 'mp_wopc_recommended';
+    const cached = this.getCached<any[]>(cacheKey);
+    if (cached) return cached;
+
+    const groups = [
+      {
+        key: 'ai',
+        name: 'AI 自动化',
+        icon: '🤖',
+        color: '#6366f1',
+        keywords: ['AI chat', 'GPT', 'DeepSeek', 'OpenAI', 'LLM', 'chatbot', 'AI agent'],
+      },
+      {
+        key: 'payment',
+        name: '支付财务',
+        icon: '💳',
+        color: '#10b981',
+        keywords: ['payment', 'Stripe', 'invoice', 'billing', 'finance', 'transaction'],
+      },
+      {
+        key: 'notify',
+        name: '通知推送',
+        icon: '🔔',
+        color: '#f59e0b',
+        keywords: ['email', 'notification', 'SMS', 'slack', 'discord', 'telegram', 'whatsapp'],
+      },
+      {
+        key: 'data',
+        name: '数据处理',
+        icon: '📊',
+        color: '#3b82f6',
+        keywords: ['CSV', 'Excel', 'database', 'ETL', 'transform', 'Google Sheet', 'Airtable'],
+      },
+      {
+        key: 'marketing',
+        name: '营销获客',
+        icon: '📢',
+        color: '#ec4899',
+        keywords: ['social media', 'marketing', 'CRM', 'lead', 'newsletter', 'Twitter', 'LinkedIn'],
+      },
+    ];
+
+    const results = await Promise.allSettled(
+      groups.map((g) => this.searchMarketplaceWorkflows({ q: g.keywords[0], pageSize: 4 }))
+    );
+
+    const recommended = groups.map((g, i) => ({
+      ...g,
+      workflows: results[i].status === 'fulfilled' ? results[i].value?.data || [] : [],
+    }));
+
+    this.setCache(cacheKey, recommended);
+    return recommended;
+  }
+
+  /** 导入模板为本地工作流 */
+  async importTemplateAsWorkflow(templateId: string, userId: string): Promise<any> {
+    const templateData = await this.getMarketplaceWorkflowDetail(templateId);
+    const workflowData = {
+      name: `[导入] ${templateData.name || templateId}`,
+      description: `从 GitHub n8n-workflows 导入 | ${templateData.description || ''}`,
+      nodes: templateData.nodes || [],
+      connections: templateData.connections || {},
+      settings: templateData.settings || {},
+      status: 'draft',
+      version: 1,
+      tags: 'imported,github-marketplace',
+      createdBy: userId,
+    };
+    const workflow = await this.prisma.n8nWorkflow.create({ data: workflowData });
+    await this.audit.log(
+      {} as any,
+      userId === 'system' ? null : Number(userId),
+      'WORKFLOW_IMPORT',
+      'N8nService',
+      String(workflow.id)
+    );
+    return workflow;
   }
 }

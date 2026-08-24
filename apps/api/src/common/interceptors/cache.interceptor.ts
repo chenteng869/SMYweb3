@@ -18,13 +18,13 @@ export const SKIP_CACHE_KEY = 'skip_cache';
  * - 支持按路由跳过缓存
  */
 @Injectable()
-export class CacheInterceptor implements NestInterceptor {
+export class CacheInterceptor implements NestInterceptor<any, any> {
   constructor(
     private redisService: RedisService,
     @Inject(Reflector) private reflector: Reflector
   ) {}
 
-  async intercept(context: ExecutionContext, next: CallHandler): Promise<Observable<unknown>> {
+  async intercept(context: ExecutionContext, next: CallHandler): Promise<any> {
     const request = context.switchToHttp().getRequest();
     const response = context.switchToHttp().getResponse();
 

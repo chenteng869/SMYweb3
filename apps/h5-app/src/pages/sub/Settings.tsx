@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { useState } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import {
   ArrowLeft,
@@ -29,8 +29,10 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useAppStore } from '@/store';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import Skeleton from '@/components/shared/Skeleton';
+import { h5 } from '@/lib/api';
 
 // ============================
 // Toggle Switch Component
@@ -144,11 +146,29 @@ function SettingsCard({ children, delay = 0 }: { children: React.ReactNode; dela
 // Main Component
 // ============================
 export default function Settings() {
-  usePageTitle('设置');
+  const { t } = useTranslation();
+  usePageTitle(t('settings.title'));
   const navigate = useNavigate();
   const user = useAppStore((s) => s.user);
   const setAuthenticated = useAppStore((s) => s.setAuthenticated);
   const addToast = useAppStore((s) => s.addToast);
+
+  // Fetch user settings
+  useEffect(() => {
+    let mounted = true;
+    const fetchSettings = async () => {
+      try {
+        const res: any = await h5.user.profile();
+        if (mounted && res) {
+          // debug: User settings loaded
+        }
+      } catch (err) {
+        console.error('Failed to fetch settings:', err);
+      }
+    };
+    fetchSettings();
+    return () => { mounted = false; };
+  }, []);
 
   // Loading state simulation
   const [isLoading] = useState(false);
@@ -158,19 +178,19 @@ export default function Settings() {
   const [pushNotifications, setPushNotifications] = useState(true);
   const [biometricUnlock, setBiometricUnlock] = useState(false);
   const [twoFactorEnabled, setTwoFactorEnabled] = useState(true);
-  const [language, setLanguage] = useState('中文');
+  const [language, setLanguage] = useState(t('settings.languageDefault', '中文'));
   const [currency, setCurrency] = useState('USD');
   const [showLangDropdown, setShowLangDropdown] = useState(false);
   const [showCurrencyDropdown, setShowCurrencyDropdown] = useState(false);
 
   const handleLogout = () => {
     setAuthenticated(false);
-    addToast({ title: '已退出登录', description: '期待您的再次访问', type: 'info' });
+    addToast({ title: t('settings.logoutTitle', 'Signed Out'), description: t('settings.logoutDesc', 'Looking forward to your next visit'), type: 'info' });
     navigate('/');
   };
 
   const handleSettingClick = (label: string) => {
-    addToast({ title: label, description: '功能开发中，敬请期待', type: 'info' });
+    addToast({ title: label, description: t('settings.comingSoon', 'Coming soon'), type: 'info' });
   };
 
   if (isLoading) {
@@ -208,13 +228,13 @@ export default function Settings() {
         >
           <ArrowLeft size={22} />
         </motion.button>
-        <h1 className="flex-1 text-h3 text-text-primary text-center -ml-6">设置</h1>
+        <h1 className="flex-1 text-h3 text-text-primary text-center -ml-6">{t('settings.title', 'Settings')}</h1>
       </div>
 
       <div className="px-5 pt-4 pb-6 space-y-5">
         {/* Account Section */}
         <section>
-          <SectionHeader title="账户设置" delay={0} />
+          <SectionHeader title={t('settings.accountSettings', 'Account Settings')} delay={0} />
           <SettingsCard delay={0.05}>
             {/* Avatar & Name */}
             <motion.div
@@ -232,7 +252,7 @@ export default function Settings() {
                 </div>
               </div>
               <div className="flex-1 min-w-0">
-                <h2 className="text-h4 text-text-primary">{user?.name || '陈董'}</h2>
+                <h2 className="text-h4 text-text-primary">{user?.name || t('settings.defaultName', 'User')}</h2>
                 <p className="text-body-sm text-text-secondary mt-0.5">
                   {user?.email || 'chendong@taichu.com'}
                 </p>
@@ -240,10 +260,10 @@ export default function Settings() {
               </div>
               <motion.button
                 whileTap={{ scale: 0.95 }}
-                onClick={() => handleSettingClick('修改资料')}
+                onClick={() => handleSettingClick(t('settings.editProfile', 'Edit Profile'))}
                 className="text-caption text-coral px-3 py-1 rounded-full bg-coral/10"
               >
-                修改
+                {t('settings.edit', 'Edit')}
               </motion.button>
             </motion.div>
 
@@ -252,7 +272,7 @@ export default function Settings() {
             {/* Phone */}
             <SettingsRow
               icon={<Phone size={20} strokeWidth={1.5} />}
-              label="手机号"
+              label={t('settings.phone', 'Phone Number')}
               value={user?.phone || '+86 138****8888'}
               showArrow={false}
               delay={0.15}
@@ -261,11 +281,11 @@ export default function Settings() {
                   whileTap={{ scale: 0.95 }}
                   onClick={(e) => {
                     e.stopPropagation();
-                    handleSettingClick('更换手机号');
+                    handleSettingClick(t('settings.changePhone', 'Change Phone'));
                   }}
                   className="text-caption text-coral px-2 py-0.5 rounded-full bg-coral/10"
                 >
-                  更换
+                  {t('settings.change', 'Change')}
                 </motion.button>
               }
             />
@@ -275,8 +295,8 @@ export default function Settings() {
             {/* Email */}
             <SettingsRow
               icon={<Mail size={20} strokeWidth={1.5} />}
-              label="邮箱"
-              value={user?.email ? '已绑定' : '未绑定'}
+              label={t('settings.email', 'Email')}
+              value={user?.email ? t('settings.bound', 'Bound') : t('settings.unbound', 'Unbound')}
               showArrow={false}
               delay={0.2}
               suffix={
@@ -284,11 +304,11 @@ export default function Settings() {
                   whileTap={{ scale: 0.95 }}
                   onClick={(e) => {
                     e.stopPropagation();
-                    handleSettingClick('绑定邮箱');
+                    handleSettingClick(t('settings.bindEmail', 'Bind Email'));
                   }}
                   className="text-caption text-coral px-2 py-0.5 rounded-full bg-coral/10"
                 >
-                  {user?.email ? '更换' : '绑定'}
+                  {user?.email ? t('settings.change', 'Change') : t('settings.bind', 'Bind')}
                 </motion.button>
               }
             />
@@ -297,18 +317,18 @@ export default function Settings() {
 
         {/* Security Section */}
         <section>
-          <SectionHeader title="安全设置" delay={0.2} />
+          <SectionHeader title={t('settings.securitySettings', 'Security Settings')} delay={0.2} />
           <SettingsCard delay={0.25}>
             <SettingsRow
               icon={<Lock size={20} strokeWidth={1.5} />}
-              label="修改密码"
+              label={t('settings.changePassword', 'Change Password')}
               delay={0.25}
-              onClick={() => handleSettingClick('修改密码')}
+              onClick={() => handleSettingClick(t('settings.changePassword', 'Change Password'))}
             />
             <Divider />
             <SettingsRow
               icon={<Fingerprint size={20} strokeWidth={1.5} />}
-              label="指纹/面容ID解锁"
+              label={t('settings.biometricLogin', 'Biometric Login')}
               delay={0.28}
               showArrow={false}
               suffix={<ToggleSwitch enabled={biometricUnlock} onChange={setBiometricUnlock} />}
@@ -316,23 +336,23 @@ export default function Settings() {
             <Divider />
             <SettingsRow
               icon={<Shield size={20} strokeWidth={1.5} />}
-              label="两步验证"
-              value={twoFactorEnabled ? '已开启' : '未开启'}
+              label={t('settings.twoFactor', 'Two-Factor Authentication')}
+              value={twoFactorEnabled ? t('settings.enabled', 'Enabled') : t('settings.disabled', 'Disabled')}
               delay={0.3}
-              onClick={() => handleSettingClick('两步验证')}
+              onClick={() => handleSettingClick(t('settings.twoFactor', 'Two-Factor Authentication'))}
             />
           </SettingsCard>
         </section>
 
         {/* Preferences Section */}
         <section>
-          <SectionHeader title="偏好设置" delay={0.3} />
+          <SectionHeader title={t('settings.preferences', 'Preferences')} delay={0.3} />
           <SettingsCard delay={0.35}>
             {/* Language */}
             <div className="relative">
               <SettingsRow
                 icon={<Languages size={20} strokeWidth={1.5} />}
-                label="语言"
+                label={t('settings.language', 'Language')}
                 value={language}
                 delay={0.35}
                 showArrow={!showLangDropdown}
@@ -348,7 +368,7 @@ export default function Settings() {
                   exit={{ opacity: 0, height: 0 }}
                   className="bg-bg-dark/50 px-4 pb-2"
                 >
-                  {['中文', 'English', '日本語'].map((lang) => (
+                  {[t('settings.langChinese', '中文'), 'English', '日本語'].map((lang) => (
                     <button
                       key={lang}
                       onClick={() => {
@@ -373,7 +393,7 @@ export default function Settings() {
             <div className="relative">
               <SettingsRow
                 icon={<DollarSign size={20} strokeWidth={1.5} />}
-                label="货币显示"
+                label={t('settings.currencyDisplay', 'Currency Display')}
                 value={currency}
                 delay={0.38}
                 showArrow={!showCurrencyDropdown}
@@ -414,7 +434,7 @@ export default function Settings() {
             <Divider />
             <SettingsRow
               icon={<Moon size={20} strokeWidth={1.5} />}
-              label="深色模式"
+              label={t('settings.darkMode', 'Dark Mode')}
               delay={0.4}
               showArrow={false}
               suffix={<ToggleSwitch enabled={darkMode} onChange={setDarkMode} />}
@@ -422,7 +442,7 @@ export default function Settings() {
             <Divider />
             <SettingsRow
               icon={<Bell size={20} strokeWidth={1.5} />}
-              label="通知推送"
+              label={t('settings.pushNotifications', 'Push Notifications')}
               delay={0.42}
               showArrow={false}
               suffix={<ToggleSwitch enabled={pushNotifications} onChange={setPushNotifications} />}
@@ -432,11 +452,11 @@ export default function Settings() {
 
         {/* About Section */}
         <section>
-          <SectionHeader title="关于" delay={0.45} />
+          <SectionHeader title={t('settings.about', 'About')} delay={0.45} />
           <SettingsCard delay={0.5}>
             <SettingsRow
               icon={<Info size={20} strokeWidth={1.5} />}
-              label="版本号"
+              label={t('settings.version', 'Version')}
               value="v1.0.0"
               delay={0.5}
               showArrow={false}
@@ -444,30 +464,30 @@ export default function Settings() {
             <Divider />
             <SettingsRow
               icon={<FileText size={20} strokeWidth={1.5} />}
-              label="用户协议"
+              label={t('settings.userAgreement', 'User Agreement')}
               delay={0.52}
-              onClick={() => handleSettingClick('用户协议')}
+              onClick={() => handleSettingClick(t('settings.userAgreement', 'User Agreement'))}
             />
             <Divider />
             <SettingsRow
               icon={<Shield size={20} strokeWidth={1.5} />}
-              label="隐私政策"
+              label={t('settings.privacyPolicy', 'Privacy Policy')}
               delay={0.54}
-              onClick={() => handleSettingClick('隐私政策')}
+              onClick={() => handleSettingClick(t('settings.privacyPolicy', 'Privacy Policy'))}
             />
             <Divider />
             <SettingsRow
               icon={<HelpCircle size={20} strokeWidth={1.5} />}
-              label="帮助中心"
+              label={t('settings.helpCenter', 'Help Center')}
               delay={0.56}
-              onClick={() => handleSettingClick('帮助中心')}
+              onClick={() => handleSettingClick(t('settings.helpCenter', 'Help Center'))}
             />
             <Divider />
             <SettingsRow
               icon={<MessageCircle size={20} strokeWidth={1.5} />}
-              label="联系我们"
+              label={t('settings.contactUs', 'Contact Us')}
               delay={0.58}
-              onClick={() => handleSettingClick('联系我们')}
+              onClick={() => handleSettingClick(t('settings.contactUs', 'Contact Us'))}
             />
           </SettingsCard>
         </section>
@@ -483,10 +503,10 @@ export default function Settings() {
             className="w-full flex items-center justify-center gap-2 py-3.5 text-danger text-body-sm rounded-md border border-danger/20 bg-danger/5 hover:bg-danger/10 transition-colors active:scale-[0.99]"
           >
             <LogOut size={18} />
-            退出登录
+            {t('settings.logout', 'Sign Out')}
           </button>
           <p className="text-center text-[10px] text-text-muted mt-4">
-            太初国链 v1.0.0 · 萨摩亚SPV × 海购星Dapp
+            {t('settings.footerText', 'Taichu Chain v1.0.0 · Samoa SPV × HaiGouXing Dapp')}
           </p>
         </motion.section>
       </div>

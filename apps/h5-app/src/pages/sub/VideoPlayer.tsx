@@ -22,6 +22,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { h5 } from '@/lib/api';
 
 /* ── mock data ────────────────────────────────────── */
 
@@ -194,8 +195,41 @@ function getGradientForId(id: string): string {
 export default function VideoPlayer() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const video = id ? videoDataMap[id] || { ...defaultVideo, id } : defaultVideo;
+
+  // API data state
+  const [videoDetail, setVideoDetail] = useState<VideoData | null>(null);
+  const [comments, setComments] = useState<Comment[] | null>(null);
+  const [relatedVideosList, setRelatedVideosList] = useState<RelatedVideo[] | null>(null);
+
+  // Load video data from API
+  useEffect(() => {
+    if (id) {
+      h5.video.detail(id)
+        .then((data: any) => {
+          if (data) setVideoDetail(data);
+        })
+        .catch(() => setVideoDetail(null));
+
+      h5.video.comments(id)
+        .then((data: any) => {
+          if (Array.isArray(data)) setComments(data);
+        })
+        .catch(() => setComments(null));
+
+      h5.video.related(id)
+        .then((data: any) => {
+          if (Array.isArray(data)) setRelatedVideosList(data);
+        })
+        .catch(() => setRelatedVideosList(null));
+    }
+  }, [id]);
+
+  // Use API data or fallback to mock data
+  const video = videoDetail || (id ? videoDataMap[id] || { ...defaultVideo, id } : defaultVideo);
   usePageTitle(video.title);
+
+  const commentsDataList = comments || commentsData;
+  const finalRelatedVideos = relatedVideosList || relatedVideos;
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -483,7 +517,7 @@ export default function VideoPlayer() {
 
         {/* Comment List */}
         <div className="mt-2">
-          {displayedComments.map((comment, i) => (
+          {displayedComments.map((comment: any, i: any) => (
             <motion.div
               key={comment.id}
               initial={{ opacity: 0, y: 10 }}
@@ -538,7 +572,7 @@ export default function VideoPlayer() {
           </h3>
         </div>
         <div className="flex gap-3 px-4 overflow-x-auto no-scrollbar snap-x snap-mandatory">
-          {relatedVideos.map((rv, i) => (
+          {finalRelatedVideos.map((rv: any, i: any) => (
             <motion.div
               key={rv.id}
               initial={{ opacity: 0, x: 30 }}
