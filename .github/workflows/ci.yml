@@ -7,14 +7,45 @@ on:
     branches: [main]
 
 env:
-  NODE_VERSION: '20'
+  NODE_VERSION: '22'
   REGISTRY: ghcr.io
   IMAGE_PREFIX: ${{ github.repository }}
 
 jobs:
-  # Job 1: 后端测试 + 编译
+  # Job 1: 后端测试 + 编译 + Swagger 文档门禁
   backend-test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: smyweb3_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      NODE_ENV: development
+      API_PORT: 3001
+      DATABASE_URL: postgresql://test:test@localhost:5432/smyweb3_test
+      REDIS_HOST: localhost
+      REDIS_PORT: '6379'
+      MOCK_MODE: 'true'
+      JWT_SECRET: ci-test-jwt-secret-not-for-production-use-only
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,15 +55,56 @@ jobs:
           cache-dependency-path: package-lock.json
       - run: npm ci
       - run: npm exec --workspace=api prisma validate
-        env:
-          DATABASE_URL: file:./ci.db
       - run: npm run prisma:generate --workspace=api
-        env:
-          DATABASE_URL: file:./ci.db
+      - run: npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma
+        continue-on-error: true
       - run: npm run test:ci --workspace=api
-        env:
-          DATABASE_URL: file:./ci.db
       - run: npm run build --workspace=api
+
+      # ── Swagger 文档质量门禁（阻断 P0） ──
+      - name: Start API for swagger-lint
+        run: |
+          mkdir -p logs
+          cd apps/api
+          nohup npx ts-node --transpile-only -r tsconfig-paths/register src/main.ts \
+            > ../../logs/api.out.log 2> ../../logs/api.err.log &
+          echo $! > /tmp/api.pid
+          cd ../..
+      - name: Wait for API ready
+        run: |
+          for i in {1..60}; do
+            if curl -sf "http://localhost:${{ env.API_PORT }}/api/health/live" > /dev/null 2>&1; then
+              echo "API ready after ${i}s"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "API failed to start"; exit 1
+      - name: Export OpenAPI spec
+        run: |
+          cd apps/api
+          curl -sf "http://localhost:${{ env.API_PORT }}/api/docs-json?nocache=$(date +%s)" \
+            -o openapi.json
+      - name: swagger-lint (strict, P0 阻断)
+        run: |
+          cd apps/api
+          node scripts/swagger-lint.js --file openapi.json --strict
+      - name: Stop API
+        if: always()
+        run: |
+          [ -f /tmp/api.pid ] && kill $(cat /tmp/api.pid) 2>/dev/null || true
+          pkill -f "ts-node.*src/main.ts" 2>/dev/null || true
+      - name: Upload swagger-lint report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: swagger-lint-report
+          path: |
+            apps/api/openapi.json
+            logs/api.out.log
+            logs/api.err.log
+          retention-days: 7
+          if-no-files-found: warn
 
   # Job 2: 前端构建
   frontend-build:
