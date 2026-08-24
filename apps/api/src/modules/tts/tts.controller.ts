@@ -57,7 +57,7 @@ export class TtsController {
   /**
    * 删除音频文件
    */
-  @Delete('audio/:url(*)')
+  @Delete('audio/*url')
   @ApiOperation({ summary: '删除音频', description: '删除已合成的音频文件' })
   @ApiResponse({ status: 200, description: '删除结果' })
   async deleteAudio(@Param('url') url: string) {

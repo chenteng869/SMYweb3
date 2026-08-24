@@ -56,6 +56,7 @@ export class MyCardsController {
   }
 
   @Delete('collection/:id')
+  @ApiOperation({ summary: '从名片广场移除收藏' })
   remove(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: any) {
     return this.svc.removeFromCollection(user.id, id);
   }

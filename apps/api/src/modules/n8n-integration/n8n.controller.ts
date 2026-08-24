@@ -52,7 +52,7 @@ export class N8nIntegrationController {
    * 接收来自 n8n 的 Webhook 回调
    * 支持动态路径，用于处理不同类型的回调事件
    */
-  @Post('webhook/:path(*)')
+  @Post('webhook/*path')
   @HttpCode(200)
   @ApiOperation({
     summary: '接收 n8n Webhook 回调',

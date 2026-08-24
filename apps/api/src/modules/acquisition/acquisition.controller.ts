@@ -1,5 +1,6 @@
 import { Controller, Get, Post, Body, Query, UseGuards, Res, HttpStatus } from '@nestjs/common';
 import { Response } from 'express';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { AcquisitionService } from './acquisition.service';
 import {
@@ -16,6 +17,8 @@ import {
  * 提供多平台客户采集、管理、导出等 REST API 接口
  * 所有接口需要 JWT 认证
  */
+@ApiTags('🎯 客户获取 (Acquisition)')
+@ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
 @Controller('acquisition')
 export class AcquisitionController {
@@ -23,13 +26,13 @@ export class AcquisitionController {
 
   /**
    * 单平台数据采集
-   *
-   * 从指定平台采集潜在客户线索数据
-   * 支持平台：twitter、youtube、telegram、douyin、xiaohongshu
-   *
-   * POST /api/acquisition/collect
    */
   @Post('collect')
+  @ApiOperation({
+    summary: '单平台数据采集',
+    description: '从指定平台采集潜在客户线索数据',
+  })
+  @ApiResponse({ status: 200, description: '采集结果' })
   async collect(@Body() dto: CollectDto) {
     const result = await this.acquisitionService.collectFromPlatform(
       dto.platform,
@@ -45,12 +48,13 @@ export class AcquisitionController {
 
   /**
    * 批量多平台并行采集
-   *
-   * 同时从多个平台采集数据，自动并行执行
-   *
-   * POST /api/acquisition/batch-collect
    */
   @Post('batch-collect')
+  @ApiOperation({
+    summary: '批量多平台并行采集',
+    description: '同时从多个平台采集数据，自动并行执行',
+  })
+  @ApiResponse({ status: 200, description: '批量采集汇总' })
   async batchCollect(@Body() dto: BatchCollectDto) {
     const results = await this.acquisitionService.collectBatch(
       dto.tasks.map((t) => ({
@@ -81,12 +85,13 @@ export class AcquisitionController {
 
   /**
    * 获取客户获取统计仪表盘数据
-   *
-   * 返回采集总量、各平台分布、Top 线索、趋势图等统计数据
-   *
-   * GET /api/acquisition/stats
    */
   @Get('stats')
+  @ApiOperation({
+    summary: '采集统计仪表盘',
+    description: '返回采集总量、各平台分布、Top 线索、趋势图等',
+  })
+  @ApiResponse({ status: 200, description: '统计数据' })
   async getStats(@Query('start') start?: string, @Query('end') end?: string) {
     const dateRange = start || end ? { start: start || '', end: end || '' } : undefined;
     const stats = await this.acquisitionService.getAcquisitionStats(dateRange);
@@ -100,12 +105,13 @@ export class AcquisitionController {
 
   /**
    * 分页查询线索列表
-   *
-   * 支持按平台、评分、关键词筛选，按评分降序排列
-   *
-   * GET /api/acquisition/leads
    */
   @Get('leads')
+  @ApiOperation({
+    summary: '分页查询线索列表',
+    description: '支持按平台、评分、关键词筛选，按评分降序排列',
+  })
+  @ApiResponse({ status: 200, description: '线索分页结果' })
   async getLeads(
     @Query() pagination: PaginationDto,
     @Query('platform') platform?: string,
@@ -127,13 +133,13 @@ export class AcquisitionController {
 
   /**
    * 导出线索数据
-   *
-   * 支持 CSV 和 JSON 格式导出，可按条件过滤
-   * 返回文件下载流
-   *
-   * GET /api/acquisition/export
    */
   @Get('export')
+  @ApiOperation({
+    summary: '导出线索数据',
+    description: '支持 CSV 和 JSON 格式导出，可按条件过滤；返回文件下载流',
+  })
+  @ApiResponse({ status: 200, description: '文件流' })
   async exportLeads(@Query() dto: ExportDto, @Res({ passthrough: true }) res: Response) {
     const buffer = await this.acquisitionService.exportLeads(dto.filters || {}, dto.format);
 
@@ -149,12 +155,13 @@ export class AcquisitionController {
 
   /**
    * 注册定时采集任务
-   *
-   * 设置周期性自动采集任务，支持 Cron 表达式配置
-   *
-   * POST /api/acquisition/schedule
    */
   @Post('schedule')
+  @ApiOperation({
+    summary: '注册定时采集任务',
+    description: '设置周期性自动采集任务，支持 Cron 表达式配置',
+  })
+  @ApiResponse({ status: 200, description: '已注册的 jobId' })
   async scheduleCollection(@Body() dto: ScheduleCollectionDto) {
     const jobId = await this.acquisitionService.scheduleCollection(
       dto.cronExpression,
@@ -171,10 +178,13 @@ export class AcquisitionController {
 
   /**
    * 获取已注册的平台列表
-   *
-   * GET /api/acquisition/platforms
    */
   @Get('platforms')
+  @ApiOperation({
+    summary: '可用平台列表',
+    description: '返回当前已配置的所有可用采集平台',
+  })
+  @ApiResponse({ status: 200, description: '平台列表' })
   async getPlatforms() {
     const platforms = this.acquisitionService.getAvailablePlatforms();
     return {

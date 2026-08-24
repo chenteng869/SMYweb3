@@ -90,12 +90,18 @@ export class CustomerInfoDto {
   phone?: string;
 
   @ApiPropertyOptional({
-    description: '客户 IP（反欺诈风控使用）',
+    description: '客户 IP（反欺诈风控使用，IPv4/IPv6）',
     example: '203.0.113.42',
+    pattern: '^([0-9]{1,3}\\.){3}[0-9]{1,3}$|^([0-9a-fA-F:]+)$',
+    minLength: 7,
+    maxLength: 45,
   })
   @IsOptional()
   @IsString()
   @MaxLength(45)
+  @Matches(/^([0-9]{1,3}\.){3}[0-9]{1,3}$|^([0-9a-fA-F:]+)$/, {
+    message: 'ip 必须是有效的 IPv4 或 IPv6',
+  })
   ip?: string;
 
   @ApiPropertyOptional({

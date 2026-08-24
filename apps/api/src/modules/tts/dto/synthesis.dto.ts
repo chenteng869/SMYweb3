@@ -124,6 +124,14 @@ export class BatchSynthesizeDto {
     type: 'array',
     minItems: 1,
     maxItems: 50,
+    example: [
+      {
+        id: 'art-001',
+        title: 'WOPC 2026 春季发布',
+        content: '欢迎使用 WOPC 创业家平台 2026 春季版。',
+        voiceId: 'zh-CN-female-001',
+      },
+    ],
   })
   @IsArray()
   @ArrayMinSize(1, { message: 'articles 至少 1 条' })

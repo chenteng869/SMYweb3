@@ -6,7 +6,7 @@ import { CreateDidDto } from './dto/create-did.dto';
 import { IssueSbtDto } from './dto/issue-sbt.dto';
 import { CredentialType } from './interfaces/blockchain.types';
 import { StoreEvidenceDto } from './dto/store-evidence.dto';
-import { SignDocumentDto, VerifySignatureDto } from './dto/sign-document.dto';
+import { BlockchainSignDocumentDto as SignDocumentDto, BlockchainVerifySignatureDto as VerifySignatureDto } from './dto/sign-document.dto';
 import { QueryTxDto } from './dto/query-tx.dto';
 
 /**
