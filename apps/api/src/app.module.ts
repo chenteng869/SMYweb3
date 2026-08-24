@@ -58,6 +58,7 @@ import { SecurityModule } from './modules/security/security.module';
 import { HealthModule } from './modules/health/health.module';
 import { TicketsModule } from './modules/tickets/tickets.module';
 import { LedgerModule } from './modules/ledger/ledger.module';
+import { CommandModule } from './modules/command/command.module';
 
 /**
  * WOPC 根模块 — 安全基座注册
@@ -120,6 +121,7 @@ import { LedgerModule } from './modules/ledger/ledger.module';
     TicketsModule,
     LedgerModule,
     SecurityModule,
+    CommandModule,
   ],
   providers: [
     PrismaService,
@@ -141,12 +143,15 @@ export class AppModule implements NestModule {
       .forRoutes('api/v1/auth/*');
 
     // Webhook 端点：宽松限制（60次/分钟）
+    // 注：path-to-regexp v8+ 不再支持 *callback* / *webhook* 等嵌入式通配符语法，
+    // 改为按实际 controller 路由前缀精确匹配。
     consumer
       .apply(new RateLimitMiddleware(60_000, 60).use.bind(new RateLimitMiddleware(60_000, 60)))
       .forRoutes(
         'api/v1/did/webhooks/*',
-        'api/v1/payments/*callback*',
-        'api/v1/payments/*webhook*'
+        'api/v1/payment-gateway/webhook/*',
+        'api/v1/payment-gateway/*/callback',
+        'api/v1/payment-gateway/*/webhook'
       );
 
     // AI 端点：中等限制（20次/分钟）
@@ -157,7 +162,7 @@ export class AppModule implements NestModule {
     // 文件上传：限制（10次/分钟）
     consumer
       .apply(new RateLimitMiddleware(60_000, 10).use.bind(new RateLimitMiddleware(60_000, 10)))
-      .forRoutes('POST', 'api/v1/files/*upload*');
+      .forRoutes('POST', 'api/v1/files/upload', 'api/v1/files/upload-multiple');
 
     // 全局 API：默认限制（100次/分钟）
     consumer

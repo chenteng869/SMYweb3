@@ -7,5 +7,6 @@ import { AuditService } from '../../common/audit.service';
 @Module({
   providers: [NotificationsService, PrismaService, AuditService],
   controllers: [NotificationsController],
+  exports: [NotificationsService],
 })
 export class NotificationsModule {}
